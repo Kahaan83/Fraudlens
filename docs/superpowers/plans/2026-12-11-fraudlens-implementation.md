@@ -402,13 +402,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - `select` writes `work/phase010/selection.json`: the best candidate by validation AP, its threshold, and the full candidate table.
 - `final` writes `work/phase010/final_metrics.json`, refuses to run twice, and saves the model to `models/<model_version>.json`.
 
-- [ ] **Step 1: Write failing tests** on random synthetic matrices:
+- [x] **Step 1: Write failing tests** on random synthetic matrices:
   - `test_select_picks_highest_validation_ap`.
   - `test_select_never_opens_test_files` (monkeypatch `np.load` to raise on `primary_test`/`tail_stress` paths).
   - `test_final_refuses_second_run`.
-- [ ] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010. _(Phase 009 `final` ran on 12 Dec and its metrics are in the model card; XGBoost and graph candidates not started, so the step stays open.)_
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_train_models.py -q`. Expected: pass. Run `select`, then `final`, on real data once.
-- [ ] **Step 4: Commit** with message `feat: XGBoost and graph-feature candidates under select/final protocol`.
+- [x] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010. _(Phase 009 `final` ran on 12 Dec and its metrics are in the model card; XGBoost and graph candidates not started, so the step stays open.)_ _(Phase 009 baseline is in the model card; Phase 010 results added 13 Dec.)_
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_train_models.py -q`. Expected: pass. Run `select`, then `final`, on real data once. _(Real data: select 5,863 s, final once; best `xgb_graph_d4_spw1`, primary_test AP 0.450. Outputs are under `<work_dir>/phase010`, copies in `docs/ml/phase010/`.)_
+- [x] **Step 4: Commit** with message `feat: XGBoost and graph-feature candidates under select/final protocol`.
 
 ### Task 1.5: Scores, alert budget, model card
 

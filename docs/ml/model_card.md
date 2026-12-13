@@ -1,4 +1,4 @@
-# FraudLens model card
+﻿# FraudLens model card
 
 Owner: Hitaksh. Phases that change the model add a section here; the newest model is listed first once Phase 010 lands.
 
@@ -129,3 +129,79 @@ python ml\training\train_models.py select --work D:\FraudLens_ml_work
 python ml\training\train_models.py final  --work D:\FraudLens_ml_work
 ```
 On other machines, omit `--out`/`--work` to use `FRAUDLENS_WORK_DIR`/`FraudLens_ml_work`.
+
+
+## Phase 010: XGBoost and graph candidates, scores and alert budget (Tasks 1.4, 1.5; 13 Dec 2026)
+
+Model version `fl-xgb-graph-9b5806c1`: XGBoost (`hist`, depth 4, `scale_pos_weight` 1, `learning_rate` 0.1, subsample 0.8, colsample 0.8, early stopping on validation AP), on the 36 base + graph columns including calendar columns. The version suffix is the first 8 hex digits of the SHA-256 of `features_graph.parquet`. Full tables: `docs/ml/phase010/selection.json`, `final_metrics.json`, `score_report.json`, `select.log`.
+
+### Protocol
+- `features_graph.parquet` (5,078,345 rows, 42 columns, 5,177 positives) was rebuilt on 13 Dec from the committed Task 1.3 code and the 12 Dec snapshots. Its row count and column count match the validated Task 1.3 run.
+- **select** fitted every candidate on train and scored validation only (test files not opened). It took 5,863 s on a 15.5 GB laptop, 4 threads.
+- **final** scored primary_test and tail_stress once, with the three selected models (best overall, best base-feature, best graph-feature). A second run is refused.
+- Staged search (deviation from the plan's full grid): every feature set (base, base_nocal, graph, graph_nocal) is screened with XGBoost at depth 6 / `scale_pos_weight` sqrt(neg/pos); then the grid depth {4, 6} x `scale_pos_weight` {1, 10, sqrt} runs on the better calendar choice of each group (the screen chose base with calendar columns over base_nocal, and graph with calendar over graph_nocal). 27 candidates in total.
+
+### Candidates (validation, 539 positives)
+| Candidate | AP | ROC-AUC | Recall @0.5% |
+|---|---:|---:|---:|
+| format prior | 0.0072 | 0.880 | 0.022 |
+| best linear, base columns (alpha 1e-5, weight 1) | 0.1450 | 0.954 | 0.393 |
+| best linear, graph columns (alpha 1e-4, weight 20) | 0.1024 | 0.956 | 0.332 |
+| HistGB base, no calendar | 0.4415 | 0.980 | 0.610 |
+| HistGB graph, no calendar | 0.4273 | 0.977 | 0.622 |
+| XGB base, depth 4, weight 1 (best base) | 0.4584 | 0.984 | 0.614 |
+| XGB base, depth 6, weight sqrt | 0.4366 | 0.983 | 0.616 |
+| **XGB graph, depth 4, weight 1 (selected)** | **0.4981** | 0.984 | 0.660 |
+| XGB graph, depth 6, weight 1 | 0.4885 | 0.984 | 0.659 |
+| XGB graph, depth 4, weight 10 | 0.4802 | 0.985 | 0.646 |
+| XGB graph, depth 6, weight sqrt | 0.4588 | 0.984 | 0.644 |
+
+Validation AP differences of 0.01-0.04 between XGBoost settings are within the noise of a single validation day (539 positives); the base-vs-graph gap (0.498 vs 0.458 at the best of each) is the largest consistent one, and graph beats base for XGBoost in all 7 same-setting pairs (2 screening and 5 grid settings). Dropping calendar columns helped HistGB base (0.402 -> 0.442) but not XGBoost (0.437 vs 0.434 at depth 6), so the selected model keeps them.
+
+### Held-out results (run once; thresholds from validation)
+**primary_test** (956 positives, ablation base vs base+graph):
+
+| Model | AP | ROC-AUC | Recall @0.1% | @0.5% | @1% | At threshold: alerts / TP / precision / recall |
+|---|---:|---:|---:|---:|---:|---|
+| Phase 009 GBM (baseline) | 0.3069 | 0.970 | 0.380 | 0.531 | 0.594 | 985 / 378 / 0.384 / 0.395 |
+| XGB base (`xgb_base_d4_spw1`) | 0.3958 | 0.973 | 0.399 | 0.578 | 0.656 | 1,550 / 445 / 0.287 / 0.466 |
+| **XGB base+graph (selected)** | **0.4498** | **0.975** | **0.446** | **0.603** | **0.668** | 1,264 / 463 / 0.366 / 0.484 |
+
+PR-AUC (AP) on primary_test: base 0.396, base+graph 0.450, so graph features add about 0.054 AP on the held-out days, in the same direction as on validation (+0.040), even though the graph columns are distributed differently across periods (Task 1.3 finding). The selected model also beats the Phase 009 baseline by 0.143 AP.
+
+**tail_stress** (1,108 rows, 655 positives, all ACH). Label-shift stress test only; never pooled with primary_test: selected model AP 0.958, ROC-AUC 0.961, at threshold 550 alerts / 519 TP / precision 0.944 / recall 0.792 (base: AP 0.961, recall 0.736).
+
+### Daily alert budget (Task 1.5)
+`choose_budget` on validation (one day) picks the largest daily K whose precision is at least 10 x validation prevalence (0.0112) and maximises recall: **K = 400 per day** (candidates 100, 200, 400). Recall at K per day:
+
+| K per day | Validation (1 day): alerts / precision / recall | primary_test (2 days): alerts / precision / recall |
+|---|---|---|
+| 100 | 100 / 0.960 / 0.178 | 200 / 0.945 / 0.198 |
+| 200 | 200 / 0.875 / 0.325 | 400 / 0.795 / 0.333 |
+| **400** | 400 / 0.605 / 0.449 | 800 / 0.523 / 0.437 |
+
+The budget is chosen on validation only; primary_test is reported, not used to tune. Precision on primary_test at K = 400 (0.52) is well above the 0.011 floor.
+
+### Scores
+`data/processed/scores_validation.parquet` (482,773 rows) and `scores_primary_test.parquet` (862,792 rows): `transaction_id, ts, score, rule_ids`, one row per transaction in (ts, transaction_id) order. `rule_ids` comes from `work/rule_hits.parquet` (1,085 validation and 1,602 primary_test rows with a rule hit). No label column is in these files.
+
+### Findings
+1. **Non-ACH laundering is still missed.** On primary_test the selected model flags 463 ACH positives at its threshold and 0 of the 122 non-ACH positives (Bitcoin 2 alerts, 0 true). The graph features did not fix the Phase 009 finding. Rules R1-R3 fire on 7 primary_test positives in total. Evaluation (P9) must report ACH and non-ACH separately.
+2. **Validation-to-test drop remains** (AP 0.498 -> 0.450), smaller than Phase 009 (0.442 -> 0.307).
+3. The threshold (0.133) gives 1,264 alerts over 2 days on primary_test, against 338 on validation's single day; use the per-day budget K for operations, not the threshold.
+
+### Limitations
+- Trained on train only; validation was used for early stopping and model choice, and there is no refit on train+validation.
+- The environment is Python 3.13.17, scikit-learn 1.10.0, NumPy 2.5.5, XGBoost 3.4.1, not the pyproject pins (3.11, 1.9.1, 2.4.6, 3.2.0). Models should be rerun under the pins before the final report.
+- Validation is a single day, so model choice among close XGBoost settings is noisy.
+- No calibration: scores are not probabilities at 0.1% prevalence.
+- The saved model `models/fl-xgb-graph-9b5806c1.json` and its `.meta.json` are git-ignored.
+
+### Reproduce
+```
+.venv\Scripts\python.exe ml\training\export_matrices.py --features <work>\features_graph.parquet
+.venv\Scripts\python.exe ml\training\train_models.py select
+.venv\Scripts\python.exe ml\training\train_models.py final
+```
+then `fraudlens.detection.score.score_split("validation"|"primary_test", "fl-xgb-graph-9b5806c1")`.
+

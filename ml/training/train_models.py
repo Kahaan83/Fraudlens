@@ -43,6 +43,10 @@ WORK = get_settings().work_dir
 DEFAULT_WORK = WORK / "FraudLens_ml_work"
 DEFAULT_OUT = ROOT / "ml" / "artifacts" / "phase009"
 CALENDAR = ["hour_of_day", "day_of_week"]
+# Task 1.3 graph columns (sender_* / receiver_*), present in features_graph matrices only.
+GRAPH_BASE = ["in_degree", "out_degree", "fan_ratio", "in_short_cycle", "scc_size", "cp_rule_share"]
+GRAPH_COLS = [f"{p}_{c}" for p in ("sender", "receiver") for c in GRAPH_BASE]
+GRAPH_RAW_SUFFIXES = ("_in_short_cycle", "_fan_ratio", "_cp_rule_share")  # already 0/1 or [0, 1]
 BUDGETS = [0.001, 0.005, 0.01]  # alert budgets: fraction of transactions flagged
 CHUNK = 250_000
 SEED = 0
@@ -165,7 +169,7 @@ class LinearEncoder:
                 parts += [np.sin(2 * np.pi * v / 24)[:, None], np.cos(2 * np.pi * v / 24)[:, None]]
             elif c == "day_of_week":
                 parts += [np.sin(2 * np.pi * v / 7)[:, None], np.cos(2 * np.pi * v / 7)[:, None]]
-            elif c.startswith(("is_", "log1p_")):
+            elif c.startswith(("is_", "log1p_")) or c.endswith(GRAPH_RAW_SUFFIXES):
                 parts.append(v[:, None])
             else:  # counts, elapsed seconds, mean amounts (non-negative)
                 miss = np.isnan(v)
@@ -189,6 +193,15 @@ class LinearEncoder:
         return (self._raw(Xc) - self.mean) / self.std
 
 
+# Models are pickled with joblib. Give the two custom classes one stable module name so a
+# model fitted by running this file as a script can be loaded by any importer that registers
+# this file as ``train_models`` (fraudlens/detection/score.py does).
+PICKLE_MODULE = "train_models"
+FormatPrior.__module__ = LinearEncoder.__module__ = PICKLE_MODULE
+if __name__ == "__main__":
+    sys.modules.setdefault(PICKLE_MODULE, sys.modules["__main__"])
+
+
 def fit_linear(X, y, enc: LinearEncoder, alpha: float, pos_weight: float, epochs: int = 4):
     clf = SGDClassifier(loss="log_loss", alpha=alpha, average=True, random_state=SEED)
     rng = np.random.default_rng(SEED)
@@ -210,16 +223,22 @@ def score_linear(clf, enc, X) -> np.ndarray:
 
 # -------------------------------------------------------------- GBM (HistGB)
 
-def fit_gbm(Xtr, ytr, Xva, yva, cols_idx, columns, categorical, **params):
+def take_columns(X, idx, dtype=np.float32) -> np.ndarray:
+    """Column subset of a (memory-mapped) matrix as a compact array, copied chunk by chunk."""
+    out = np.empty((len(X), len(idx)), dtype=dtype)
+    for i in range(0, len(X), CHUNK):
+        out[i:i + CHUNK] = np.asarray(X[i:i + CHUNK])[:, idx]
+    return out
+
+
+def fit_gbm(Xtr, ytr, Xva, yva, cols_idx, columns, categorical, max_iter=1000, **params):
     cat_mask = [columns[j] in categorical for j in cols_idx]
     clf = HistGradientBoostingClassifier(
-        loss="log_loss", max_iter=1000, early_stopping=True, scoring="loss",
+        loss="log_loss", max_iter=max_iter, early_stopping=True, scoring="loss",
         n_iter_no_change=20, categorical_features=cat_mask, random_state=SEED,
         min_samples_leaf=200, l2_regularization=1.0, **params,
     )
-    # column subsets copy; take them only when needed (full set = memmap as-is)
-    sub = (lambda X: X) if len(cols_idx) == len(columns) else (lambda X: np.ascontiguousarray(X[:, cols_idx]))
-    clf.fit(sub(Xtr), ytr, X_val=sub(Xva), y_val=yva)
+    clf.fit(take_columns(Xtr, cols_idx), ytr, X_val=take_columns(Xva, cols_idx), y_val=yva)
     clf._fl_cols = cols_idx
     return clf
 
@@ -235,7 +254,7 @@ def score_gbm(clf, X) -> np.ndarray:
 
 # ------------------------------------------------------------------- stages
 
-def stage_select(work: Path, out: Path) -> None:
+def stage_select_v9(work: Path, out: Path) -> None:
     meta = json.loads((work / "matrix_meta.json").read_text())
     columns, cat, vocab = meta["columns"], meta["categorical"], meta["vocab_train_only"]
     fsets = feature_sets(columns)
@@ -320,7 +339,7 @@ def stage_select(work: Path, out: Path) -> None:
     print(f"select done in {time.time()-t0:.1f}s")
 
 
-def stage_final(work: Path, out: Path, force: bool) -> None:
+def stage_final_v9(work: Path, out: Path, force: bool) -> None:
     dest = out / "metrics_heldout.json"
     if dest.exists() and not force:
         raise SystemExit(f"{dest} exists: held-out splits were already scored once. Refusing.")
@@ -354,24 +373,284 @@ def stage_final(work: Path, out: Path, force: bool) -> None:
     dest.write_text(json.dumps({"heldout": res, "env": env_info()}, indent=2))
 
 
+# ----------------------------------------------- XGBoost and the select/final protocol (Task 1.4)
+
+PROFILES = {
+    # screening fits per feature set, then a grid on the best base set and the best graph set
+    "full": {"hgb_iter": 1000, "xgb_rounds": 1000, "linear": [(1e-5, 1.0), (1e-4, 20.0)],
+             "xgb_grid": [(d, s) for d in (4, 6) for s in ("1", "10", "sqrt")]},
+    "quick": {"hgb_iter": 15, "xgb_rounds": 15, "linear": [(1e-4, 1.0)],
+              "xgb_grid": [(4, "1")]},
+}
+DEFAULT_FINAL_NAME = "final_metrics.json"
+
+
+def feature_sets_v10(columns: list[str]) -> dict[str, list[int]]:
+    """base = the 24 Phase 008 columns, graph = base plus the 12 graph columns; each with and
+    without the calendar columns."""
+    graph, cal = set(GRAPH_COLS), set(CALENDAR)
+    base = [i for i, c in enumerate(columns) if c not in graph]
+    sets = {"base": base, "base_nocal": [i for i in base if columns[i] not in cal]}
+    if any(c in graph for c in columns):
+        every = list(range(len(columns)))
+        sets["graph"] = every
+        sets["graph_nocal"] = [i for i in every if columns[i] not in cal]
+    return sets
+
+
+def group_of(fset: str) -> str:
+    return "graph" if fset.startswith("graph") else "base"
+
+
+def fit_xgb(Xtr, ytr, Xva, yva, idx, columns, categorical, max_depth, spw, rounds):
+    import xgboost as xgb
+
+    n_neg, n_pos = int((ytr == 0).sum()), int((ytr == 1).sum())
+    weight = {"1": 1.0, "10": 10.0, "sqrt": float(np.sqrt(n_neg / max(n_pos, 1)))}[spw]
+    clf = xgb.XGBClassifier(
+        tree_method="hist", n_estimators=rounds, learning_rate=0.1, max_depth=max_depth,
+        scale_pos_weight=weight, subsample=0.8, colsample_bytree=0.8, max_bin=128,
+        reg_lambda=1.0, eval_metric="aucpr", early_stopping_rounds=30, n_jobs=THREADS,
+        enable_categorical=True, random_state=SEED,
+        feature_types=["c" if columns[j] in categorical else "q" for j in idx],
+    )
+    clf.fit(take_columns(Xtr, idx), ytr, eval_set=[(take_columns(Xva, idx), yva)], verbose=False)
+    clf._fl_cols = idx
+    return clf, weight
+
+
+def score_xgb(clf, X) -> np.ndarray:
+    idx = clf._fl_cols
+    return np.concatenate([
+        clf.predict_proba(take_columns(X[i:i + CHUNK], idx))[:, 1]
+        for i in range(0, len(X), CHUNK)])
+
+
+def score_model(family: str, model, X) -> np.ndarray:
+    if family == "prior":
+        return model.score(X)
+    if family == "sgd_linear":
+        return score_linear(*model, X)
+    if family == "hgb":
+        return score_gbm(model, X)
+    return score_xgb(model, X)
+
+
+def stage_select(work: Path, out: Path, profile: str = "full") -> dict:
+    """Fit every candidate on train, score validation, keep the best by validation AP.
+
+    Opens only the train and validation matrices. Writes ``selection.json`` and the selected
+    models (best overall, best base-feature, best graph-feature) to ``out``.
+    """
+    prof = PROFILES[profile]
+    meta = json.loads((work / "matrix_meta.json").read_text())
+    columns, cat, vocab = meta["columns"], meta["categorical"], meta["vocab_train_only"]
+    fsets = feature_sets_v10(columns)
+    Xtr, ytr = load(work, "train")
+    Xva, yva = load(work, "validation")
+    log, models, scores = [], {}, {}
+    t0 = time.time()
+
+    def record(name, family, fset, params, model, secs, extra=None):
+        s = score_model(family, model, Xva)
+        m = metrics(yva, s)
+        log.append({"name": name, "family": family, "feature_set": fset,
+                    "group": group_of(fset), "params": params, "fit_seconds": round(secs, 1),
+                    "validation": m, **(extra or {})})
+        models[name], scores[name] = model, s
+        print(f"[{time.time()-t0:7.1f}s] {name:40s} AP={m['average_precision']:.4f} "
+              f"AUC={m['roc_auc']:.4f} R@0.5%={m['budgets']['top_0.5%']['recall']:.3f}",
+              flush=True)
+
+    t = time.time()
+    prior = FormatPrior().fit(Xtr, ytr, columns.index("payment_format"))
+    record("format_prior", "prior", "base", {}, prior, time.time() - t)
+
+    for fset, idx in fsets.items():
+        enc = LinearEncoder(columns, {c: vocab[c] for c in cat}, idx).fit(Xtr)
+        for alpha, pw in prof["linear"]:
+            t = time.time()
+            clf = fit_linear(Xtr, ytr, enc, alpha, pw)
+            record(f"sgd_linear_{fset}_a{alpha:g}_pw{pw:g}", "sgd_linear", fset,
+                   {"alpha": alpha, "pos_weight": pw, "epochs": 4}, (clf, enc), time.time() - t)
+
+    for fset, idx in fsets.items():
+        t = time.time()
+        clf = fit_gbm(Xtr, ytr, Xva, yva, idx, columns, cat, max_iter=prof["hgb_iter"],
+                      max_leaf_nodes=63, learning_rate=0.1)
+        record(f"hgb_{fset}_l63", "hgb", fset, {"max_leaf_nodes": 63, "learning_rate": 0.1,
+               "min_samples_leaf": 200, "l2_regularization": 1.0}, clf, time.time() - t,
+               {"n_iter": int(clf.n_iter_)})
+
+    def xgb_fit(fset, depth, spw):
+        t = time.time()
+        clf, weight = fit_xgb(Xtr, ytr, Xva, yva, fsets[fset], columns, cat, depth, spw,
+                              prof["xgb_rounds"])
+        record(f"xgb_{fset}_d{depth}_spw{spw}", "xgb", fset,
+               {"max_depth": depth, "scale_pos_weight": weight, "learning_rate": 0.1,
+                "subsample": 0.8, "colsample_bytree": 0.8, "max_bin": 128},
+               clf, time.time() - t, {"n_estimators_used": int(clf.best_iteration) + 1})
+
+    for fset in fsets:  # screen every feature set at one setting
+        xgb_fit(fset, 6, "sqrt")
+    ap = {r["name"]: r["validation"]["average_precision"] for r in log}
+    for group in ("base", "graph"):  # then the grid on the better calendar choice per group
+        members = [f for f in fsets if group_of(f) == group]
+        if not members:
+            continue
+        best = max(members, key=lambda f: ap[f"xgb_{f}_d6_spwsqrt"])
+        for depth, spw in prof["xgb_grid"]:
+            if (depth, spw) != (6, "sqrt"):
+                xgb_fit(best, depth, spw)
+
+    def pick(rows):
+        return max(rows, key=lambda r: r["validation"]["average_precision"])
+
+    chosen = {"best": pick(log)}
+    for group in ("base", "graph"):
+        rows = [r for r in log if r["group"] == group]
+        if rows:
+            chosen[f"best_{group}"] = pick(rows)
+    selected, saved = {}, set()
+    for role, row in chosen.items():
+        name = row["name"]
+        thr = best_f1_threshold(yva, scores[name])
+        selected[role] = {"name": name, "family": row["family"], "feature_set": row["feature_set"],
+                          "group": row["group"], "threshold_best_f1_on_validation": thr,
+                          "validation": metrics(yva, scores[name], thr)}
+        if name not in saved:
+            joblib.dump(models[name], out / f"model_{name}.joblib")
+            saved.add(name)
+    best = selected["best"]
+    version = f"fl-{best['family']}-{best['feature_set']}-{meta['source_sha256'][:8]}"
+    result = {
+        "model_version": version,
+        "selected": selected,
+        "criterion": "validation average precision; threshold = best F1 on validation",
+        "profile": profile,
+        "candidates": log,
+        "env": env_info(),
+        "matrix_source": meta["source"],
+        "matrix_source_sha256": meta["source_sha256"],
+        "seconds": round(time.time() - t0, 1),
+    }
+    (out / "selection.json").write_text(json.dumps(result, indent=2))
+    print(f"select done in {result['seconds']}s; best {best['name']}", flush=True)
+    return result
+
+
+def save_model_bundle(models_dir: Path, version: str, family: str, model, feature_set: str,
+                      columns: list[str], threshold: float, source_sha256: str) -> Path:
+    """Write ``<version>.json`` (XGBoost) or ``<version>.joblib`` plus ``<version>.meta.json``.
+
+    The sidecar names the columns the model reads, so a scorer can rebuild its inputs from the
+    exported matrices without this script.
+    """
+    models_dir.mkdir(parents=True, exist_ok=True)
+    if family == "xgb":
+        path = models_dir / f"{version}.json"
+        model.save_model(path)
+    else:
+        path = models_dir / f"{version}.joblib"
+        joblib.dump(model, path)
+    sidecar = {"model_version": version, "family": family, "feature_set": feature_set,
+               "model_file": path.name, "columns": [columns[j] for j in model_columns(family, model)],
+               "all_columns": columns, "threshold_best_f1_on_validation": threshold,
+               "matrix_source_sha256": source_sha256, "env": env_info()}
+    (models_dir / f"{version}.meta.json").write_text(json.dumps(sidecar, indent=2))
+    return path
+
+
+def model_columns(family: str, model) -> list[int]:
+    """Indices (into the matrix columns) the fitted model reads."""
+    if family == "prior":
+        return [model.col]
+    if family == "sgd_linear":
+        return sorted(model[1].keep)
+    return list(model._fl_cols)
+
+
+def load_selected_model(out: Path, name: str):
+    return joblib.load(out / f"model_{name}.joblib")
+
+
+def stage_final(work: Path, out: Path, models_dir: Path, force: bool = False) -> dict:
+    """Score primary_test and tail_stress once with the selected models.
+
+    Refuses to run again once ``final_metrics.json`` exists (use --force only to repair a crash
+    before any metric was written). Saves the best model to ``models_dir/<model_version>``.
+    """
+    dest = out / DEFAULT_FINAL_NAME
+    if dest.exists() and not force:
+        raise SystemExit(f"{dest} exists: the held-out splits were already scored once. Refusing.")
+    meta = json.loads((work / "matrix_meta.json").read_text())
+    selection = json.loads((out / "selection.json").read_text())
+    fmt_col = meta["columns"].index("payment_format")
+    fmt_names = meta["vocab_train_only"]["payment_format"]
+    res = {}
+    for split in ("primary_test", "tail_stress"):
+        X, y = load(work, split)
+        res[split] = {}
+        fmt = np.asarray(X[:, fmt_col])
+        for role, info in selection["selected"].items():
+            model = load_selected_model(out, info["name"])
+            s = score_model(info["family"], model, X)
+            thr = info["threshold_best_f1_on_validation"]
+            m = metrics(y, s, thr)
+            m["by_payment_format_at_threshold"] = {
+                fmt_names[int(c)]: at_threshold(y[fmt == c], s[fmt == c], thr)
+                for c in np.unique(fmt[~np.isnan(fmt)]) if (y[fmt == c]).sum() > 0}
+            res[split][role] = {"model": info["name"], "feature_set": info["feature_set"], **m}
+            print(f"{split:13s} {role:11s} {info['name']:36s} AP={m['average_precision']:.4f} "
+                  f"AUC={m['roc_auc']:.4f} R@thr={m['at_threshold']['recall']:.3f} "
+                  f"P@thr={m['at_threshold']['precision']:.3f}", flush=True)
+    dest.write_text(json.dumps({"model_version": selection["model_version"], "heldout": res,
+                                "env": env_info()}, indent=2))
+    best = selection["selected"]["best"]
+    save_model_bundle(models_dir, selection["model_version"], best["family"],
+                      load_selected_model(out, best["name"]), best["feature_set"],
+                      meta["columns"], best["threshold_best_f1_on_validation"],
+                      meta["source_sha256"])
+    return res
+
+
 def env_info() -> dict:
+    try:
+        import xgboost
+
+        xgb_version = xgboost.__version__
+    except ImportError:
+        xgb_version = None
     return {"python": platform.python_version(), "sklearn": sklearn.__version__,
-            "numpy": np.__version__, "threads": THREADS, "seed": SEED}
+            "numpy": np.__version__, "xgboost": xgb_version, "threads": THREADS, "seed": SEED}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["select", "final"])
-    ap.add_argument("--work", type=Path, default=DEFAULT_WORK)
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("stage", choices=["select", "final", "select9", "final9"],
+                    help="select/final: XGBoost + graph candidates; select9/final9: the "
+                         "original baseline stages kept for reproducibility")
+    ap.add_argument("--work", type=Path, default=None,
+                    help="matrix directory (default: <work_dir>/phase010_matrices, or the "
+                         "Phase 009 directory for select9/final9)")
+    ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--models-dir", type=Path, default=get_settings().models_dir)
+    ap.add_argument("--profile", choices=sorted(PROFILES), default="full")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
+    legacy = a.stage.endswith("9")
+    a.work = a.work or (DEFAULT_WORK if legacy else WORK / "phase010_matrices")
+    out = a.out or (DEFAULT_OUT if legacy else WORK / "phase010")
+    out.mkdir(parents=True, exist_ok=True)
     with threadpool_limits(THREADS):
-        if a.stage == "select":
-            stage_select(a.work, a.out)
+        if a.stage == "select9":
+            stage_select_v9(a.work, out)
+        elif a.stage == "final9":
+            stage_final_v9(a.work, out, a.force)
+        elif a.stage == "select":
+            stage_select(a.work, out, a.profile)
         else:
-            stage_final(a.work, a.out, a.force)
+            stage_final(a.work, out, a.models_dir, a.force)
 
 
 if __name__ == "__main__":
