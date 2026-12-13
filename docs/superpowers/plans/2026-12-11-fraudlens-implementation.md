@@ -450,14 +450,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: `generate_memos(transactions: Path, out: Path, rate: float = 0.02, seed: int = 7) -> None`. It writes `memos.parquet(transaction_id, memo, is_injection)` with benign remittance-style memos, and `is_injection` = false.
 - Injection memos are added later, aimed at evaluation alerts (Task 9.1). `is_injection` is read only by `fraudlens/eval`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_profiles_deterministic_by_seed`.
   - `test_profiles_independent_of_labels` (flip labels, identical output).
   - `test_every_account_has_profile`.
   - `test_memo_rate`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_synth.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: synthetic KYC profiles and memos`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_synth.py -q`. Expected: pass. _(Real data: profiles.parquet 518,581 rows, memos.parquet 101,507 rows; checks in decisions.md.)_
+- [x] **Step 4: Commit** with message `feat: synthetic KYC profiles and memos`.
 
 ---
 
