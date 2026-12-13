@@ -27,12 +27,12 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 12 Dec 2026 (Hitaksh): Task 1.3 done; session paused, see `docs/handoff.md`._
+_Last updated: 13 Dec 2026 (Hitaksh): P1 Tasks 1.4-1.6 done; see `docs/ml/p1_completion_report.md`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | **In progress** | Done: baseline model recorded (`docs/ml/model_card.md`), Tasks 1.1–1.3. Next: 1.4 (then 1.5, 1.6); uncommitted draft code for 1.4–1.6 exists, see `docs/handoff.md`. Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **Done, DB checks pending** | Tasks 1.1-1.6 done on `build/p1-detection` (not merged). Selected `fl-xgb-graph-9b5806c1`: primary_test AP 0.450 (base 0.396, Phase 009 0.307); K = 400/day; `scores_validation.parquet` and `scores_primary_test.parquet` are ready in `data/processed`, plus `profiles.parquet` and `memos.parquet`. Still missing a non-ACH detector. Not run: Docker DB tests and `register_model` (no Docker). Report: `docs/ml/p1_completion_report.md`. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | Not started | |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -47,7 +47,7 @@ _Last updated: 12 Dec 2026 (Hitaksh): Task 1.3 done; session paused, see `docs/h
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
-- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
+- **P1 open items:** run the Docker DB tests (`tests/test_schema.py`, `test_score.py::test_register_model_single_active`, audit/masking/evidence DB cases) and register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0; open the PR in the browser (no `gh`).`n- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 
