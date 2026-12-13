@@ -425,13 +425,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - recall at K/day;
   - tail_stress metrics labelled "label-shift stress test only".
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_scores_cover_every_transaction_once`.
   - `test_choose_budget_respects_precision_floor`.
   - `test_register_model_single_active`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. The real run produces both score files, and the model card shows all metrics.
-- [ ] **Step 4: Commit** with message `feat: split scoring, alert budget, model registry and card`. Hand-off: announce `scores_primary_test.parquet` is ready.
+- [x] **Step 2: Implement.**
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. The real run produces both score files, and the model card shows all metrics. _(Left open: both score files and the model card metrics are done, but `test_register_model_single_active` was skipped, no Docker on this machine, so `register_model` is untested against Postgres and `fl-xgb-graph-9b5806c1` is not yet registered.)_
+- [x] **Step 4: Commit** with message `feat: split scoring, alert budget, model registry and card`. Hand-off: announce `scores_primary_test.parquet` is ready. _(`scores_primary_test.parquet` is ready in `data/processed`; K = 400/day.)_
 
 ### Task 1.6: Synthetic KYC profiles and memos
 
