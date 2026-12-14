@@ -43,6 +43,11 @@ _Last updated: 14 Dec 2026 (Kahaan)._
 | P9 Evaluation | Hitaksh | Not started | |
 | P10 Ship | both | Not started | |
 
+**Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
+- **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
+- **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
+- **P4 Agent**: merged 42016a6, Kahaan. Left: the live provider checks, Task 4.1 Step 3 (`RUN_LIVE=1` provider tests) and Task 4.3 Step 4 (one real investigation through Compose). They need Gemini/Groq keys in `.env`, and 4.3 also needs P1's `scores_primary_test.parquet`. Who: Kahaan, on his laptop (Compose), once Task 1.5 lands.
+
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.

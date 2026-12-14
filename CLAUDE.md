@@ -11,6 +11,12 @@ Two-person ISP project (Kahaan Shah, Hitaksh Thaker). The plan is
   - update the Progress table, the "Last updated" line and the open items;
   - append its rulings, verification notes and deferred review findings to `docs/superpowers/decisions.md`.
 - Leave a step unticked if it isn't really done (for example, a blocked live check), and say why next to it.
+- When a phase ends (merged, or paused to move on), add an entry for it under **Phase log** in the plan's
+  Progress section, in the same commit as the merge or right after it, so anyone can pick up what's left:
+  - the date, who did it, and where it is (branch, merge commit);
+  - every step still unticked, why, and what's needed to finish it (keys, data, Docker, another phase);
+  - who could finish it (the owner later, or someone else) and any hand-off notes.
+  If nothing is left, say so.
 
 ## No AI attribution
 - Never add Claude (or any AI) as an author or co-author.
