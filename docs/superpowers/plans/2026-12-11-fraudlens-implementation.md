@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Task 6.1 (replay producer, `score_batch`) built on `build/p6-replay`, DB tests waiting for CI._
+_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Task 6.1 (replay producer, `score_batch`) on `build/p6-replay`, CI green; Compose check left for Kahaan._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Task 6.1 
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
-| P6 Replay | Hitaksh | **In progress** (`build/p6-replay`) | Task 6.1 code and tests done; non-DB tests pass locally, the 8 DB tests run in CI. Left: CI on the branch, Kahaan's Compose check (1 simulated hour, `--no-investigate`), and an active `model_versions` row in Supabase (P1 Phase log). |
+| P6 Replay | Hitaksh | **In progress** (`build/p6-replay`) | Task 6.1 code and tests done; CI green (5942e59, 289 passed incl. the 8 replay DB tests). Left: Kahaan's Compose check (1 simulated hour, `--no-investigate`), and an active `model_versions` row in Supabase (P1 Phase log). |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
 | P9 Evaluation | Hitaksh | Not started | |
@@ -898,7 +898,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_disabled_rule_hits_ignored`.
   - Also: sender key and active model on every alert, one investigation per new alert, `--to` exclusive, refusal without an active model, the day threshold, minute grouping, pacing and the CLI.
 - [x] **Step 2: Implement.** `fraudlens/replay/scoring.py` (minute selection, day threshold, Redis budget), `fraudlens/replay/producer.py` + `__main__.py` (pacing, CLI with `--budget`, default 400, and `--no-investigate`), `score_batch(minute_iso, budget_per_day=400, investigate=True)` in `fraudlens/worker/tasks.py`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). **(Kahaan, Compose)** live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget. _Locally (14 Dec): 5 passed, 8 DB tests skipped (no Docker); full suite 197 passed, 94 skipped; ruff clean; the queries run on the real scores file (about 0.2 s a minute, no missing sender keys). (Hitaksh to tick once CI on `build/p6-replay` runs the 8 DB tests green.) (Kahaan to verify: the Compose live check, `python -m fraudlens.replay --from 2022-09-09T00:00 --to 2022-09-09T01:00 --speedup 360 --no-investigate`; it needs the score files copied from Hitaksh's laptop and an active `model_versions` row, otherwise it stops with "no active model".)_
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). **(Kahaan, Compose)** live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget. _Locally (14 Dec): 5 passed, 8 DB tests skipped (no Docker); full suite 197 passed, 94 skipped; ruff clean; the queries run on the real scores file (about 0.2 s a minute, no missing sender keys). CI run 49230069874 on 5942e59: 289 passed, only the 2 live tests skipped, so the 8 replay DB tests passed. Unticked only for the Compose check: (Kahaan to verify: the Compose live check, `python -m fraudlens.replay --from 2022-09-09T00:00 --to 2022-09-09T01:00 --speedup 360 --no-investigate`; it needs the score files copied from Hitaksh's laptop and an active `model_versions` row, otherwise it stops with "no active model".)_
 - [x] **Step 4: Commit** with message `feat: time-ordered replay through Celery`.
 
 ---
