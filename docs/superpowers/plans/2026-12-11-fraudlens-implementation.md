@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
+_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Task 6.1 (replay producer, `score_batch`) built on `build/p6-replay`, DB tests waiting for CI._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay st
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
-| P6 Replay | Hitaksh | Not started | |
+| P6 Replay | Hitaksh | **In progress** (`build/p6-replay`) | Task 6.1 code and tests done; non-DB tests pass locally, the 8 DB tests run in CI. Left: CI on the branch, Kahaan's Compose check (1 simulated hour, `--no-investigate`), and an active `model_versions` row in Supabase (P1 Phase log). |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
 | P9 Evaluation | Hitaksh | Not started | |
@@ -54,7 +54,8 @@ _Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay st
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
-- **P1 open items:** run the Docker DB tests (`tests/test_schema.py`, `test_score.py::test_register_model_single_active`, audit/masking/evidence DB cases) and register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0; push the Faker dependency fix to `build/p1-detection-v2` and rerun Python CI.`n- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
+- **P1 open items:** run the Docker DB tests (`tests/test_schema.py`, `test_score.py::test_register_model_single_active`, audit/masking/evidence DB cases) and register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0; push the Faker dependency fix to `build/p1-detection-v2` and rerun Python CI.
+- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
 - **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
@@ -890,14 +891,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - Every alert row sets `sender_key`, the transaction's canonical sender key (`canonical_account_key`, column added by migration `0006_agent.sql` in Task 4.3). `investigate_alert` takes the case subject from it; an alert without it fails as `investigation_failed`.
   - A daily counter is kept in Redis under `budget:{day}`.
 
-- [ ] **Step 1: Write failing tests** (eager Celery, fakeredis, fixture scores):
+- [x] **Step 1: Write failing tests** (eager Celery, fakeredis, fixture scores). The fixture has no scores file, so each test writes a 14-row scores and transactions pair over two days (budget 3) to `tmp_path`:
   - `test_alerts_never_exceed_daily_budget_excluding_rule_hits`.
   - `test_minutes_processed_in_order`.
   - `test_replay_is_idempotent` (run twice; alert count unchanged).
   - `test_disabled_rule_hits_ignored`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). **(Kahaan, Compose)** live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget.
-- [ ] **Step 4: Commit** with message `feat: time-ordered replay through Celery`.
+  - Also: sender key and active model on every alert, one investigation per new alert, `--to` exclusive, refusal without an active model, the day threshold, minute grouping, pacing and the CLI.
+- [x] **Step 2: Implement.** `fraudlens/replay/scoring.py` (minute selection, day threshold, Redis budget), `fraudlens/replay/producer.py` + `__main__.py` (pacing, CLI with `--budget`, default 400, and `--no-investigate`), `score_batch(minute_iso, budget_per_day=400, investigate=True)` in `fraudlens/worker/tasks.py`.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). **(Kahaan, Compose)** live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget. _Locally (14 Dec): 5 passed, 8 DB tests skipped (no Docker); full suite 197 passed, 94 skipped; ruff clean; the queries run on the real scores file (about 0.2 s a minute, no missing sender keys). (Hitaksh to tick once CI on `build/p6-replay` runs the 8 DB tests green.) (Kahaan to verify: the Compose live check, `python -m fraudlens.replay --from 2022-09-09T00:00 --to 2022-09-09T01:00 --speedup 360 --no-investigate`; it needs the score files copied from Hitaksh's laptop and an active `model_versions` row, otherwise it stops with "no active model".)_
+- [x] **Step 4: Commit** with message `feat: time-ordered replay through Celery`.
 
 ---
 
