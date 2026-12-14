@@ -21,5 +21,6 @@ Two-person ISP project (Kahaan Shah, Hitaksh Thaker). The plan is
 ## Working conventions
 - One branch per phase (`build/p<N>-<name>`), merged to `master` when the phase's tests pass. Commit after every task.
 - Don't push, merge to `master` or rewrite history without asking the person you are working for.
-- Tests and lint: `python -m pytest -q` and `ruff check`. DB tests need Docker running (testcontainers).
+- Tests and lint: `python -m pytest -q` and `ruff check`. DB tests need Docker running (testcontainers); without it they are skipped, not failed.
+  Only Kahaan's laptop has Docker. Hitaksh's DB tests count as passing only in CI, and Compose steps run on Kahaan's laptop (see the plan's Global Constraints).
 - Paths come from `fraudlens.config.Settings` (`FRAUDLENS_*` env vars, `.env`). Never commit data, `.env` or secrets.

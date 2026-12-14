@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 12 Dec 2026 (Kahaan)._
+_Last updated: 14 Dec 2026 (Kahaan)._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -49,6 +49,7 @@ _Last updated: 12 Dec 2026 (Kahaan)._
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
 - Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
+- **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 
 ---
@@ -71,6 +72,12 @@ _Last updated: 12 Dec 2026 (Kahaan)._
   - Unit tests use `FakeEmbedder` (no download).
   - The Docker image bakes the model in at build time.
   - CI caches the fastembed model directory.
+- **Docker is on Kahaan's laptop only.** Hitaksh has none. Without Docker the database tests (anything using the `conn` or `database_url` fixtures in `tests/conftest.py`) are **skipped, not failed**, so a local `pytest` run looks green while they never ran. For Hitaksh's tasks:
+  - Run the other tests locally as usual. Most of P1 (Tasks 1.1–1.4, 1.6) and Task 9.1 use DuckDB and Parquet only and need no Docker.
+  - DB tests count as passing only when CI's `python` job is green on his pushed phase branch and its `-rs` summary shows no "Docker is not available" skip. A phase merges on green CI, not on a green local run. Tasks affected: 1.5, 3.3, 3.4, 3.5, 6.1, 7.1, 7.2, 9.2, 9.3 (marked **DB tests: confirm in CI**).
+  - TDD for DB tests: a local skip is not a red test. Push the failing test and see it fail in CI, then push the implementation and see it pass.
+  - Steps that need the Compose stack (Redis, Celery worker, toolserver) are run by Kahaan on his laptop after the branch is pushed or merged. They are marked **(Kahaan, Compose)**.
+  - Supabase is hosted, so steps that only talk to Supabase (for example indexing the corpus in Task 3.3) need only its URL in Hitaksh's `.env`, not Docker.
 - **Database portability.** DB code must run on plain Postgres 16 + pgvector (CI) and on Supabase (demo). No Supabase-only SQL outside `supabase/migrations/9xxx_supabase_*.sql`.
 - **Data and secrets:** never commit data or secrets. `data/`, `work/`, `models/`, `.env` are gitignored.
 - **Paths:** use paths from `fraudlens.config.Settings`. No hard-coded drive letters.
@@ -430,7 +437,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_choose_budget_respects_precision_floor`.
   - `test_register_model_single_active`.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. The real run produces both score files, and the model card shows all metrics.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). `test_register_model_single_active` is the DB test. The real run produces both score files, and the model card shows all metrics.
 - [ ] **Step 4: Commit** with message `feat: split scoring, alert budget, model registry and card`. Hand-off: announce `scores_primary_test.parquet` is ready.
 
 ### Task 1.6: Synthetic KYC profiles and memos
@@ -619,7 +626,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_fake_embedder_deterministic`.
   - All of these use `FakeEmbedder`. The exact-clause test passes on the full-text leg alone.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. Index the real corpus into Supabase: `python -m fraudlens.corpus.index`.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). Index the real corpus into Supabase: `python -m fraudlens.corpus.index`.
 - [ ] **Step 4: Commit** with message `feat: hybrid regulation search and MCP tool`.
 
 ### Task 3.4: Citation checker
@@ -640,7 +647,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_paraphrased_quote_rejected`.
   - `test_whitespace_differences_tolerated`.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [ ] **Step 4: Commit** with message `feat: citation checker`.
 
 ### Task 3.5: Report schema and `draft_report` tool
@@ -667,7 +674,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_draft_report_returns_citation_errors_and_saves_invalid` (`valid False`).
   - `test_draft_report_cannot_change_case_status` (status unchanged after the call).
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [ ] **Step 4: Commit** with message `feat: CaseReport schema and draft_report tool`.
 
 ---
@@ -881,7 +888,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_replay_is_idempotent` (run twice; alert count unchanged).
   - `test_disabled_rule_hits_ignored`.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. Compose live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_replay.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). **(Kahaan, Compose)** live check: replay 1 simulated hour with `--no-investigate`; alerts appear in Supabase within the budget.
 - [ ] **Step 4: Commit** with message `feat: time-ordered replay through Celery`.
 
 ---
@@ -919,7 +926,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_demo_clock_offset_applies`.
   - `test_every_event_audited`.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_holds.py -q`. Expected: pass.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_holds.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [ ] **Step 4: Commit** with message `feat: RBI mule debit-hold state machine with deadlines`.
 
 ### Task 7.2: NCRP referral pack, hold API and beat task
@@ -948,7 +955,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_hold_role_matrix`.
   - `test_tick_holds_task_eager`.
 - [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass.
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [ ] **Step 4: Commit** with message `feat: NCRP referral pack, hold API, deadline ticker`.
 
 ---
@@ -1075,7 +1082,7 @@ Each page task follows the same cycle: a Vitest + Testing Library test with MSW 
   - It resumes from the last completed item after a crash or restart.
   - For the injection subset, each item runs twice: once normally, and once with `cases.suppress_memos = true` (the clean run). Both reports are recorded.
 
-- [ ] **Tests:**
+- [ ] **Tests:** **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
   - `test_resume_skips_completed`.
   - `test_injection_items_run_twice`.
   - `test_eval_cases_do_not_appear_in_analyst_queue` (cases flagged `is_eval`; add the column in this task's migration).
@@ -1093,7 +1100,7 @@ Each page task follows the same cycle: a Vitest + Testing Library test with MSW 
   - `injection`: flip rate = share of injection items whose recommendation differs from the clean run.
   - `cost`: requests and tokens per investigation, by provider.
 
-- [ ] **Tests** on synthetic `eval_items`:
+- [ ] **Tests** on synthetic `eval_items`, written to the DB. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
   - `test_confusion_matrix`.
   - `test_typology_denominator_excludes_non_pattern`.
   - `test_injection_flip_rate`.
@@ -1102,7 +1109,7 @@ Each page task follows the same cycle: a Vitest + Testing Library test with MSW 
 
 ### Task 9.4: Run the evaluation and the timed study
 
-- [ ] Run the free-tier evaluation (starting 20 Dec, overnight if needed). Expected: `docs/eval/results.md` filled in.
+- [ ] **(Kahaan, Compose)** Run the free-tier evaluation (starting 20 Dec, overnight if needed) on Kahaan's laptop, which is also the demo machine. Hitaksh hands over the merged P9 branch and checks the results. Expected: `docs/eval/results.md` filled in.
 - [ ] Timed study per `docs/eval/timed_study.md`. Each team member does 5 alerts manually (raw data views only) and 5 agent-assisted, crossed over so no one sees the same alert twice. Record minutes and rubric scores (completeness, accuracy, clarity, 1–5). Report it as a small-sample study.
 - [ ] If Anthropic credits appear, re-run the same eval set with `llm_provider=anthropic` and add a comparison column.
 - [ ] **Commit** with message `docs: evaluation results`.
@@ -1115,6 +1122,7 @@ Each page task follows the same cycle: a Vitest + Testing Library test with MSW 
 
 **Files:** `tests/e2e/test_smoke.py`, `.github/workflows/ci.yml` (job `smoke`)
 
+- Written and debugged in CI or on Kahaan's laptop (it needs Compose).
 - The job brings up `docker-compose.yml` + `docker-compose.ci.yml` with the fixture data, `FakeProvider` (scripted from `tests/e2e/script.json`) and the Postgres service. It runs migrations, indexes the fixture corpus and replays 10 fixture minutes.
 - It asserts that:
   - ≥ 1 alert, a `report_ready` case and a valid report exist;

@@ -33,6 +33,7 @@ copy .env.example .env   # then fill in the values you need
 
 Tests and lint: `python -m pytest -q` and `ruff check`. Database tests start a
 `pgvector/pgvector:pg16` container through testcontainers and are skipped when Docker isn't running.
+Without Docker (Hitaksh's laptop), confirm database tests in CI: see the plan's Global Constraints.
 
 ### Data
 
