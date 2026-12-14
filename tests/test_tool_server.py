@@ -21,6 +21,7 @@ CYCLE_CLOSED = datetime(2022, 9, 9, 16, 0)
 MULE_AS_OF = datetime(2022, 9, 10, 10, 30)
 EVIDENCE_TOOLS = {
     "get_transactions", "get_network", "get_customer_profile", "search_regulations",
+    "draft_report",
 }
 
 

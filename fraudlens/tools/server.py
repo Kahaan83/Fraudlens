@@ -23,7 +23,9 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
 from fraudlens import db
+from fraudlens.agent.report_schema import CaseReport
 from fraudlens.config import Settings, get_settings
+from fraudlens.corpus.citations import check_citations
 from fraudlens.corpus.search import Embedder, get_embedder, search
 from fraudlens.tools.evidence import EvidenceStore
 from fraudlens.tools.masking import Pseudonymizer, require_pseudonym_secret
@@ -154,6 +156,27 @@ def build_server(
             hits = search(conn, query, k=k, doc_filter=doc_filter, include_withdrawn=False,
                           embedder=embedder)
         return _json([h.model_dump() for h in hits])
+
+    @server.tool(structured_output=False)
+    def draft_report(case_id: int, report: CaseReport) -> str:
+        """Save your case report. Call it once, when the evidence is in.
+
+        Every citation must name a clause_id returned by search_regulations and quote that
+        clause's text verbatim (at most 300 characters); escalate needs at least one citation.
+        Returns {"report_id"} when the report is accepted, or {"errors": [{index, clause_id,
+        kind}]} listing the citations to fix (kind: unknown_clause, withdrawn or
+        quote_not_found); then call draft_report again with the corrected report.
+        """
+        with db.connect(settings.database_url, autocommit=True) as conn:
+            if conn.execute("SELECT 1 FROM cases WHERE id = %s", [case_id]).fetchone() is None:
+                raise ToolError(f"unknown case {case_id}")
+            errors = [e.model_dump() for e in check_citations(conn, report.citations)]
+            (report_id,) = conn.execute(
+                "INSERT INTO reports (case_id, body, valid, errors) VALUES (%s, %s, %s, %s)"
+                " RETURNING id",
+                [case_id, report.model_dump_json(), not errors, json.dumps(errors)],
+            ).fetchone()
+        return _json({"errors": errors} if errors else {"report_id": report_id})
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_: Request) -> PlainTextResponse:

@@ -1,8 +1,8 @@
-"""Stand-ins for Hitaksh's P3 pieces until they land (Tasks 3.3 and 3.5).
+"""A fixed two-clause regulation corpus for agent-loop tests (P3's real tools need an indexed
+corpus whose text the scripted reports would have to quote).
 
-- `CaseReport` mirrors spec §5.7 field for field (the real one goes in
-  fraudlens/agent/report_schema.py).
-- `add_fake_p3_tools(server)` adds `search_regulations` and `draft_report` to a built
+- `CaseReport` and `Citation` are the real ones (fraudlens/agent/report_schema.py, Task 3.5).
+- `add_fake_p3_tools(server)` replaces `search_regulations` and `draft_report` on a built
   `fraudlens-tools` server with P3's signatures: `case_id` first, a fixed two-clause corpus,
   and `draft_report` that validates, checks citations, inserts into `reports` with
   valid/errors and returns {"report_id"} or {"errors"}.
@@ -11,62 +11,11 @@
 from __future__ import annotations
 
 import json
-from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import ValidationError
 
 from fraudlens import db
-
-Typology = Literal[
-    "FAN-OUT", "FAN-IN", "GATHER-SCATTER", "SCATTER-GATHER", "CYCLE", "RANDOM", "BIPARTITE",
-    "STACK", "NONE", "UNCLEAR",
-]
-
-
-class TimelineEvent(BaseModel):
-    ts: str
-    event: str
-    evidence_ref: str
-
-
-class NetworkView(BaseModel):
-    nodes: list[str]
-    edges: list[list[str]]
-    highlighted_patterns: list[str]
-
-
-class KycMismatch(BaseModel):
-    observed: str
-    declared: str
-    assessment: str
-
-
-class Citation(BaseModel):
-    clause_id: str
-    quote: str = Field(max_length=300)
-    supports: str
-
-
-class CaseReport(BaseModel):
-    summary: str
-    timeline: list[TimelineEvent]
-    network: NetworkView
-    typology: Typology
-    typology_rationale: str
-    kyc_mismatch: KycMismatch
-    citations: list[Citation]
-    recommendation: Literal["escalate", "close", "needs_more_info"]
-    mule_hold_suggested: bool
-    confidence: Literal["low", "medium", "high"]
-    confidence_score: float = Field(ge=0, le=1)
-    evidence_refs: list[str]
-
-    @model_validator(mode="after")
-    def _escalate_needs_citation(self):
-        if self.recommendation == "escalate" and not self.citations:
-            raise ValueError("escalate requires at least one citation")
-        return self
-
+from fraudlens.agent.report_schema import CaseReport, Citation
 
 CLAUSES = {
     "PMLR2005:R8(2)": (
