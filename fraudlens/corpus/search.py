@@ -7,6 +7,10 @@
 
 OR, not AND, because analysts type "Rule 8(2) STR timing" and the clause says neither "STR"
 nor "timing". Common AML acronyms are expanded first (STR -> suspicious transaction report).
+
+A query that names a clause ("Rule 8(2)", "para 68(3)", "Recommendation 20", "section 12AA")
+puts the clauses whose heading carries that reference first, ahead of the fused ranking: an
+OR'd keyword leg otherwise favours long clauses that repeat "rule" (Rule 8(5) over 8(2)).
 """
 
 from __future__ import annotations
@@ -127,6 +131,31 @@ class ClauseHit(BaseModel):
     score: float
 
 
+REF = re.compile(
+    r"\b(rules?|r\.|sections?|sec\.?|s\.|paragraphs?|paras?|recommendations?|rec\.?)"
+    r"\s*(\d{1,3}[A-Z]{0,3}(?:\.\d{1,3})*)\s*(\(\s*\d{1,2}[A-Z]{0,2}\s*\))?",
+    re.IGNORECASE,
+)
+REF_LABEL = {"r": "Rule", "s": "Section", "p": "Paragraph", "rec": "Recommendation"}
+
+
+def clause_refs(query: str) -> list[str]:
+    """Heading regexes (Postgres ARE) for clause references in a query.
+
+    "Rule 8(2) STR timing" -> one pattern matching headings with "Rule 8(2)" (and its -a/-b
+    parts, which share the heading); "Rule 8" matches Rule 8(1) .. 8(6).
+    """
+    out = []
+    for word, number, sub in REF.findall(query):
+        word = word.lower()
+        key = "rec" if word.startswith("rec") else word[0]
+        label = REF_LABEL[key]
+        ref = number.upper() + (re.sub(r"\s+", "", sub).upper() if sub else "")
+        tail = r"(\s|$)" if sub else r"(\(|\s|$)"
+        out.append(r"\m" + label + " " + re.escape(ref).replace("\\ ", " ") + tail)
+    return out
+
+
 def expand_query(query: str) -> str:
     words = re.findall(r"[A-Za-z]+", query)
     extra = [ACRONYMS[w.lower()] for w in words if w.lower() in ACRONYMS]
@@ -178,15 +207,25 @@ def search(
         text_ids = [r[0] for r in conn.execute(
             f"SELECT c.clause_id FROM regulation_chunks c, to_tsquery('simple', %(tsq)s) q "
             f"WHERE {cond} AND c.tsv @@ q "
-            "ORDER BY ts_rank_cd(c.tsv, q) DESC, c.clause_id LIMIT %(leg)s",
+            "ORDER BY ts_rank_cd(c.tsv, q, 1) DESC, c.clause_id LIMIT %(leg)s",
             {**params, "tsq": tsq},
         ).fetchall()]
 
-    scores: dict[str, float] = {}
+    exact_ids: list[str] = []
+    for pattern in clause_refs(query):
+        exact_ids += [r[0] for r in conn.execute(
+            f"SELECT c.clause_id FROM regulation_chunks c WHERE {cond} AND c.heading ~ "
+            "%(ref)s ORDER BY c.clause_id LIMIT %(leg)s",
+            {**params, "ref": pattern},
+        ).fetchall()]
+
+    scores: dict[str, float] = {cid: 1.0 for cid in exact_ids}  # above any fused score
     for ranking in (vector_ids, text_ids):
         for rank, clause_id in enumerate(ranking, start=1):
             scores[clause_id] = scores.get(clause_id, 0.0) + 1.0 / (RRF_K + rank)
-    top = sorted(scores, key=lambda cid: (-scores[cid], cid))[:k]
+    exact = list(dict.fromkeys(exact_ids))  # named clauses first, in document order
+    rest = sorted((c for c in scores if c not in exact), key=lambda c: (-scores[c], c))
+    top = (exact + rest)[:k]
     if not top:
         return []
 

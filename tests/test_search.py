@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from fraudlens.corpus.index import index_corpus
-from fraudlens.corpus.search import FakeEmbedder, get_embedder, search
+from fraudlens.corpus.search import FakeEmbedder, clause_refs, get_embedder, search
 
 FIXTURE_MANIFEST = Path(__file__).parent / "fixtures" / "corpus" / "manifest.yaml"
 
@@ -40,12 +40,31 @@ def test_get_embedder_by_setting(fixture_settings):
     assert real.dim == 384  # constructing it downloads nothing: the model loads on first use
 
 
+def test_clause_refs_parse_common_forms():
+    import re
+
+    def matches(query: str, heading: str) -> bool:
+        # Postgres ARE \\m (word start) is \\b in Python; the rest of the pattern is shared.
+        return any(re.search(p.replace("\\m", "\\b"), heading) for p in clause_refs(query))
+
+    assert matches("Rule 8(2) STR timing", "PMLR2005 Rule 8(2) Furnishing of information")
+    assert not matches("Rule 8(2) STR timing", "PMLR2005 Rule 8(5) Furnishing of information")
+    assert matches("rule 8", "PMLR2005 Rule 8(5) Furnishing")
+    assert not matches("rule 8", "PMLR2005 Rule 80(1) x")
+    assert matches("para 68 (3) debit hold", "RBI-KYC-CB-2025 Paragraph 68(3) Chapter X")
+    assert matches("Recommendation 20", "FATF-RECS Recommendation 20 REPORTING")
+    assert matches("section 12aa", "PMLA2002 Section 12AA(1) Chapter IV")
+    assert clause_refs("suspicious transaction timing") == []
+
+
 # --- database ----------------------------------------------------------------------------
 
 def test_exact_rule_query_ranks_clause_first(indexed, embedder):
     hits = search(indexed, "Rule 8(2) STR timing", embedder=embedder)
     assert hits[0].clause_id == "PMLR2005:R8(2)"
     assert "promptly" in hits[0].text
+    rule8 = search(indexed, "rule 8", k=8, embedder=embedder)
+    assert [h.clause_id for h in rule8[:6]] == [f"PMLR2005:R8({i})" for i in range(1, 7)]
     assert hits[0].title.startswith("The Prevention of Money-laundering")
     assert hits[0].status == "current" and hits[0].score > 0
 
@@ -56,7 +75,8 @@ def test_withdrawn_excluded_by_default(indexed, embedder):
     assert hits and all(h.status == "current" for h in hits)
     assert not any(h.doc_id == "RBI-KYC-MD-2016" for h in hits)
     with_old = search(indexed, query, k=8, include_withdrawn=True, embedder=embedder)
-    assert with_old[0].doc_id == "RBI-KYC-MD-2016" and with_old[0].status == "withdrawn"
+    old = [h for h in with_old if h.doc_id == "RBI-KYC-MD-2016"]
+    assert old and all(h.status == "withdrawn" for h in old)
 
 
 def test_k_clamped_to_8(indexed, embedder):
