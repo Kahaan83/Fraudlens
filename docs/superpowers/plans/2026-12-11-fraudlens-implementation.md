@@ -82,6 +82,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.3 done on `build/p3-corpus`
   - DB tests count as passing only when CI's `python` job is green on his pushed phase branch and its `-rs` summary shows no "Docker is not available" skip. A phase merges on green CI, not on a green local run. Tasks affected: 1.5, 3.3, 3.4, 3.5, 6.1, 7.1, 7.2, 9.2, 9.3 (marked **DB tests: confirm in CI**).
   - TDD for DB tests: a local skip is not a red test. Push the failing test and see it fail in CI, then push the implementation and see it pass.
   - Steps that need the Compose stack (Redis, Celery worker, toolserver) are run by Kahaan on his laptop after the branch is pushed or merged. They are marked **(Kahaan, Compose)**.
+  - **Anything Hitaksh can't check himself** (Docker, Compose, a failing or unclear CI run, missing keys or data) is not dropped. He leaves the step unticked, writes `(Kahaan to verify: <what and why>)` next to it, and lists it in the phase's **Phase log** entry. Kahaan runs it later on his laptop, ticks it, and records the result in `docs/superpowers/decisions.md`.
   - Supabase is hosted, so steps that only talk to Supabase (for example indexing the corpus in Task 3.3) need only its URL in Hitaksh's `.env`, not Docker.
 - **Database portability.** DB code must run on plain Postgres 16 + pgvector (CI) and on Supabase (demo). No Supabase-only SQL outside `supabase/migrations/9xxx_supabase_*.sql`.
 - **Data and secrets:** never commit data or secrets. `data/`, `work/`, `models/`, `.env` are gitignored.
