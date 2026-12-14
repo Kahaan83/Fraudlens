@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.3 done on `build/p3-corpus` (pushed; CI green); Supabase index pending; next Task 3.4 citation checker._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.4 done on `build/p3-corpus` (pushed; CI green); Supabase index pending; next Task 3.5 report schema and `draft_report`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (pushed, CI green). Tasks 3.1-3.3 done: 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), clause chunker (1,605 clauses), hybrid search + `search_regulations` MCP tool (migration 0003). Left in 3.3: index the real corpus into Supabase (needs the Supabase URL in `.env`). Next: Task 3.4 citation checker. |
+| P3 Regulatory corpus | Hitaksh | **In progress** | Tasks 3.1-3.2 merged to `master` (PR #3); 3.3-3.4 on `build/p3-corpus` (pushed, CI green): 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker. Left in 3.3: index the real corpus into Supabase (needs the Supabase URL in `.env`). Next: Task 3.5. |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -646,15 +646,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `CitationError` has `index`, `clause_id` and `kind`: `unknown_clause`, `withdrawn` or `quote_not_found`.
   - The quote must be a substring of the clause text after whitespace and quote-mark normalisation. Quotes are limited to 300 characters.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_valid_citation_passes`.
   - `test_unknown_clause`.
   - `test_withdrawn_2016_md_rejected`.
   - `test_paraphrased_quote_rejected`.
   - `test_whitespace_differences_tolerated`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
-- [ ] **Step 4: Commit** with message `feat: citation checker`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _(14 Dec: green in CI run 49222489769 on d67ffb7, 192 passed, only the 2 live-provider skips.)_
+- [x] **Step 4: Commit** with message `feat: citation checker`.
 
 ### Task 3.5: Report schema and `draft_report` tool
 
