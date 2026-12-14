@@ -24,6 +24,7 @@ from starlette.responses import PlainTextResponse
 
 from fraudlens import db
 from fraudlens.config import Settings, get_settings
+from fraudlens.corpus.search import Embedder, get_embedder, search
 from fraudlens.tools.evidence import EvidenceStore
 from fraudlens.tools.masking import Pseudonymizer, require_pseudonym_secret
 
@@ -42,10 +43,15 @@ def _json(obj) -> str:
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
 
 
-def build_server(settings: Settings | None = None, store: EvidenceStore | None = None) -> MCPServer:
+def build_server(
+    settings: Settings | None = None,
+    store: EvidenceStore | None = None,
+    embedder: Embedder | None = None,
+) -> MCPServer:
     settings = settings or get_settings()
     secret = require_pseudonym_secret(settings)
     store = store or EvidenceStore(settings)
+    embedder = embedder or get_embedder(settings)  # fastembed loads on the first search
     server = MCPServer("fraudlens-tools", instructions=INSTRUCTIONS)
 
     @contextmanager
@@ -131,6 +137,23 @@ def build_server(settings: Settings | None = None, store: EvidenceStore | None =
                 "profile": profile.model_dump(mode="json") if profile else None,
             }
             return _json(ps.mask_payload(body))
+
+    @server.tool(structured_output=False)
+    def search_regulations(
+        case_id: int, query: str, k: int = 5, doc_filter: list[str] | None = None
+    ) -> str:
+        """Search current Indian AML law and guidance: PMLA 2002, PML Rules 2005, RBI KYC
+        Directions 2025 (incl. the Nov 2026 mule debit-hold SOP), RBI Fraud Risk Management
+        Directions 2024 and the FATF Recommendations. Withdrawn texts are never returned.
+
+        Returns up to k (1-8) clauses as {clause_id, doc_id, title, clause_no, text, date,
+        status, score}. Cite a clause only by its exact clause_id, quoting its text verbatim.
+        doc_filter limits results to doc_ids such as ["PMLR2005", "RBI-KYC-CB-2025"].
+        """
+        with db.connect(settings.database_url, autocommit=True) as conn:
+            hits = search(conn, query, k=k, doc_filter=doc_filter, include_withdrawn=False,
+                          embedder=embedder)
+        return _json([h.model_dump() for h in hits])
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_: Request) -> PlainTextResponse:

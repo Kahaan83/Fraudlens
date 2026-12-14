@@ -92,6 +92,11 @@ def check_fake_citations(citations: list[Citation]) -> list[dict]:
 
 
 def add_fake_p3_tools(server, database_url: str):
+    # The real search_regulations (Task 3.3) is on the built server; swap in the fixed corpus.
+    for name in ("search_regulations", "draft_report"):
+        if server._tool_manager.get_tool(name):
+            server._tool_manager.remove_tool(name)
+
     @server.tool(structured_output=False)
     def search_regulations(
         case_id: int, query: str, k: int = 5, doc_filter: list[str] | None = None
