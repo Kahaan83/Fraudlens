@@ -1,0 +1,45 @@
+# Fixture corpus for search/citation tests: short real excerpts of four manifest documents.
+documents:
+  - doc_id: PMLR2005
+    title: The Prevention of Money-laundering (Maintenance of Records) Rules, 2005
+    issuer: Ministry of Finance (Department of Revenue)
+    number: G.S.R. 444(E)
+    date: 2005-07-01
+    version_note: fixture excerpt (Rule 8)
+    url: https://fiuindia.gov.in/pdfs/AML_legislation/PMLA_2005.pdf
+    status: current
+    file: pmlr_rule8.txt
+    profile: rules
+
+  - doc_id: RBI-KYC-CB-2025
+    title: Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025
+    issuer: Reserve Bank of India
+    number: RBI/DOR/2025-26/169
+    date: 2025-11-28
+    version_note: fixture excerpt (paragraphs 67-69)
+    url: https://rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=13141
+    status: current
+    file: rbi_kyc_para67_69.txt
+    profile: rbi_direction
+
+  - doc_id: FATF-RECS
+    title: The FATF Recommendations
+    issuer: Financial Action Task Force
+    number: FATF Recommendations
+    date: 2012-02-16
+    version_note: fixture excerpt (Recommendations 19-22, interpretive note 20)
+    url: https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/fatf-recommendations-2012.pdf
+    status: current
+    file: fatf_r19_r22.txt
+    profile: fatf
+
+  - doc_id: RBI-KYC-MD-2016
+    title: Master Direction - Know Your Customer (KYC) Direction, 2016
+    issuer: Reserve Bank of India
+    number: RBI/DBR/2015-16/18
+    date: 2016-02-25
+    version_note: fixture excerpt (Chapter VIII), withdrawn
+    url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566
+    status: withdrawn
+    file: rbi_kyc_md2016_ch8.txt
+    profile: rbi_direction

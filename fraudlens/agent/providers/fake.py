@@ -63,9 +63,9 @@ def _turn(*calls: ToolCall, text: str = "") -> AssistantTurn:
 def default_script() -> list[AssistantTurn]:
     """A fixed investigation for the Compose stack: evidence, regulations, a cautious report.
 
-    The report recommends needs_more_info with no citations, so it validates against the
-    CaseReport schema without depending on corpus text. If draft_report is missing (P3 not yet
-    on the tool server) or rejects it, the loop records a needs_more_info report itself.
+    The report recommends needs_more_info with no citations, so draft_report accepts it without
+    depending on corpus text. If draft_report rejects it anyway, the loop records a
+    needs_more_info report itself.
     """
     report = {
         "summary": "Automated test investigation (FakeProvider): evidence was collected but no "

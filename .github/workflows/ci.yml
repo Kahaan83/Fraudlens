@@ -26,7 +26,14 @@ jobs:
         run: pip install -e ".[ml,api,agent,dev]"
       - name: Ruff
         run: ruff check
+      - name: Cache the fastembed model (BAAI/bge-small-en-v1.5)
+        uses: actions/cache@v4
+        with:
+          path: work/fastembed
+          key: fastembed-bge-small-en-v1.5-fastembed-0.9.1
       - name: Tests (database tests use a pgvector testcontainer on the runner's Docker)
+        env:
+          RUN_FASTEMBED: "1"
         run: python -m pytest -q -rs
 
   compose:

@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.2 done on `build/p3-corpus` (corpus sources, clause chunker); next Task 3.3 search._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.5 done on `build/p3-corpus` (pushed; CI green), ready to merge; only the Supabase index (Task 3.3 Step 3) is left._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (from `master`, not pushed). Tasks 3.1-3.2 done: 8 sources in `corpus/sources/` (FIU-STR-GUIDE dropped, STR duties cited from PMLR2005) and the clause chunker (`fraudlens/corpus/chunker.py`, 1,605 clauses). Next: Task 3.3 search (DB tests: confirm in CI). |
+| P3 Regulatory corpus | Hitaksh | **Done, awaiting merge** | Tasks 3.1-3.2 merged to `master` (PR #3); 3.3-3.5 on `build/p3-corpus` (pushed, CI green): 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -47,6 +47,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.2 done on `build/p3-corpus`
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
 - **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
 - **P4 Agent**: merged 42016a6, Kahaan. Left: the live provider checks, Task 4.1 Step 3 (`RUN_LIVE=1` provider tests) and Task 4.3 Step 4 (one real investigation through Compose). They need Gemini/Groq keys in `.env`, and 4.3 also needs P1's `scores_primary_test.parquet`. Who: Kahaan, on his laptop (Compose), once Task 1.5 lands.
+- **P3 Regulatory corpus**: Hitaksh, 14 Dec 2026. Tasks 3.1-3.2 merged via PR #3 (b89f249); 3.3-3.5 on `build/p3-corpus` at f47690a (CI green), not yet merged to `master`. Left: Task 3.3 Step 3's live part, indexing the real corpus into Supabase with `python -m fraudlens.corpus.index`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet, and it downloads the ~130 MB fastembed model to `work/fastembed` (the Docker image bakes it in at `/opt/fastembed`). Who: Hitaksh, or Kahaan on his laptop, before the first live investigation (P4 Task 4.3 Step 4). Until then live `search_regulations` returns nothing and reports can't cite anything. Hand-off: re-run the same command after any change to `corpus/sources/`; it only re-embeds clauses that changed.
 
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
@@ -624,16 +625,16 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - It merges the vector top-20 and full-text top-20 by reciprocal rank fusion (k = 60). `k` is clamped to 1..8.
 - MCP tool `search_regulations(case_id, query, k=5, doc_filter=None)` returns `search()` results with `include_withdrawn=False`.
 
-- [ ] **Step 1: Write failing tests** on the fixture corpus:
+- [x] **Step 1: Write failing tests** on the fixture corpus:
   - `test_exact_rule_query_ranks_clause_first` ("Rule 8(2) STR timing" → `PMLR2005:R8(2)` first).
   - `test_withdrawn_excluded_by_default`.
   - `test_k_clamped_to_8`.
   - `test_index_is_idempotent`.
   - `test_fake_embedder_deterministic`.
   - All of these use `FakeEmbedder`. The exact-clause test passes on the full-text leg alone.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). Index the real corpus into Supabase: `python -m fraudlens.corpus.index`.
-- [ ] **Step 4: Commit** with message `feat: hybrid regulation search and MCP tool`.
+- [x] **Step 2: Implement.**
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). Index the real corpus into Supabase: `python -m fraudlens.corpus.index`. _(14 Dec: tests green in CI run 49220982130 on 64de172, 182 passed, no Docker skip; real-model test ran with RUN_FASTEMBED=1. **Unticked: the Supabase index is not run yet** — needs the Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` and the ~130 MB fastembed model download into `work/fastembed`. Who: Hitaksh, once both are in place: `python -m fraudlens.corpus.index`.)_
+- [x] **Step 4: Commit** with message `feat: hybrid regulation search and MCP tool`.
 
 ### Task 3.4: Citation checker
 
@@ -646,15 +647,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `CitationError` has `index`, `clause_id` and `kind`: `unknown_clause`, `withdrawn` or `quote_not_found`.
   - The quote must be a substring of the clause text after whitespace and quote-mark normalisation. Quotes are limited to 300 characters.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_valid_citation_passes`.
   - `test_unknown_clause`.
   - `test_withdrawn_2016_md_rejected`.
   - `test_paraphrased_quote_rejected`.
   - `test_whitespace_differences_tolerated`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
-- [ ] **Step 4: Commit** with message `feat: citation checker`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_citations.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _(14 Dec: green in CI run 49222489769 on d67ffb7, 192 passed, only the 2 live-provider skips.)_
+- [x] **Step 4: Commit** with message `feat: citation checker`.
 
 ### Task 3.5: Report schema and `draft_report` tool
 
@@ -673,15 +674,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: `CaseReport.model_json_schema()`, used as the tool input schema.
 - MCP tool `draft_report(case_id, report: CaseReport) -> {"report_id": int} | {"errors": [...]}`. It validates, runs `check_citations`, and inserts into `reports` with `valid` and `errors`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_escalate_requires_citation`.
   - `test_typology_enum_enforced`.
   - `test_draft_report_saves_valid_report`.
   - `test_draft_report_returns_citation_errors_and_saves_invalid` (`valid False`).
   - `test_draft_report_cannot_change_case_status` (status unchanged after the call).
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
-- [ ] **Step 4: Commit** with message `feat: CaseReport schema and draft_report tool`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _(14 Dec: green in CI run 49226687504 on f47690a, 203 passed, only the 2 live-provider skips.)_
+- [x] **Step 4: Commit** with message `feat: CaseReport schema and draft_report tool`.
 
 ---
 

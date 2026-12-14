@@ -19,7 +19,10 @@ MULE = canonical_account_key("40", "MULE")
 HEAVY_AS_OF = datetime(2022, 9, 10, 23, 26)
 CYCLE_CLOSED = datetime(2022, 9, 9, 16, 0)
 MULE_AS_OF = datetime(2022, 9, 10, 10, 30)
-EVIDENCE_TOOLS = {"get_transactions", "get_network", "get_customer_profile"}
+EVIDENCE_TOOLS = {
+    "get_transactions", "get_network", "get_customer_profile", "search_regulations",
+    "draft_report",
+}
 
 
 def _fixture_accounts(settings) -> list[tuple[str, str]]:
