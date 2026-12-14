@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.2 done on `build/p3-corpus` (corpus sources, clause chunker); next Task 3.3 search._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.3 done on `build/p3-corpus` (pushed; CI green); Supabase index pending; next Task 3.4 citation checker._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (from `master`, not pushed). Tasks 3.1-3.2 done: 8 sources in `corpus/sources/` (FIU-STR-GUIDE dropped, STR duties cited from PMLR2005) and the clause chunker (`fraudlens/corpus/chunker.py`, 1,605 clauses). Next: Task 3.3 search (DB tests: confirm in CI). |
+| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (pushed, CI green). Tasks 3.1-3.3 done: 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), clause chunker (1,605 clauses), hybrid search + `search_regulations` MCP tool (migration 0003). Left in 3.3: index the real corpus into Supabase (needs the Supabase URL in `.env`). Next: Task 3.4 citation checker. |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -623,16 +623,16 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - It merges the vector top-20 and full-text top-20 by reciprocal rank fusion (k = 60). `k` is clamped to 1..8.
 - MCP tool `search_regulations(case_id, query, k=5, doc_filter=None)` returns `search()` results with `include_withdrawn=False`.
 
-- [ ] **Step 1: Write failing tests** on the fixture corpus:
+- [x] **Step 1: Write failing tests** on the fixture corpus:
   - `test_exact_rule_query_ranks_clause_first` ("Rule 8(2) STR timing" → `PMLR2005:R8(2)` first).
   - `test_withdrawn_excluded_by_default`.
   - `test_k_clamped_to_8`.
   - `test_index_is_idempotent`.
   - `test_fake_embedder_deterministic`.
   - All of these use `FakeEmbedder`. The exact-clause test passes on the full-text leg alone.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). Index the real corpus into Supabase: `python -m fraudlens.corpus.index`.
-- [ ] **Step 4: Commit** with message `feat: hybrid regulation search and MCP tool`.
+- [x] **Step 2: Implement.**
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_search.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). Index the real corpus into Supabase: `python -m fraudlens.corpus.index`. _(14 Dec: tests green in CI run 49220982130 on 64de172, 182 passed, no Docker skip; real-model test ran with RUN_FASTEMBED=1. **Unticked: the Supabase index is not run yet** — needs the Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` and the ~130 MB fastembed model download into `work/fastembed`. Who: Hitaksh, once both are in place: `python -m fraudlens.corpus.index`.)_
+- [x] **Step 4: Commit** with message `feat: hybrid regulation search and MCP tool`.
 
 ### Task 3.4: Citation checker
 
