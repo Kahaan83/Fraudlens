@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 Task 3.1 done on `build/p3-corpus` (8 sources, FIU-STR-GUIDE dropped); next Task 3.2 chunker._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.2 done on `build/p3-corpus` (corpus sources, clause chunker); next Task 3.3 search._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (from `master`, not pushed). Task 3.1 done: 8 sources in `corpus/sources/` (extracted `.txt`; PDFs in `work/corpus_pdfs/`, pinned by sha256). FIU-STR-GUIDE dropped, STR duties cited from PMLR2005. Next: Task 3.2 chunker. |
+| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (from `master`, not pushed). Tasks 3.1-3.2 done: 8 sources in `corpus/sources/` (FIU-STR-GUIDE dropped, STR duties cited from PMLR2005) and the clause chunker (`fraudlens/corpus/chunker.py`, 1,605 clauses). Next: Task 3.3 search (DB tests: confirm in CI). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -591,14 +591,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - Profiles: `act_sections` (Section N(sub)), `rules` (Rule N(sub)), `rbi_direction` (paragraph N.N / N(x)), `fatf` (Recommendation N + interpretive note), `generic` (headings).
   - Chunks over 1,500 characters are split at sub-clause boundaries, with suffixes `-a`, `-b`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_pml_rule_8_2_clause_id` (the excerpt yields `PMLR2005:R8(2)`, whose text contains "promptly").
   - `test_rbi_direction_paragraph_ids`.
   - `test_fatf_recommendation_20`.
   - `test_no_empty_or_duplicate_clause_ids`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_chunker.py -q`. Expected: pass. Run on every manifest doc and print clause counts; eyeball 5 random clauses per doc.
-- [ ] **Step 4: Commit** with message `feat: clause-level chunker`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_chunker.py -q`. Expected: pass. Run on every manifest doc and print clause counts; eyeball 5 random clauses per doc. _(Done 14 Dec: PMLA2002 221, PMLR2005 73, RBI-KYC-CB-2025 318, RBI-MULE-CB-2026 14, RBI-MULE-PB-2026 14, RBI-FRM-2024 105, FATF-RECS 417, RBI-KYC-MD-2016 463.)_
+- [x] **Step 4: Commit** with message `feat: clause-level chunker`.
 
 ### Task 3.3: Embedding index and hybrid search tool
 

@@ -1,0 +1,32 @@
+67. Period for presenting payment instruments: The bank shall not make payment of cheques / drafts / pay orders/ banker’s cheques, if the customer presents them beyond the period of three months from the date of such instruments.
+
+68. 6Highly Suspicious Transaction / Account - Standard Operating Procedure (SOP):
+
+(1) A bank shall put in place suitable technological and/or other solutions to identify highly suspicious transactions and accounts, based on objective parameters, while mitigating the risk of erroneously identifying genuine transactions / accounts as highly suspicious transaction / account.
+
+(2) On identification of a highly suspicious transaction or account, through the technological and/or other solution mentioned above or through its transaction monitoring system or early warning system or under its internal policy or any other means the bank7 may place a debit hold on such transaction amount or account, as the case may be. The bank's internal policy shall inter alia, ensure that the debit hold shall be applied based on a high degree of suspicion that the transaction or account (as the case may be), is related to an offence specified in the Schedule to the Act, or of a financial fraud, or terrorist financing, with approval at an appropriately higher level and mechanical application of hold at account level shall be avoided.
+
+(3) Upon placing the debit hold, the bank shall promptly notify the account holder, if communicating through digital mode (if mobile number / email address is on record), otherwise by the End of Day (EOD) of the next working day. Such notification shall contain the reasons for placing the debit hold, the process for its removal, the concerned officer's contact details and seeking explanation / justification on the genuineness of transaction / account to be given by the customer, including documentation, if any, within seven calendar days' time from the date of debit hold.
+
+(4) The bank shall examine the explanation and documentation, if any, received from the account holder, and take a decision promptly and, in any case, not later than seven calendar days from the date of receipt of such explanation, by either (i) removing the debit hold on being satisfied with such explanation; or (ii) continuing the debit hold and reporting to the Jurisdictional Police Authority with reasons. Where bank has not received the explanation from the account holder, within seven calendar days from notifying the account holder, the bank shall continue the debit hold and report to the Jurisdictional Police Authority with reasons.
+
+(5) The bank shall promptly notify the account holder of the decision taken by it, i.e., removal of the debit hold, or the continuation of the same, if communicating through digital mode, otherwise by EOD of the next working day.
+
+(6) On reporting to the Jurisdictional Police Authority, the bank shall conduct an enhanced due diligence (EDD) of the account.
+
+(7) During this process, if there is any direction / instruction (duly issued under the relevant / appropriate statutory provisions) received from the jurisdictional police authority or any other competent authority, including a court or a tribunal empowered by law to issue directions in relation to a bank account, the bank shall ensure compliance to such direction(s). It shall also notify the account holder of its action promptly, if communicating through digital mode, and by EOD of the next working day, otherwise.
+
+(8) Where no direction / instruction (duly issued under the relevant / appropriate statutory provisions), specifically requiring continuation of the debit hold is received from the jurisdictional police authority (or any other competent authority), within 30 calendar days from the date of reference such authority, the bank shall remove the debit hold on the 31st day, provided it is satisfied with the EDD. Otherwise, it shall continue the debit hold, and the extant instructions on inoperative accounts provided under the Reserve Bank of India (Commercial Banks – Responsible Business Conduct) Directions, 2025 shall apply. The Bank shall notify the account holder of the removal of debit hold or its continuation, as the case may be, promptly, if communicating through digital mode, and by EOD of the next working day, otherwise.
+
+(9) Grievance Redressal Mechanism:
+
+(i) The bank shall designate Nodal Officer(s) at appropriate levels (Regional / Zonal / Head Office) for coordination as well as for complaints arising from action taken under this SOP.
+
+(ii) Nodal Officer details (name, contact number, address, e-mail) shall be displayed prominently on the bank's website and at all branches.
+
+(iii) Complaints shall be acknowledged on receipt and resolved within 30 calendar days.
+
+(iv) The bank shall maintain an MIS to log, track and monitor complaints received under this SOP.
+
+69. Collection of Account Payee Cheques: The bank shall not collect account payee cheques for any person other than the payee constituent. The bank shall, at its option, collect account payee cheques drawn for an amount not exceeding ₹50,000 to the account of its customers who are co-operative credit societies, provided the payees of such cheques are the constituents of such co-operative credit societies.
+
