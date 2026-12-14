@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Kahaan)._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Task 3.1 done on `build/p3-corpus` (8 sources, FIU-STR-GUIDE dropped); next Task 3.2 chunker._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | Not started | |
+| P3 Regulatory corpus | Hitaksh | **In progress** | On `build/p3-corpus` (from `master`, not pushed). Task 3.1 done: 8 sources in `corpus/sources/` (extracted `.txt`; PDFs in `work/corpus_pdfs/`, pinned by sha256). FIU-STR-GUIDE dropped, STR duties cited from PMLR2005. Next: Task 3.2 chunker. |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -567,18 +567,18 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `RBI-KYC-CB-2025` (KYC Directions for commercial banks, 28 Nov 2025, with available amendments)
   - `RBI-MULE-CB-2026` and `RBI-MULE-PB-2026` (27 Nov 2026; notification 13768 for PB)
   - `RBI-FRM-2024`
-  - `FIU-STR-GUIDE` (and red flags, if downloadable)
+  - ~~`FIU-STR-GUIDE`~~ dropped 14 Dec: no public FIU STR guidance for banks; STR duties come from `PMLR2005` (see decisions.md)
   - `FATF-RECS`
   - `RBI-KYC-MD-2016` with `status: withdrawn`
   - Stretch: `SEBI-AML-2024`
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_manifest_has_required_docs`.
   - `test_every_file_exists_and_nonempty`.
   - `test_kyc_md_2016_is_withdrawn`.
-- [ ] **Step 2: Manual.** Download each document from rbi.org.in, fiuindia.gov.in, egazette or indiacode, and fatf-gafi.org. Extract text with `pypdf` into `.txt` and spot-check clause numbering by eye. Record the URL and date in the manifest.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_manifest.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `docs: regulatory corpus sources and manifest`.
+- [x] **Step 2: Manual.** Download each document from rbi.org.in, fiuindia.gov.in, egazette or indiacode, and fatf-gafi.org. Extract text with `pypdf` into `.txt` and spot-check clause numbering by eye. Record the URL and date in the manifest. _(Done 14 Dec: RBI texts taken from rbi.org.in HTML because rbidocs rejects scripts; FATF saved by hand; spot-checked PMLR R8(2), KYC-CB para 68, FRM 3.1.1, FATF R20.)_
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_manifest.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `docs: regulatory corpus sources and manifest`.
 
 ### Task 3.2: Clause chunker
 

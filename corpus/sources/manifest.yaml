@@ -1,0 +1,111 @@
+# Regulatory corpus sources (Task 3.1). Every document the agent may cite.
+# `file` is the extracted text (committed); PDFs stay in work/corpus_pdfs/ (gitignored) and
+# are pinned by pdf_sha256. RBI documents come from the RBI web pages (full text in HTML)
+# because rbidocs.rbi.org.in rejects scripted PDF downloads; pdf_sha256 is null for those.
+# Rebuild one: python -m fraudlens.corpus.extract <pdf-or-html> corpus/sources/<doc_id>.txt
+
+documents:
+  - doc_id: PMLA2002
+    title: The Prevention of Money-laundering Act, 2002
+    issuer: Parliament of India
+    number: Act No. 15 of 2003
+    date: 2003-01-17
+    version_note: India Code consolidated text, amendments up to Act 18 of 2023
+    url: https://www.indiacode.nic.in/bitstream/123456789/2036/5/A2003-15.pdf
+    status: current
+    file: PMLA2002.txt
+    profile: act_sections
+    retrieved: 2026-12-14
+    pdf_sha256: d3699f0228f7b9cdf8311f9e8998032fb15e6570070b99a578eca3cb8fcd6413
+
+  - doc_id: PMLR2005
+    title: The Prevention of Money-laundering (Maintenance of Records) Rules, 2005
+    issuer: Ministry of Finance (Department of Revenue)
+    number: G.S.R. 444(E)
+    date: 2005-07-01
+    version_note: FIU-IND text as amended, including G.S.R. 745(E) of 17 Oct 2023 (Rule 8(2) "promptly")
+    url: https://fiuindia.gov.in/pdfs/AML_legislation/PMLA_2005.pdf
+    status: current
+    file: PMLR2005.txt
+    profile: rules
+    retrieved: 2026-12-14
+    pdf_sha256: 3e26fe36c7efbcfde229dfa02a4044fcb1b5720ad4381b55a100de24814c8dba
+
+  - doc_id: RBI-KYC-CB-2025
+    title: Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025
+    issuer: Reserve Bank of India
+    number: RBI/DOR/2025-26/169 DOR.AML.REC.No.88/14.01.002/2025-26
+    date: 2025-11-28
+    version_note: Updated as on 27 Nov 2026 (includes the mule debit-hold SOP at paragraph 68)
+    url: https://rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=13141
+    status: current
+    file: RBI-KYC-CB-2025.txt
+    profile: rbi_direction
+    retrieved: 2026-12-14
+
+  - doc_id: RBI-MULE-CB-2026
+    title: Reserve Bank of India (Commercial Banks - Know Your Customer) Second Amendment Directions, 2026
+    issuer: Reserve Bank of India
+    number: RBI/2026-27/311 DoR.AML.REC.No.263/14-01-001/2026-27
+    date: 2026-11-27
+    version_note: Highly suspicious transaction / account SOP and debit hold; in force 1 Jul 2027 or earlier if a bank adopts it
+    url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13763&Mode=0
+    status: current
+    file: RBI-MULE-CB-2026.txt
+    profile: rbi_direction
+    retrieved: 2026-12-14
+
+  - doc_id: RBI-MULE-PB-2026
+    title: Reserve Bank of India (Payment Banks - Know Your Customer) Amendment Directions, 2026
+    issuer: Reserve Bank of India
+    number: RBI/2026-27/316 DoR.AML.REC.No.266/14-01-001/2026-27 (notification 13768)
+    date: 2026-11-27
+    version_note: Payments-bank counterpart of RBI-MULE-CB-2026 (SOP at paragraph 67)
+    url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13768&Mode=0
+    status: current
+    file: RBI-MULE-PB-2026.txt
+    profile: rbi_direction
+    retrieved: 2026-12-14
+
+  - doc_id: RBI-FRM-2024
+    title: Master Directions on Fraud Risk Management in Commercial Banks (including Regional Rural Banks) and All India Financial Institutions
+    issuer: Reserve Bank of India
+    number: RBI/DOS/2024-25/118 DOS.CO.FMG.SEC.No.5/23.04.001/2024-25
+    date: 2024-07-15
+    version_note: As shown on the RBI Master Directions page on retrieval
+    url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12702
+    status: current
+    file: RBI-FRM-2024.txt
+    profile: rbi_direction
+    retrieved: 2026-12-14
+
+  # No FIU-STR-GUIDE (ruling 14 Dec 2026): FIU-IND's only public STR document is the FINnet
+  # 2.0 Reporting Format v1.14, 6 MB of XML field layouts marked "not for general
+  # distribution". STR duties are cited from PMLR2005 (Rules 3, 7, 8) instead.
+
+  # fatf-gafi.org returns 403 to scripted downloads; this PDF was saved by hand.
+  - doc_id: FATF-RECS
+    title: The FATF Recommendations
+    issuer: Financial Action Task Force
+    number: International Standards on Combating Money Laundering and the Financing of Terrorism & Proliferation
+    date: 2012-02-16
+    version_note: Updated June 2026
+    url: https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/fatf-recommendations-2012.pdf
+    status: current
+    file: FATF-RECS.txt
+    profile: fatf
+    retrieved: 2026-12-14
+    pdf_sha256: 3c2553430fdff2c181c1e4c590373c1ad36c5adba36eda50c82a2bbb219f5919
+
+  - doc_id: RBI-KYC-MD-2016
+    title: Master Direction - Know Your Customer (KYC) Direction, 2016
+    issuer: Reserve Bank of India
+    number: RBI/DBR/2015-16/18 DBR.AML.BC.No.81/14.01.001/2015-16
+    date: 2016-02-25
+    version_note: Last updated 14 Aug 2025; repealed for commercial banks on 28 Nov 2025 by RBI-KYC-CB-2025. Kept only so citations to it are rejected.
+    url: https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/MD18KYCF6E92C82E1E1419D87323E3869BC9F13.pdf
+    status: withdrawn
+    file: RBI-KYC-MD-2016.txt
+    profile: rbi_direction
+    retrieved: 2026-12-14
+    pdf_sha256: e525b18753fd08ffad04898202402cad37ad9be10ffa088b7ec2a37e288670ad
