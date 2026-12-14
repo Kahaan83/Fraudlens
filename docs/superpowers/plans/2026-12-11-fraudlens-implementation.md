@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 275 passed, DB tests not skipped. Earlier (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
+_Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 275 passed, DB tests not skipped; live Gemini/Groq provider tests pass (Task 4.1 Step 3). Earlier (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ _Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 
 | P1 Detection | Hitaksh | **Done** (merged to `master` 14 Dec) | Selected `fl-xgb-graph-9b5806c1`: primary_test AP 0.450 (base 0.396, Phase 009 0.307); K = 400/day; `scores_validation.parquet` and `scores_primary_test.parquet` in `data/processed`, plus `profiles.parquet` and `memos.parquet`. DB tests green in CI. Still missing a non-ACH detector. Left: register the model in Supabase (see Phase log). Report: `docs/ml/p1_completion_report.md`. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
-| P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
+| P4 Agent | Kahaan | **Done, live investigation pending** | On `master`. FakeProvider end to end works in Compose. Live Gemini/Groq provider tests pass (Task 4.1 Step 3, 14 Dec). Left: Task 4.3 Step 4, one real investigation, which needs P1's `scores_primary_test.parquet` on Kahaan's laptop and the corpus indexed in Supabase. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
 | P7 Mule hold | Hitaksh | Not started | |
@@ -52,7 +52,7 @@ _Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 
 
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
-- Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` exists with a generated secret; the Gemini/Groq keys and the Supabase URLs are still empty.)_
+- Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` has the secret and the Gemini/Groq keys; the Supabase URLs are still empty and `FRAUDLENS_DATABASE_URL` is still localhost.)_
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
 - **P1 open items:** register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0. (Done: Docker DB tests ran on Kahaan's laptop on 14 Dec, 275 passed with no DB skips; Faker fix is on `master`, CI green.)
 - Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
@@ -722,7 +722,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_fallback_raises_when_all_fail`.
   - Live tests `test_live_gemini_tool_call` and `test_live_groq_tool_call`, marked `@pytest.mark.live` and skipped unless `RUN_LIVE=1`.
 - [x] **Step 2: Implement.** Check the current free-tier limits and model ids for Gemini and Groq on the day, and set the Settings defaults and `RateLimiter` numbers from them.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_providers.py -q`. Expected: pass, with live tests skipped. Then run `RUN_LIVE=1 python -m pytest -m live -q`. Expected: pass with real keys. _(Open: the live part needs API keys in `.env` and P1's scores.)_
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_providers.py -q`. Expected: pass, with live tests skipped. Then run `RUN_LIVE=1 python -m pytest -m live -q`. Expected: pass with real keys. _(14 Dec, Kahaan's laptop: `RUN_LIVE=1 pytest -m live` 2 passed, Gemini `gemini-3.5-flash-lite` and Groq `openai/gpt-oss-120b`.)_
 - [x] **Step 4: Commit** with message `feat: model-agnostic providers, rate limiting, fallback`.
 
 ### Task 4.2: Prompts and investigation loop
