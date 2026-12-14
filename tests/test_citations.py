@@ -87,14 +87,14 @@ def test_quote_from_another_clause_rejected(indexed):
 
 def test_split_clause_cited_by_base_id(indexed):
     indexed.execute("INSERT INTO regulation_chunks (clause_id, doc_id, section_path, clause_no,"
-                    " heading, text, status, embedding) SELECT 'PMLR2005:R9(1)-' || s, doc_id,"
-                    " '{}', 'R9(1)-' || s, '', t, status, embedding FROM regulation_chunks,"
+                    " heading, text, status, embedding) SELECT 'PMLR2005:R99(1)-' || s, doc_id,"
+                    " '{}', 'R99(1)-' || s, '', t, status, embedding FROM regulation_chunks,"
                     " (VALUES ('a', 'first half of the rule'), ('b', 'second half')) v(s, t)"
                     " WHERE clause_id = %s", [R8_2])
-    ok = check_citations(indexed, [cite("PMLR2005:R9(1)", "second half"),
-                                   cite("PMLR2005:R9(1)-a", "first half of the rule")])
+    ok = check_citations(indexed, [cite("PMLR2005:R99(1)", "second half"),
+                                   cite("PMLR2005:R99(1)-a", "first half of the rule")])
     assert ok == []
-    bad = check_citations(indexed, [cite("PMLR2005:R9(1)-a", "second half")])
+    bad = check_citations(indexed, [cite("PMLR2005:R99(1)-a", "second half")])
     assert [e.kind for e in bad] == ["quote_not_found"]
 
 
