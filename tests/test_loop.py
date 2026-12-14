@@ -344,14 +344,21 @@ def test_on_step_receives_each_step(server, conn):
     assert seen[-1]["type"] == "finished" and seen[-1]["status"] == "report_ready"
 
 
-def test_default_fake_script_without_p3_tools_ends_needs_more_info(settings, conn):
-    """The Compose CI run: the real tool server has no search_regulations/draft_report yet."""
+def test_default_fake_script_on_the_real_tool_server_saves_its_report(settings, conn):
+    """The Compose CI run: the real search_regulations and draft_report (P3) are on the server.
+
+    The corpus is not indexed here, so search finds nothing; the scripted report has no
+    citations and recommends needs_more_info, so the real draft_report accepts it.
+    """
     from fraudlens.agent.providers.fake import default_script
+    from fraudlens.corpus.search import FakeEmbedder
 
     case_id = make_case(conn)
-    result = run(build_server(settings), conn, case_id, FakeProvider(default_script()))
-    assert result.status == "needs_more_info"
-    assert result.steps == 5
+    server = build_server(settings, embedder=FakeEmbedder())
+    result = run(server, conn, case_id, FakeProvider(default_script()))
+    assert result.status == "report_ready"
+    (report,) = reports(conn, case_id)
+    assert report[2] is True and report[1]["recommendation"] == "needs_more_info"
 
 
 def test_default_fake_script_with_p3_tools_saves_its_report(server, conn):
