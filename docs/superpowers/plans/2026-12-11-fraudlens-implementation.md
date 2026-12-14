@@ -27,12 +27,12 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 merged to `master` (7639914); only the Supabase index (Task 3.3 Step 3) is left._
+_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
-| P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
+| P1 Detection | Hitaksh | **Done** (merged to `master` 14 Dec) | Selected `fl-xgb-graph-9b5806c1`: primary_test AP 0.450 (base 0.396, Phase 009 0.307); K = 400/day; `scores_validation.parquet` and `scores_primary_test.parquet` in `data/processed`, plus `profiles.parquet` and `memos.parquet`. DB tests green in CI. Still missing a non-ACH detector. Left: register the model in Supabase (see Phase log). Report: `docs/ml/p1_completion_report.md`. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
@@ -45,6 +45,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P3 merged to `master` (7639914); only the 
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
+- **P1 Detection**: Hitaksh, 12-14 Dec 2026, `build/p1-detection-v2` (CI green at 520d188), merged to `master` 14 Dec (merge commit: the one that adds this line). Left: Task 1.5 Step 3's live part, registering `fl-xgb-graph-9b5806c1` as the active model in Supabase with `register_model`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet. Who: Hitaksh, once the URL is set; P6 replay reads the active `model_versions` row, so do it before the first live replay. Also open (not a step): no detector catches non-ACH positives (see `docs/ml/p1_completion_report.md`). The score files are in `data/processed` on Hitaksh's laptop only (data is never committed); Kahaan needs a copy for Compose.
 - **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
 - **P4 Agent**: merged 42016a6, Kahaan. Left: the live provider checks, Task 4.1 Step 3 (`RUN_LIVE=1` provider tests) and Task 4.3 Step 4 (one real investigation through Compose). They need Gemini/Groq keys in `.env`, and 4.3 also needs P1's `scores_primary_test.parquet`. Who: Kahaan, on his laptop (Compose), once Task 1.5 lands.
 - **P3 Regulatory corpus**: Hitaksh, 14 Dec 2026. Tasks 3.1-3.2 merged via PR #3 (b89f249); 3.3-3.5 merged 7639914 (`build/p3-corpus`, CI green on f47690a). Left: Task 3.3 Step 3's live part, indexing the real corpus into Supabase with `python -m fraudlens.corpus.index`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet, and it downloads the ~130 MB fastembed model to `work/fastembed` (the Docker image bakes it in at `/opt/fastembed`). Who: Hitaksh, or Kahaan on his laptop, before the first live investigation (P4 Task 4.3 Step 4). Until then live `search_regulations` returns nothing and reports can't cite anything. Hand-off: re-run the same command after any change to `corpus/sources/`; it only re-embeds clauses that changed.
@@ -53,7 +54,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P3 merged to `master` (7639914); only the 
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
-- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
+- **P1 open items:** run the Docker DB tests (`tests/test_schema.py`, `test_score.py::test_register_model_single_active`, audit/masking/evidence DB cases) and register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0; push the Faker dependency fix to `build/p1-detection-v2` and rerun Python CI.`n- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
 - **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
@@ -348,14 +349,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `match_patterns(patterns: Path, transactions: Path, out: Path) -> MatchReport(rows: int, matched: int, ambiguous: int, unmatched: int)`. It writes `pattern_membership.parquet(transaction_id, attempt_id, typology)`.
   - Matching uses minute-truncated timestamp, canonical keys of both endpoints, both amounts, both currencies and format. A row with more than one candidate is `ambiguous` and not written.
 
-- [ ] **Step 1: Write failing tests** on the fixture patterns file:
+- [x] **Step 1: Write failing tests** on the fixture patterns file:
   - `test_parse_two_attempts_with_typologies`.
   - `test_match_rate_full_on_fixture` (`matched == rows`).
   - `test_ambiguous_rows_not_written` (duplicate a fixture transaction; that row is counted ambiguous).
   - `test_padded_bank_ids_match`.
-- [ ] **Step 2: Implement** with DuckDB, reusing `canonical_account_key`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_patterns.py -q`. Expected: pass. Then run on real data and record the `MatchReport` in `docs/eval/results.md`.
-- [ ] **Step 4: Commit** with message `feat: patterns matcher for typology evaluation`.
+- [x] **Step 2: Implement** with DuckDB, reusing `canonical_account_key`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_patterns.py -q`. Expected: pass. Then run on real data and record the `MatchReport` in `docs/eval/results.md`.
+- [x] **Step 4: Commit** with message `feat: patterns matcher for typology evaluation`.
 
 ### Task 1.2: Rules layer
 
@@ -369,7 +370,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `R3` round trip: the receiver sent to the sender within the prior 24h, at an amount within 5% in the same currency.
 - Produces: `evaluate_rules(transactions: Path, features: Path, rules: list[RuleSpec], split: str) -> pyarrow.Table(transaction_id, rule_ids: list[str])`. It only looks at events with timestamp < t (the same-timestamp exclusion used in Phase 008).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_r1_fires_on_three_sub_threshold_sends`.
   - `test_r1_ignores_other_currency`.
   - `test_r2_fires_on_burst`.
@@ -377,9 +378,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_r3_ignores_future_return`: the return transfer happens after t, so no hit.
   - `test_disabled_rule_never_fires`.
   - `test_rules_never_read_labels`: flipping `is_laundering` on the fixture leaves the output unchanged.
-- [ ] **Step 2: Implement.** Thresholds are fitted on train with `fit_rule_params(train_split) -> dict` (aim for each rule firing on ≤ 0.2% of train). Record the fitted params in `docs/ml/model_card.md`.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_rules.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: structuring, velocity and round-trip rules`.
+- [x] **Step 2: Implement.** Thresholds are fitted on train with `fit_rule_params(train_split) -> dict` (aim for each rule firing on ≤ 0.2% of train). Record the fitted params in `docs/ml/model_card.md`.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_rules.py -q`. Expected: pass.
+- [x] **Step 4: Commit** with message `feat: structuring, velocity and round-trip rules`.
 
 ### Task 1.3: Leakage-safe graph features
 
@@ -394,15 +395,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `cp_rule_share` is the share of the account's counterparties with a rule hit on any earlier day.
 - Produces: `attach_graph_features(features: Path, transactions: Path, snapshots: Path, out: Path) -> None`. It adds `sender_*`/`receiver_*` versions of the six columns to `features_graph.parquet`, joined on the transaction's day. Accounts missing from a snapshot get zeros/false.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_cycle_detected_for_c1_c2_c3`.
   - `test_fanin_degree`.
   - `test_snapshot_excludes_same_day_edges`: an edge on day *d* is absent from snapshot *d* and present in *d+1*.
   - `test_no_label_or_split_columns_in_output`.
   - `test_attach_preserves_row_count_and_ids`.
-- [ ] **Step 2: Implement.** Aggregate edges in DuckDB, then hand the per-day edge list to NetworkX. If one day's graph exceeds memory, process by SCC.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_graph_features.py -q`. Expected: pass. Real-data run: record wall time and peak memory in `docs/ml/model_card.md`.
-- [ ] **Step 4: Commit** with message `feat: daily leakage-safe graph features`.
+- [x] **Step 2: Implement.** Aggregate edges in DuckDB, then hand the per-day edge list to NetworkX. If one day's graph exceeds memory, process by SCC.
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_graph_features.py -q`. Expected: pass. Real-data run: record wall time and peak memory in `docs/ml/model_card.md`.
+- [x] **Step 4: Commit** with message `feat: daily leakage-safe graph features`.
 
 ### Task 1.4: Model selection with XGBoost and graph variants
 
@@ -416,13 +417,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - `select` writes `work/phase010/selection.json`: the best candidate by validation AP, its threshold, and the full candidate table.
 - `final` writes `work/phase010/final_metrics.json`, refuses to run twice, and saves the model to `models/<model_version>.json`.
 
-- [ ] **Step 1: Write failing tests** on random synthetic matrices:
+- [x] **Step 1: Write failing tests** on random synthetic matrices:
   - `test_select_picks_highest_validation_ap`.
   - `test_select_never_opens_test_files` (monkeypatch `np.load` to raise on `primary_test`/`tail_stress` paths).
   - `test_final_refuses_second_run`.
-- [ ] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010.
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_train_models.py -q`. Expected: pass. Run `select`, then `final`, on real data once.
-- [ ] **Step 4: Commit** with message `feat: XGBoost and graph-feature candidates under select/final protocol`.
+- [x] **Step 2: Implement.** If Hitaksh already ran Phase 009 `final`, copy its metrics into `docs/ml/model_card.md` as "Phase 009 baseline" before running Phase 010. _(Phase 009 `final` ran on 12 Dec and its metrics are in the model card; XGBoost and graph candidates not started, so the step stays open.)_ _(Phase 009 baseline is in the model card; Phase 010 results added 13 Dec.)_
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_train_models.py -q`. Expected: pass. Run `select`, then `final`, on real data once. _(Real data: select 5,863 s, final once; best `xgb_graph_d4_spw1`, primary_test AP 0.450. Outputs are under `<work_dir>/phase010`, copies in `docs/ml/phase010/`.)_
+- [x] **Step 4: Commit** with message `feat: XGBoost and graph-feature candidates under select/final protocol`.
 
 ### Task 1.5: Scores, alert budget, model card
 
@@ -439,13 +440,13 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - recall at K/day;
   - tail_stress metrics labelled "label-shift stress test only".
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_scores_cover_every_transaction_once`.
   - `test_choose_budget_respects_precision_floor`.
   - `test_register_model_single_active`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). `test_register_model_single_active` is the DB test. The real run produces both score files, and the model card shows all metrics.
-- [ ] **Step 4: Commit** with message `feat: split scoring, alert budget, model registry and card`. Hand-off: announce `scores_primary_test.parquet` is ready.
+- [x] **Step 2: Implement.**
+- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_score.py -q`. Expected: pass. The real run produces both score files, and the model card shows all metrics. _(14 Dec: `test_register_model_single_active` and the other P1 DB tests green in CI run 49151839574 on 520d188, 233 passed, only the 2 live skips. Both score files and the model card metrics are done. **Left open: `fl-xgb-graph-9b5806c1` is not yet registered in Supabase** (`register_model` needs the Supabase `FRAUDLENS_DATABASE_URL`). Who: Hitaksh, once the URL is in `.env`.)_
+- [x] **Step 4: Commit** with message `feat: split scoring, alert budget, model registry and card`. Hand-off: announce `scores_primary_test.parquet` is ready. _(`scores_primary_test.parquet` is ready in `data/processed`; K = 400/day.)_
 
 ### Task 1.6: Synthetic KYC profiles and memos
 
@@ -464,14 +465,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: `generate_memos(transactions: Path, out: Path, rate: float = 0.02, seed: int = 7) -> None`. It writes `memos.parquet(transaction_id, memo, is_injection)` with benign remittance-style memos, and `is_injection` = false.
 - Injection memos are added later, aimed at evaluation alerts (Task 9.1). `is_injection` is read only by `fraudlens/eval`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_profiles_deterministic_by_seed`.
   - `test_profiles_independent_of_labels` (flip labels, identical output).
   - `test_every_account_has_profile`.
   - `test_memo_rate`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_synth.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: synthetic KYC profiles and memos`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_synth.py -q`. Expected: pass. _(Real data: profiles.parquet 518,581 rows, memos.parquet 101,507 rows; checks in decisions.md.)_
+- [x] **Step 4: Commit** with message `feat: synthetic KYC profiles and memos`.
 
 ---
 

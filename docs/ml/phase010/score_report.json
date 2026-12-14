@@ -1,0 +1,61 @@
+{
+  "chosen_k_per_day": 400,
+  "validation": {
+    "rows": 482773,
+    "positives": 539,
+    "days": 1,
+    "rows_with_rule_hit": 1085,
+    "budget_table": [
+      {
+        "k_per_day": 100,
+        "alerts": 100,
+        "true_positives": 96,
+        "precision": 0.96,
+        "recall": 0.17810760667903525
+      },
+      {
+        "k_per_day": 200,
+        "alerts": 200,
+        "true_positives": 175,
+        "precision": 0.875,
+        "recall": 0.3246753246753247
+      },
+      {
+        "k_per_day": 400,
+        "alerts": 400,
+        "true_positives": 242,
+        "precision": 0.605,
+        "recall": 0.4489795918367347
+      }
+    ]
+  },
+  "primary_test": {
+    "rows": 862792,
+    "positives": 956,
+    "days": 2,
+    "rows_with_rule_hit": 1602,
+    "budget_table": [
+      {
+        "k_per_day": 100,
+        "alerts": 200,
+        "true_positives": 189,
+        "precision": 0.945,
+        "recall": 0.19769874476987448
+      },
+      {
+        "k_per_day": 200,
+        "alerts": 400,
+        "true_positives": 318,
+        "precision": 0.795,
+        "recall": 0.33263598326359833
+      },
+      {
+        "k_per_day": 400,
+        "alerts": 800,
+        "true_positives": 418,
+        "precision": 0.5225,
+        "recall": 0.4372384937238494
+      }
+    ]
+  }
+}

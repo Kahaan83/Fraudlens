@@ -1,0 +1,395 @@
+{
+  "model_version": "fl-xgb-graph-9b5806c1",
+  "heldout": {
+    "primary_test": {
+      "best": {
+        "model": "xgb_graph_d4_spw1",
+        "feature_set": "graph",
+        "rows": 862792,
+        "positives": 956,
+        "prevalence": 0.0011080306725143488,
+        "average_precision": 0.4498449899752359,
+        "roc_auc": 0.9750643098937501,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 863,
+            "true_positives": 426,
+            "precision": 0.4936268829663963,
+            "recall": 0.4456066945606695
+          },
+          "top_0.5%": {
+            "alerts": 4314,
+            "true_positives": 576,
+            "precision": 0.13351877607788595,
+            "recall": 0.602510460251046
+          },
+          "top_1.0%": {
+            "alerts": 8628,
+            "true_positives": 639,
+            "precision": 0.07406119610570236,
+            "recall": 0.6684100418410042
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.13272057473659515,
+          "alerts": 1264,
+          "true_positives": 463,
+          "precision": 0.3662974683544304,
+          "recall": 0.48430962343096234,
+          "f1": 0.41711711711711713
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.13272057473659515,
+            "alerts": 1262,
+            "true_positives": 463,
+            "precision": 0.36687797147385104,
+            "recall": 0.5551558752997602,
+            "f1": 0.441793893129771
+          },
+          "Bitcoin": {
+            "threshold": 0.13272057473659515,
+            "alerts": 2,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cash": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cheque": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Credit Card": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "best_base": {
+        "model": "xgb_base_d4_spw1",
+        "feature_set": "base",
+        "rows": 862792,
+        "positives": 956,
+        "prevalence": 0.0011080306725143488,
+        "average_precision": 0.3957950284793295,
+        "roc_auc": 0.9726800578956658,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 863,
+            "true_positives": 381,
+            "precision": 0.44148319814600234,
+            "recall": 0.3985355648535565
+          },
+          "top_0.5%": {
+            "alerts": 4314,
+            "true_positives": 553,
+            "precision": 0.12818729717199814,
+            "recall": 0.5784518828451883
+          },
+          "top_1.0%": {
+            "alerts": 8628,
+            "true_positives": 627,
+            "precision": 0.07267037552155772,
+            "recall": 0.6558577405857741
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.12657326459884644,
+          "alerts": 1550,
+          "true_positives": 445,
+          "precision": 0.2870967741935484,
+          "recall": 0.46548117154811713,
+          "f1": 0.35514764565043894
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.12657326459884644,
+            "alerts": 1537,
+            "true_positives": 445,
+            "precision": 0.28952504879635654,
+            "recall": 0.5335731414868106,
+            "f1": 0.3753690425980599
+          },
+          "Bitcoin": {
+            "threshold": 0.12657326459884644,
+            "alerts": 11,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cash": {
+            "threshold": 0.12657326459884644,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cheque": {
+            "threshold": 0.12657326459884644,
+            "alerts": 2,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Credit Card": {
+            "threshold": 0.12657326459884644,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "best_graph": {
+        "model": "xgb_graph_d4_spw1",
+        "feature_set": "graph",
+        "rows": 862792,
+        "positives": 956,
+        "prevalence": 0.0011080306725143488,
+        "average_precision": 0.4498449899752359,
+        "roc_auc": 0.9750643098937501,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 863,
+            "true_positives": 426,
+            "precision": 0.4936268829663963,
+            "recall": 0.4456066945606695
+          },
+          "top_0.5%": {
+            "alerts": 4314,
+            "true_positives": 576,
+            "precision": 0.13351877607788595,
+            "recall": 0.602510460251046
+          },
+          "top_1.0%": {
+            "alerts": 8628,
+            "true_positives": 639,
+            "precision": 0.07406119610570236,
+            "recall": 0.6684100418410042
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.13272057473659515,
+          "alerts": 1264,
+          "true_positives": 463,
+          "precision": 0.3662974683544304,
+          "recall": 0.48430962343096234,
+          "f1": 0.41711711711711713
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.13272057473659515,
+            "alerts": 1262,
+            "true_positives": 463,
+            "precision": 0.36687797147385104,
+            "recall": 0.5551558752997602,
+            "f1": 0.441793893129771
+          },
+          "Bitcoin": {
+            "threshold": 0.13272057473659515,
+            "alerts": 2,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cash": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Cheque": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "Credit Card": {
+            "threshold": 0.13272057473659515,
+            "alerts": 0,
+            "true_positives": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      }
+    },
+    "tail_stress": {
+      "best": {
+        "model": "xgb_graph_d4_spw1",
+        "feature_set": "graph",
+        "rows": 1108,
+        "positives": 655,
+        "prevalence": 0.5911552346570397,
+        "average_precision": 0.9580449924824146,
+        "roc_auc": 0.9607872874644018,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 1,
+            "true_positives": 1,
+            "precision": 1.0,
+            "recall": 0.0015267175572519084
+          },
+          "top_0.5%": {
+            "alerts": 6,
+            "true_positives": 6,
+            "precision": 1.0,
+            "recall": 0.00916030534351145
+          },
+          "top_1.0%": {
+            "alerts": 11,
+            "true_positives": 10,
+            "precision": 0.9090909090909091,
+            "recall": 0.015267175572519083
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.13272057473659515,
+          "alerts": 550,
+          "true_positives": 519,
+          "precision": 0.9436363636363636,
+          "recall": 0.7923664122137405,
+          "f1": 0.8614107883817427
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.13272057473659515,
+            "alerts": 550,
+            "true_positives": 519,
+            "precision": 0.9436363636363636,
+            "recall": 0.7923664122137405,
+            "f1": 0.8614107883817427
+          }
+        }
+      },
+      "best_base": {
+        "model": "xgb_base_d4_spw1",
+        "feature_set": "base",
+        "rows": 1108,
+        "positives": 655,
+        "prevalence": 0.5911552346570397,
+        "average_precision": 0.9613566144201506,
+        "roc_auc": 0.96010649950289,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 1,
+            "true_positives": 1,
+            "precision": 1.0,
+            "recall": 0.0015267175572519084
+          },
+          "top_0.5%": {
+            "alerts": 6,
+            "true_positives": 6,
+            "precision": 1.0,
+            "recall": 0.00916030534351145
+          },
+          "top_1.0%": {
+            "alerts": 11,
+            "true_positives": 11,
+            "precision": 1.0,
+            "recall": 0.016793893129770993
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.12657326459884644,
+          "alerts": 508,
+          "true_positives": 482,
+          "precision": 0.9488188976377953,
+          "recall": 0.7358778625954199,
+          "f1": 0.8288907996560618
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.12657326459884644,
+            "alerts": 508,
+            "true_positives": 482,
+            "precision": 0.9488188976377953,
+            "recall": 0.7358778625954199,
+            "f1": 0.8288907996560618
+          }
+        }
+      },
+      "best_graph": {
+        "model": "xgb_graph_d4_spw1",
+        "feature_set": "graph",
+        "rows": 1108,
+        "positives": 655,
+        "prevalence": 0.5911552346570397,
+        "average_precision": 0.9580449924824146,
+        "roc_auc": 0.9607872874644018,
+        "budgets": {
+          "top_0.1%": {
+            "alerts": 1,
+            "true_positives": 1,
+            "precision": 1.0,
+            "recall": 0.0015267175572519084
+          },
+          "top_0.5%": {
+            "alerts": 6,
+            "true_positives": 6,
+            "precision": 1.0,
+            "recall": 0.00916030534351145
+          },
+          "top_1.0%": {
+            "alerts": 11,
+            "true_positives": 10,
+            "precision": 0.9090909090909091,
+            "recall": 0.015267175572519083
+          }
+        },
+        "at_threshold": {
+          "threshold": 0.13272057473659515,
+          "alerts": 550,
+          "true_positives": 519,
+          "precision": 0.9436363636363636,
+          "recall": 0.7923664122137405,
+          "f1": 0.8614107883817427
+        },
+        "by_payment_format_at_threshold": {
+          "ACH": {
+            "threshold": 0.13272057473659515,
+            "alerts": 550,
+            "true_positives": 519,
+            "precision": 0.9436363636363636,
+            "recall": 0.7923664122137405,
+            "f1": 0.8614107883817427
+          }
+        }
+      }
+    }
+  },
+  "env": {
+    "python": "3.13.17",
+    "sklearn": "1.10.0",
+    "numpy": "2.5.5",
+    "xgboost": "3.4.1",
+    "threads": 2,
+    "seed": 0
+  }
+}

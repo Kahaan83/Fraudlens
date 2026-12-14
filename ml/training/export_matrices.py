@@ -28,6 +28,8 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -62,7 +64,10 @@ NUMERIC = [
     "sender_mean_paid_24h_same_ccy",
     "receiver_mean_received_24h_same_ccy",
 ]
-COLUMNS = CATEGORICAL + BOOLEAN + NUMERIC  # 24 model columns
+COLUMNS = CATEGORICAL + BOOLEAN + NUMERIC  # 24 base model columns
+# Task 1.3 graph columns, present only in features_graph.parquet (12 more columns).
+GRAPH_BASE = ["in_degree", "out_degree", "fan_ratio", "in_short_cycle", "scc_size", "cp_rule_share"]
+GRAPH_COLUMNS = [f"{p}_{c}" for p in ("sender", "receiver") for c in GRAPH_BASE]
 BATCH_ROWS = 250_000
 
 
@@ -76,10 +81,14 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--out", type=Path, default=None,
+                    help="default: <work_dir>/FraudLens_ml_work, or <work_dir>/phase010_matrices "
+                         "when --features names a *_graph file")
     ap.add_argument("--features", type=Path, default=FEATURES)
     args = ap.parse_args()
-    out: Path = args.out
+    out: Path = args.out or (
+        WORK / "phase010_matrices" if "graph" in args.features.stem else DEFAULT_OUT
+    )
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
 
@@ -102,12 +111,18 @@ def main() -> None:
         cases.append(f"CAST(CASE {whens} ELSE NULL END AS DOUBLE) AS {col}")
     cases += [f"CAST({c} AS DOUBLE) AS {c}" for c in BOOLEAN]
     cases += [f"CAST({c} AS DOUBLE) AS {c}" for c in NUMERIC]
+    present = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src}").fetchall()}
+    graph = [c for c in GRAPH_COLUMNS if c in present]
+    if graph and len(graph) != len(GRAPH_COLUMNS):
+        raise RuntimeError(f"partial graph columns in {args.features}: {sorted(graph)}")
+    columns = COLUMNS + graph
+    cases += [f"CAST({c} AS DOUBLE) AS {c}" for c in graph]
     select_x = ", ".join(cases)
 
     meta: dict = {
         "source": str(args.features),
         "source_sha256": sha256(args.features),
-        "columns": COLUMNS,
+        "columns": columns,
         "categorical": CATEGORICAL,
         "boolean": BOOLEAN,
         "vocab_train_only": vocab,
@@ -120,22 +135,30 @@ def main() -> None:
         n, pos = con.execute(
             f"SELECT count(*), sum(is_laundering) FROM {src} WHERE split=?", [split]
         ).fetchall()[0]
-        X = np.lib.format.open_memmap(out / f"X_{split}.npy", mode="w+", dtype=np.float64, shape=(n, len(COLUMNS)))
+        X = np.lib.format.open_memmap(out / f"X_{split}.npy", mode="w+", dtype=np.float64, shape=(n, len(columns)))
         y = np.lib.format.open_memmap(out / f"y_{split}.npy", mode="w+", dtype=np.int8, shape=(n,))
         unseen = {c: 0 for c in CATEGORICAL}
+        ids = pq.ParquetWriter(
+            out / f"ids_{split}.parquet",
+            pa.schema([("transaction_id", pa.string()), ("timestamp", pa.timestamp("us"))]),
+        )
         reader = con.sql(
-            f"SELECT {select_x}, CAST(is_laundering AS TINYINT) AS y FROM {src} "
+            f"SELECT {select_x}, CAST(is_laundering AS TINYINT) AS y, "
+            f"transaction_id AS _tid, \"timestamp\" AS _ts FROM {src} "
             f"WHERE split=? ORDER BY timestamp, transaction_id",
             params=[split],
         ).to_arrow_reader(BATCH_ROWS)
         i = 0
         for batch in reader:
             m = batch.num_rows
-            for j, col in enumerate(COLUMNS):
+            for j, col in enumerate(columns):
                 arr = batch.column(col).to_numpy(zero_copy_only=False)
                 X[i : i + m, j] = arr
+            ids.write_table(pa.table({"transaction_id": batch.column("_tid"),
+                                      "timestamp": batch.column("_ts")}, schema=ids.schema))
             y[i : i + m] = batch.column("y").to_numpy(zero_copy_only=False)
             i += m
+        ids.close()
         if i != n:
             raise RuntimeError(f"{split}: wrote {i} rows, expected {n}")
         for j, col in enumerate(CATEGORICAL):
@@ -149,7 +172,7 @@ def main() -> None:
             "rows": int(n),
             "positives": int(pos),
             "unseen_category_rows": unseen,
-            "nan_per_column": {c: int(np.isnan(X[:, j]).sum()) for j, c in enumerate(COLUMNS)},
+            "nan_per_column": {c: int(np.isnan(X[:, j]).sum()) for j, c in enumerate(columns)},
         }
         del X, y
         print(f"{split}: {n} rows, {pos} positives ({time.time()-t0:.1f}s)", flush=True)
