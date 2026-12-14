@@ -27,14 +27,14 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.4 done on `build/p3-corpus` (pushed; CI green); Supabase index pending; next Task 3.5 report schema and `draft_report`._
+_Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.5 done on `build/p3-corpus` (pushed; CI green), ready to merge; only the Supabase index (Task 3.3 Step 3) is left._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
 | P0 Foundation | both | **Done** | On `master`. Data rebuilt on Kahaan's laptop and matches `split_manifest.json`. CI green. |
 | P1 Detection | Hitaksh | Not started | Uses the real patterns file format (see open items). P2–P4 run on the fixture until `scores_<split>.parquet` lands. |
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
-| P3 Regulatory corpus | Hitaksh | **In progress** | Tasks 3.1-3.2 merged to `master` (PR #3); 3.3-3.4 on `build/p3-corpus` (pushed, CI green): 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker. Left in 3.3: index the real corpus into Supabase (needs the Supabase URL in `.env`). Next: Task 3.5. |
+| P3 Regulatory corpus | Hitaksh | **Done, awaiting merge** | Tasks 3.1-3.2 merged to `master` (PR #3); 3.3-3.5 on `build/p3-corpus` (pushed, CI green): 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live check pending** | On `master`. FakeProvider end to end works in Compose. The live Gemini/Groq checks (Task 4.1 Step 3, Task 4.3 Step 4) need API keys in `.env` and P1's `scores_primary_test.parquet`. |
 | P5 Backend | Kahaan | **Next** | |
 | P6 Replay | Hitaksh | Not started | |
@@ -47,6 +47,7 @@ _Last updated: 14 Dec 2026 (Hitaksh): P3 Tasks 3.1-3.4 done on `build/p3-corpus`
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
 - **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
 - **P4 Agent**: merged 42016a6, Kahaan. Left: the live provider checks, Task 4.1 Step 3 (`RUN_LIVE=1` provider tests) and Task 4.3 Step 4 (one real investigation through Compose). They need Gemini/Groq keys in `.env`, and 4.3 also needs P1's `scores_primary_test.parquet`. Who: Kahaan, on his laptop (Compose), once Task 1.5 lands.
+- **P3 Regulatory corpus**: Hitaksh, 14 Dec 2026. Tasks 3.1-3.2 merged via PR #3 (b89f249); 3.3-3.5 on `build/p3-corpus` at f47690a (CI green), not yet merged to `master`. Left: Task 3.3 Step 3's live part, indexing the real corpus into Supabase with `python -m fraudlens.corpus.index`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet, and it downloads the ~130 MB fastembed model to `work/fastembed` (the Docker image bakes it in at `/opt/fastembed`). Who: Hitaksh, or Kahaan on his laptop, before the first live investigation (P4 Task 4.3 Step 4). Until then live `search_regulations` returns nothing and reports can't cite anything. Hand-off: re-run the same command after any change to `corpus/sources/`; it only re-embeds clauses that changed.
 
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
@@ -673,15 +674,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 - Produces: `CaseReport.model_json_schema()`, used as the tool input schema.
 - MCP tool `draft_report(case_id, report: CaseReport) -> {"report_id": int} | {"errors": [...]}`. It validates, runs `check_citations`, and inserts into `reports` with `valid` and `errors`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_escalate_requires_citation`.
   - `test_typology_enum_enforced`.
   - `test_draft_report_saves_valid_report`.
   - `test_draft_report_returns_citation_errors_and_saves_invalid` (`valid False`).
   - `test_draft_report_cannot_change_case_status` (status unchanged after the call).
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
-- [ ] **Step 4: Commit** with message `feat: CaseReport schema and draft_report tool`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_report_schema.py tests/test_tool_server.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _(14 Dec: green in CI run 49226687504 on f47690a, 203 passed, only the 2 live-provider skips.)_
+- [x] **Step 4: Commit** with message `feat: CaseReport schema and draft_report tool`.
 
 ---
 
