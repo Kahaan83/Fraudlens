@@ -1,0 +1,149 @@
+"""Alerts for one simulated minute (Task 6.1): the body of the Celery task ``score_batch``.
+
+A transaction in the minute becomes an alert when either
+* it has a hit on an enabled rule (rule alerts never use the budget), or
+* its score is at or above the day's threshold, the score of the day's K-th best transaction,
+  and the day's budget of K score alerts is not used up yet.
+
+The threshold reproduces the per-day top-K that Task 1.5 chose K for (K = 400/day on
+validation), so a replay matches the model card's budget numbers. It reads the whole day's scores,
+which a live system could not: there it would come from the previous day.
+
+The running count of score alerts per day is the Redis counter ``budget:{day}``. A slot is taken
+with INCR before the insert and given back when the insert finds the alert already stored, so
+parallel workers and replays of the same minutes never pass K. When the counter is missing (a new
+Redis), it starts from the score alerts already in Postgres for that day.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
+
+import duckdb
+import psycopg
+
+from fraudlens.config import Settings
+from fraudlens.identity import canonical_account_key_sql
+
+log = logging.getLogger(__name__)
+
+
+def duckdb_rows(sql: str, params: dict) -> list[tuple]:
+    """Rows of one DuckDB query on a throwaway in-memory connection."""
+    with duckdb.connect() as con:
+        return con.execute(sql, params).fetchall()
+
+SCORES_FILE = "scores_primary_test.parquet"
+
+
+def scores_path(settings: Settings) -> Path:
+    return Path(settings.data_dir) / "processed" / SCORES_FILE
+
+
+def _sql_path(path: Path) -> str:
+    return str(path).replace("'", "''")
+
+
+@lru_cache(maxsize=64)
+def _threshold(path: str, mtime_ns: int, day: date, budget: int) -> float:
+    start = datetime.combine(day, datetime.min.time())
+    row = duckdb_rows(
+        f"SELECT score FROM read_parquet('{_sql_path(Path(path))}')"
+        " WHERE ts >= $start AND ts < $end ORDER BY score DESC LIMIT 1 OFFSET $skip",
+        {"start": start, "end": start + timedelta(days=1), "skip": budget - 1},
+    )
+    row = row[0] if row else None
+    return float("-inf") if row is None else float(row[0])
+
+
+def day_threshold(path: Path, day: date, budget: int) -> float:
+    """Score of the day's ``budget``-th best transaction; -inf when the day has fewer."""
+    if budget < 1:
+        raise ValueError("budget must be at least 1")
+    return _threshold(str(path), path.stat().st_mtime_ns, day, budget)
+
+
+def minute_rows(settings: Settings, minute: datetime) -> list[tuple]:
+    """(transaction_id, ts, score, rule_ids, sender_key) of the minute, best score first."""
+    processed = Path(settings.data_dir) / "processed"
+    scores = _sql_path(processed / SCORES_FILE)
+    tx = _sql_path(processed / "transactions.parquet")
+    sender = canonical_account_key_sql("t.sender_bank_id", "t.sender_account_id")
+    return duckdb_rows(
+        f"SELECT s.transaction_id, s.ts, s.score, coalesce(s.rule_ids, []), {sender}"
+        f" FROM read_parquet('{scores}') s"
+        f" LEFT JOIN (SELECT * FROM read_parquet('{tx}')"
+        "            WHERE timestamp >= $start AND timestamp < $end) t"
+        "   USING (transaction_id)"
+        " WHERE s.ts >= $start AND s.ts < $end"
+        " ORDER BY s.score DESC, s.transaction_id",
+        {"start": minute, "end": minute + timedelta(minutes=1)},
+    )
+
+
+def active_model(conn: psycopg.Connection) -> str:
+    row = conn.execute("SELECT id FROM model_versions WHERE active").fetchone()
+    if row is None:
+        raise RuntimeError("no active model in model_versions: register the scoring model first"
+                           " (fraudlens.detection.score.register_model)")
+    return row[0]
+
+
+def enabled_rules(conn: psycopg.Connection) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT id FROM rules WHERE enabled")}
+
+
+def _insert(conn, row: tuple, rule_ids: list[str], model: str) -> int | None:
+    tx_id, ts, score, _, sender_key = row
+    if sender_key is None:
+        log.warning("transaction %s has no sender in transactions.parquet", tx_id)
+    found = conn.execute(
+        "INSERT INTO alerts (transaction_id, ts, score, rule_ids, model_version, sender_key)"
+        " VALUES (%s, %s, %s, %s::text[], %s, %s)"
+        " ON CONFLICT (transaction_id) DO NOTHING RETURNING id",
+        [tx_id, ts, float(score), rule_ids, model, sender_key],
+    ).fetchone()
+    return None if found is None else found[0]
+
+
+def _counter(redis, conn, day: date) -> str:
+    key = f"budget:{day.isoformat()}"
+    if not redis.exists(key):
+        start = datetime.combine(day, datetime.min.time())
+        (stored,) = conn.execute(
+            "SELECT count(*) FROM alerts WHERE ts >= %s AND ts < %s AND rule_ids = '{}'",
+            [start, start + timedelta(days=1)]).fetchone()
+        redis.set(key, stored, nx=True)
+    return key
+
+
+def score_minute(conn: psycopg.Connection, redis, settings: Settings, minute: datetime,
+                 budget_per_day: int) -> list[int]:
+    """Insert the minute's alerts; returns the ids of alerts created now (not ones replayed)."""
+    minute = minute.replace(second=0, microsecond=0)
+    model = active_model(conn)
+    enabled = enabled_rules(conn)
+    threshold = day_threshold(scores_path(settings), minute.date(), budget_per_day)
+    rows = minute_rows(settings, minute)
+    created: list[int] = []
+    for row in rows:
+        hits = sorted(set(row[3]) & enabled)
+        if hits and (alert_id := _insert(conn, row, hits, model)) is not None:
+            created.append(alert_id)
+    key = None
+    for row in rows:  # best score first
+        if set(row[3]) & enabled or row[2] < threshold:
+            continue
+        key = key or _counter(redis, conn, minute.date())
+        if redis.incr(key) > budget_per_day:
+            redis.decr(key)
+            break
+        alert_id = _insert(conn, row, [], model)
+        if alert_id is None:
+            redis.decr(key)  # already stored by an earlier run: give the slot back
+        else:
+            created.append(alert_id)
+    return sorted(created)

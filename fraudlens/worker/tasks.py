@@ -1,4 +1,4 @@
-"""Celery tasks: ping, investigate_alert, rerun_investigation. Later: score_batch, tick_holds,
+"""Celery tasks: ping, score_batch, investigate_alert, rerun_investigation. Later: tick_holds,
 run_eval.
 
     python -m fraudlens.worker.tasks investigate <alert_id>   # run one investigation inline
@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from datetime import datetime
 from typing import Any
 
 import anyio
@@ -267,6 +268,22 @@ def investigate_alert(alert_id: int) -> dict:
 def rerun_investigation(case_id: int) -> dict:
     """Investigate an existing case again; earlier reports are kept."""
     return run_rerun(case_id)
+
+
+@app.task(name="fraudlens.score_batch")
+def score_batch(minute_iso: str, budget_per_day: int = 400, investigate: bool = True) -> int:
+    """Write one replayed minute's alerts (fraudlens.replay.scoring) and enqueue an
+    investigation for each new one. Returns the number of alerts created."""
+    from fraudlens.replay.scoring import score_minute
+
+    settings = get_settings()
+    with db.connect(settings.database_url, autocommit=True) as conn:
+        created = score_minute(conn, get_redis(settings), settings,
+                               datetime.fromisoformat(minute_iso), budget_per_day)
+    if investigate:
+        for alert_id in created:
+            investigate_alert.delay(alert_id)
+    return len(created)
 
 
 @app.task(name="fraudlens.sweep_stale_investigations")
