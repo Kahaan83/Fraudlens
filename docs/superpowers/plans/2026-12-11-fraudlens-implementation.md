@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
+_Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 275 passed, DB tests not skipped. Earlier (Hitaksh): P1 and P3 merged to `master`; P6 Replay started on `build/p6-replay`._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -52,9 +52,10 @@ _Last updated: 14 Dec 2026 (Hitaksh): P1 and P3 merged to `master`; P6 Replay st
 
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
-- Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default.
+- Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` exists with a generated secret; the Gemini/Groq keys and the Supabase URLs are still empty.)_
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
-- **P1 open items:** run the Docker DB tests (`tests/test_schema.py`, `test_score.py::test_register_model_single_active`, audit/masking/evidence DB cases) and register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0; push the Faker dependency fix to `build/p1-detection-v2` and rerun Python CI.`n- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
+- **P1 open items:** register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0. (Done: Docker DB tests ran on Kahaan's laptop on 14 Dec, 275 passed with no DB skips; Faker fix is on `master`, CI green.)
+- Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
 - **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
