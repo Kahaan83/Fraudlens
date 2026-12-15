@@ -272,3 +272,4 @@ Final: minor (deferred): SSE cleanup awaits in finally without a shielded cancel
 Final: minor (deferred): /demo/clock advance_seconds has no bound; a huge value overflows and returns 500.
 Final: minor (deferred): no threaded version of test_concurrent_transition_conflicts in the repo (the reviewer's scratch test proved it).
 P5 merge with P6 (Kahaan, 15 Dec 2026): Verified: merged origin/master (P6) into master, then build/p5-backend; conflict in fraudlens/worker/tasks.py kept both new Celery tasks (score_batch, investigate_claimed). Full suite on the merge: 450 passed, 3 skipped (live/fastembed opt-in), ruff clean. Not pushed; CI has not run on the merge yet.
+P5 merge CI (15 Dec 2026): Verified: run 49477371704 on b0b8dea (master), python job 451 passed, 2 skipped (live provider tests), ruff clean; compose job green.
