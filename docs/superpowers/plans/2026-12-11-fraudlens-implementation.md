@@ -36,7 +36,7 @@ _Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live investigation pending** | On `master`. FakeProvider end to end works in Compose. Live Gemini/Groq provider tests pass (Task 4.1 Step 3, 14 Dec). Left: Task 4.3 Step 4, one real investigation, which needs P1's `scores_primary_test.parquet` on Kahaan's laptop and the corpus indexed in Supabase. |
-| P5 Backend | Kahaan | **In progress** on `build/p5-backend` | Task 5.1 done. |
+| P5 Backend | Kahaan | **In progress** on `build/p5-backend` | Tasks 5.1-5.2 done. |
 | P6 Replay | Hitaksh | Not started | |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
@@ -824,7 +824,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - typology, citations, and "filed promptly per PML Rule 8(2)" wording.
   - `render_str_html(draft) -> str`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_allowed_transitions_table` (parametrised over every action × status).
   - `test_close_requires_reason`.
   - `test_four_eyes_blocks_same_user_sign_off`.
@@ -832,9 +832,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_agent_actor_cannot_transition`.
   - `test_str_contains_unmasked_accounts_and_promptly_wording`.
   - `test_str_never_says_seven_days`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_cases.py tests/test_str_draft.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: case workflow with four-eyes and STR draft`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_cases.py tests/test_str_draft.py -q`. Expected: pass. _(15 Dec: 52 passed: the 35-cell action x status table plus reason, role, four-eyes, version conflict, agent actor, return/re-escalate, edited body and STR content tests.)_
+- [x] **Step 4: Commit** with message `feat: case workflow with four-eyes and STR draft`.
 
 ### Task 5.3: API routers and live event stream
 
