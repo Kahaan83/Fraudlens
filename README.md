@@ -56,7 +56,7 @@ curl http://localhost:8000/health
 docker compose exec worker celery -A fraudlens.worker.app inspect ping
 ```
 
-Services: `redis`, `api` (port 8000), `worker`, `beat`, and `toolserver` (a placeholder until the MCP server lands). The processed data lives in the named volume `fraudlens-data`, mounted at `/data`. To fill it from your local `data/` folder:
+Services: `redis`, `api` (port 8000), `worker` (scoring), `agent` (investigations, one at a time so the LLM rate limit holds), `beat`, and `toolserver` (the MCP evidence tools). The processed data lives in the named volume `fraudlens-data`, mounted at `/data`. To fill it from your local `data/` folder:
 
 ```powershell
 docker compose run --rm -v ./data:/src api cp -r /src/processed /data/

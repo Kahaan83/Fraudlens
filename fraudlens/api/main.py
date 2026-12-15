@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+import re
+
 import psycopg
 import redis
 from fastapi import FastAPI, Request
@@ -19,6 +22,23 @@ from fraudlens.workflow.cases import (
     VersionConflict,
     WorkflowError,
 )
+
+TOKEN_IN_URL = re.compile(r"(access_token=)[^&\s]+")
+
+
+class RedactTokenFilter(logging.Filter):
+    """SSE takes ?access_token= (EventSource cannot set headers): keep it out of the access log,
+    whose args are (client, method, path with query, http version, status)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple) and len(record.args) >= 3:
+            args = list(record.args)
+            args[2] = TOKEN_IN_URL.sub(r"\1REDACTED", str(args[2]))
+            record.args = tuple(args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactTokenFilter())
 
 app = FastAPI(title="FraudLens API")
 for module in (alerts, cases, events, str_router, admin, eval, demo):
@@ -52,10 +72,10 @@ def check_db() -> bool:
 
 def check_redis() -> bool:
     try:
-        client = redis.Redis.from_url(
+        with redis.Redis.from_url(
             get_settings().redis_url, socket_connect_timeout=2, socket_timeout=2
-        )
-        return bool(client.ping())
+        ) as client:
+            return bool(client.ping())
     except Exception:
         return False
 

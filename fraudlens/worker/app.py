@@ -15,6 +15,11 @@ app.conf.update(
     timezone="UTC",
     enable_utc=True,
     result_expires=3600,
+    # Investigations go to their own queue, served by one process (Compose `agent`, -c 1): the
+    # LLM RateLimiter lives in process memory, so only one process keeps the per-minute budget.
+    task_routes={name: {"queue": "investigate"} for name in (
+        "fraudlens.investigate_alert", "fraudlens.rerun_investigation",
+        "fraudlens.investigate_claimed")},
     beat_schedule={
         # Recovery for runs killed without cleanup (worker restart, OOM, hard time limit).
         "sweep-stale-investigations": {

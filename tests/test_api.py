@@ -252,6 +252,8 @@ def test_demo_clock_advances_and_never_goes_negative(client, world):
                        headers=headers).json()["offset_seconds"] == 7200
     assert client.post("/demo/clock", json={"advance_seconds": -99999},
                        headers=headers).json()["offset_seconds"] == 0
+    assert client.post("/demo/clock", json={"advance_seconds": 10**18},
+                       headers=headers).status_code == 422
 
 
 def test_alerts_filters_and_paginates(client, world):

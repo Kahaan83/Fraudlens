@@ -170,7 +170,10 @@ def _escalate(conn: psycopg.Connection, case_id: int, actor: User,
         if errors := check_citations(conn, edited.citations):
             kinds = ", ".join(f"{e.clause_id} ({e.kind})" for e in errors)
             raise InvalidTransition(f"edited report has bad citations: {kinds}")
-    draft = build_str(conn, case_id, actor, report_body=edited_body)
+    try:
+        draft = build_str(conn, case_id, actor, report_body=edited_body)
+    except (LookupError, ValueError) as e:  # no report, invalid report, or a stored body
+        raise InvalidTransition(str(e)) from e  # that fails the schema (ValidationError)
     (str_id,) = conn.execute(
         "INSERT INTO strs (case_id, body, status, prepared_by) VALUES (%s, %s, 'draft', %s)"
         " ON CONFLICT (case_id) DO UPDATE SET body = EXCLUDED.body, status = 'draft',"
@@ -217,6 +220,8 @@ def transition(
                 f"case {case_id} is at version {version}, not {expected_version}")
         if status != rule.from_status:
             raise InvalidTransition(f"cannot {action} a case that is {status}")
+        if edited_body is not None and action != "approve_escalate":
+            raise InvalidTransition("edited_body is only accepted with approve_escalate")
         if action in REASON_REQUIRED and not reason:
             raise ReasonRequired(f"{action} needs a reason")
 

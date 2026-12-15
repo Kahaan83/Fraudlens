@@ -95,14 +95,14 @@ def unmask(text: str, aliases: dict[str, str]) -> str:
     return ALIAS_RE.sub(lambda m: aliases.get(m.group(0), m.group(0)), text)
 
 
-def current_report(conn: psycopg.Connection, case_id: int) -> tuple[int, dict] | None:
+def current_report(conn: psycopg.Connection, case_id: int) -> tuple[int, dict, bool] | None:
     """The report the case's status rests on: cases.report_id, pinned by the run that finished.
 
     Falls back to the newest report only for cases from before the pin existed. A report written
     later by a discarded run is never picked while a pin is set.
     """
     return conn.execute(
-        "SELECT r.id, r.body FROM cases c JOIN reports r ON r.case_id = c.id"
+        "SELECT r.id, r.body, r.valid FROM cases c JOIN reports r ON r.case_id = c.id"
         " WHERE c.id = %s AND (c.report_id IS NULL OR r.id = c.report_id)"
         " ORDER BY r.created_at DESC, r.id DESC LIMIT 1", [case_id]).fetchone()
 
@@ -119,7 +119,10 @@ def build_str(conn: psycopg.Connection, case_id: int, actor: User, *,
     current = current_report(conn, case_id)
     if current is None:
         raise LookupError(f"case {case_id} has no report")
-    report_id, stored_body = current
+    report_id, stored_body, valid = current
+    if report_body is None and not valid:
+        # The loop's needs_more_info placeholder: only an analyst's edit can turn it into an STR.
+        raise ValueError(f"case {case_id}'s report is not valid: edit it or re-investigate")
     report = CaseReport.model_validate(report_body if report_body is not None else stored_body)
     aliases = _alias_map(conn, case_id)
 

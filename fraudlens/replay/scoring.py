@@ -26,6 +26,7 @@ import duckdb
 import psycopg
 
 from fraudlens.config import Settings
+from fraudlens.detection.duck import sql_path
 from fraudlens.identity import canonical_account_key_sql
 
 log = logging.getLogger(__name__)
@@ -43,15 +44,11 @@ def scores_path(settings: Settings) -> Path:
     return Path(settings.data_dir) / "processed" / SCORES_FILE
 
 
-def _sql_path(path: Path) -> str:
-    return str(path).replace("'", "''")
-
-
 @lru_cache(maxsize=64)
 def _threshold(path: str, mtime_ns: int, day: date, budget: int) -> float:
     start = datetime.combine(day, datetime.min.time())
     row = duckdb_rows(
-        f"SELECT score FROM read_parquet('{_sql_path(Path(path))}')"
+        f"SELECT score FROM read_parquet({sql_path(Path(path))})"
         " WHERE ts >= $start AND ts < $end ORDER BY score DESC LIMIT 1 OFFSET $skip",
         {"start": start, "end": start + timedelta(days=1), "skip": budget - 1},
     )
@@ -69,13 +66,13 @@ def day_threshold(path: Path, day: date, budget: int) -> float:
 def minute_rows(settings: Settings, minute: datetime) -> list[tuple]:
     """(transaction_id, ts, score, rule_ids, sender_key) of the minute, best score first."""
     processed = Path(settings.data_dir) / "processed"
-    scores = _sql_path(processed / SCORES_FILE)
-    tx = _sql_path(processed / "transactions.parquet")
+    scores = sql_path(processed / SCORES_FILE)
+    tx = sql_path(processed / "transactions.parquet")
     sender = canonical_account_key_sql("t.sender_bank_id", "t.sender_account_id")
     return duckdb_rows(
         f"SELECT s.transaction_id, s.ts, s.score, coalesce(s.rule_ids, []), {sender}"
-        f" FROM read_parquet('{scores}') s"
-        f" LEFT JOIN (SELECT * FROM read_parquet('{tx}')"
+        f" FROM read_parquet({scores}) s"
+        f" LEFT JOIN (SELECT * FROM read_parquet({tx})"
         "            WHERE timestamp >= $start AND timestamp < $end) t"
         "   USING (transaction_id)"
         " WHERE s.ts >= $start AND s.ts < $end"
@@ -141,9 +138,23 @@ def score_minute(conn: psycopg.Connection, redis, settings: Settings, minute: da
         if redis.incr(key) > budget_per_day:
             redis.decr(key)
             break
-        alert_id = _insert(conn, row, [], model)
+        try:
+            alert_id = _insert(conn, row, [], model)
+        except Exception:
+            redis.decr(key)  # the slot was not used
+            raise
         if alert_id is None:
             redis.decr(key)  # already stored by an earlier run: give the slot back
         else:
             created.append(alert_id)
     return sorted(created)
+
+
+def alerts_without_case(conn: psycopg.Connection, minute: datetime) -> list[int]:
+    """The minute's alerts with no case yet: new ones, and ones a crashed run stored but never
+    queued. A queued alert that has not started yet is queued again; its second task skips."""
+    start = minute.replace(second=0, microsecond=0)
+    return [r[0] for r in conn.execute(
+        "SELECT a.id FROM alerts a WHERE a.ts >= %s AND a.ts < %s"
+        " AND NOT EXISTS (SELECT 1 FROM cases c WHERE c.alert_id = a.id) ORDER BY a.id",
+        [start, start + timedelta(minutes=1)])]

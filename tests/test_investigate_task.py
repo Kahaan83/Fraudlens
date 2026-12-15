@@ -227,3 +227,13 @@ def test_finishing_run_never_overwrites_a_newer_claim_or_human_decision(env, con
     assert status == "str_draft"
     assert conn.execute("SELECT count(*) FROM audit_events WHERE action = 'case.result_discarded'"
                         ).fetchone()[0] == 1
+
+
+def test_investigations_run_on_their_own_queue():
+    """Compose serves `investigate` with one process, so the in-process LLM limiter holds."""
+    from fraudlens.worker.app import app
+
+    for name in ("fraudlens.investigate_alert", "fraudlens.rerun_investigation",
+                 "fraudlens.investigate_claimed"):
+        assert app.amqp.router.route({}, name)["queue"].name == "investigate"
+    assert app.amqp.router.route({}, "fraudlens.score_batch")["queue"].name == "celery"

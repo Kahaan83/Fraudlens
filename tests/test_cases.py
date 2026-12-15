@@ -296,3 +296,49 @@ def test_str_uses_the_pinned_report_not_a_later_one(conn, reruns):
     body = conn.execute("SELECT body FROM strs WHERE case_id = %s", [case_id]).fetchone()[0]
     assert body["report_id"] == pinned
     assert "LATE REPORT" not in body["grounds_of_suspicion"]
+
+
+# --- audit fixes (16 Dec 2026)
+
+def test_escalating_an_invalid_report_is_refused(conn, reruns):
+    """The loop's needs_more_info placeholder (valid=false) must not become an STR unedited."""
+    case_id = add_case(conn)
+    conn.execute("UPDATE reports SET valid = false WHERE case_id = %s", [case_id])
+    with pytest.raises(InvalidTransition, match="not valid"):
+        act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns)
+    assert case_state(conn, case_id)[0] == "report_ready"
+
+
+def test_an_edit_can_escalate_an_invalid_report(conn, reruns):
+    from tests.p5_seed import report_body
+
+    case_id = add_case(conn)
+    conn.execute("UPDATE reports SET valid = false WHERE case_id = %s", [case_id])
+    act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns,
+        edited_body=report_body())
+    assert case_state(conn, case_id)[0] == "str_draft"
+
+
+def test_a_stored_body_that_fails_the_schema_is_a_workflow_error(conn, reruns):
+    case_id = add_case(conn)
+    conn.execute("UPDATE reports SET body = '{\"summary\": \"x\"}' WHERE case_id = %s",
+                 [case_id])
+    with pytest.raises(InvalidTransition):
+        act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns)
+
+
+def test_a_case_without_a_report_is_a_workflow_error(conn, reruns):
+    case_id = add_case(conn)
+    conn.execute("DELETE FROM reports WHERE case_id = %s", [case_id])
+    with pytest.raises(InvalidTransition, match="no report"):
+        act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns)
+
+
+def test_edited_body_is_refused_outside_escalation(conn, reruns):
+    from tests.p5_seed import report_body
+
+    case_id = add_case(conn)
+    with pytest.raises(InvalidTransition, match="edited_body"):
+        act(conn, case_id, "approve_close", add_user(conn, "analyst"), reruns,
+            edited_body=report_body())
+    assert case_state(conn, case_id)[0] == "report_ready"

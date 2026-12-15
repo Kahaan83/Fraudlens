@@ -211,5 +211,7 @@ class ClockOut(BaseModel):
 
 
 class ClockAdvance(BaseModel):
-    advance_seconds: int = Field(description="seconds to move demo time; the offset stays >= 0")
+    # At most a year per call: an unbounded int overflowed Postgres' interval (500).
+    advance_seconds: int = Field(ge=-366 * 86400, le=366 * 86400,
+                                 description="seconds to move demo time; the offset stays >= 0")
 

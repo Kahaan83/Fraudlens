@@ -287,16 +287,18 @@ def rerun_investigation(case_id: int) -> dict:
 @app.task(name="fraudlens.score_batch")
 def score_batch(minute_iso: str, budget_per_day: int = 400, investigate: bool = True) -> int:
     """Write one replayed minute's alerts (fraudlens.replay.scoring) and enqueue an
-    investigation for each new one. Returns the number of alerts created."""
-    from fraudlens.replay.scoring import score_minute
+    investigation for each of the minute's alerts that has no case yet (so a run that died
+    between insert and enqueue is repaired by replaying the minute). Returns the number of
+    alerts created."""
+    from fraudlens.replay.scoring import alerts_without_case, score_minute
 
     settings = get_settings()
+    minute = datetime.fromisoformat(minute_iso)
     with db.connect(settings.database_url, autocommit=True) as conn:
-        created = score_minute(conn, get_redis(settings), settings,
-                               datetime.fromisoformat(minute_iso), budget_per_day)
-    if investigate:
-        for alert_id in created:
-            investigate_alert.delay(alert_id)
+        created = score_minute(conn, get_redis(settings), settings, minute, budget_per_day)
+        pending = alerts_without_case(conn, minute) if investigate else []
+    for alert_id in pending:
+        investigate_alert.delay(alert_id)
     return len(created)
 
 
