@@ -82,6 +82,7 @@ ROUTES = [
     ("PATCH", "/rules/R1", {"enabled": False}, {"admin"}),
     ("GET", "/models", None, {"admin"}),
     ("GET", "/users", None, {"admin"}),
+    ("GET", "/users/me", None, {"analyst", "reviewer", "admin"}),
     ("PATCH", "/users/{user}", {"role": "reviewer"}, {"admin"}),
     ("GET", "/eval/latest", None, {"analyst", "reviewer", "admin"}),
     ("POST", "/demo/clock", {"advance_seconds": 3600}, {"admin"}),
@@ -237,6 +238,15 @@ def test_audit_verify_ok(client, world):
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True and body["checked"] >= 1 and body["first_bad_id"] is None
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_users_me_returns_the_caller(client, world, role):
+    user = world["users"][role]
+    response = client.get("/users/me", headers=world["headers"][role])
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["id"], body["email"], body["role"]) == (str(user.id), user.email, role)
 
 
 def test_admin_cannot_change_own_role(client, world):

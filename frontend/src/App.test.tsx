@@ -1,0 +1,52 @@
+import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+
+import { AppRoutes } from "./App";
+import { getAccessToken } from "./lib/supabase";
+import { me } from "./test/fixtures";
+import { server } from "./test/server";
+
+vi.mock("./lib/supabase", () => ({
+  getAccessToken: vi.fn(),
+  onAuthChange: vi.fn(() => () => {}),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+}
+
+test("renders login when signed out", async () => {
+  vi.mocked(getAccessToken).mockResolvedValue(null);
+  renderAt("/alerts");
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+});
+
+test("redirects analyst away from /admin", async () => {
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+  server.use(http.get("*/api/users/me", () => HttpResponse.json(me("analyst"))));
+  renderAt("/admin");
+  expect(await screen.findByRole("heading", { name: "Alert queue" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Admin" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+});
+
+test("sends a reviewer home to the STR queue", async () => {
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+  server.use(http.get("*/api/users/me", () => HttpResponse.json(me("reviewer"))));
+  renderAt("/");
+  expect(await screen.findByRole("heading", { name: "STR review" })).toBeInTheDocument();
+});
+
+test("explains a missing FraudLens account instead of looping to login", async () => {
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+  server.use(http.get("*/api/users/me", () => HttpResponse.json({ detail: "no account" }, { status: 403 })));
+  renderAt("/alerts");
+  expect(await screen.findByRole("heading", { name: "No FraudLens account" })).toBeInTheDocument();
+});

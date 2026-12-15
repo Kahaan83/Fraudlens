@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Kahaan): P8 started on `build/p8-frontend`. Task 8.1 done: Vite React app in `frontend/` (login, role guards, API client with the Supabase token, `GET /users/me`), CI job `frontend`, design note `DESIGN.md` (Clearing Cheque). Not pushed. Next for Kahaan: Task 8.2 Alert queue._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ _Last updated: 16 Dec 2026 (Kahaan): second audit fixes (citation quote minimum,
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | Not started | |
-| P8 Frontend | Kahaan | Not started | |
+| P8 Frontend | Kahaan | **In progress** | Task 8.1 done on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`). Look: `DESIGN.md`. Next: Task 8.2 Alert queue. |
 | P9 Evaluation | Hitaksh | Not started | |
 | P10 Ship | both | Not started | |
 
@@ -64,6 +64,7 @@ _Last updated: 16 Dec 2026 (Kahaan): second audit fixes (citation quote minimum,
 - **Investigation time (P4/P9):** the first live run took 154 s against the 2-minute target. Gemini returned one 503, the fallback to Groq worked, and one Groq turn waited 54 s on its 8,000 TPM limiter (each turn sends 6-11k input tokens). Options before the eval run: confirm the real Groq TPM in its console and raise `FRAUDLENS_GROQ_TPM` if allowed, or trim tool output. Who: Kahaan (P4) or Hitaksh (P9 sizing).
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
+- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell in light and dark (Task 8.1 checked only the login page). Who: Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 - **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
@@ -1007,11 +1008,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `useMe()` returns `{id, email, role}` from `GET /users/me`. Add that route in this task.
   - `RequireRole` component.
 
-- [ ] **Tests:**
+- [x] **Tests:**
   - `renders login when signed out`.
   - `redirects analyst away from /admin`.
   - `api client sends bearer token`.
-- [ ] **Commit** with message `feat(frontend): scaffold, auth, API client`.
+- [x] **Commit** with message `feat(frontend): scaffold, auth, API client`.
 
 ### Task 8.2: Alert queue
 

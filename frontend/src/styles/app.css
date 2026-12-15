@@ -1,0 +1,58 @@
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--teal); color: #fff; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tn { font-variant-numeric: tabular-nums; }
+.id { font: 500 13px var(--mono); letter-spacing: -0.01em; }
+.label { font-size: 12px; font-weight: 600; color: var(--mute); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  font: 600 14px var(--sans); cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--mute); }
+.btn-primary { background: var(--blue); border-color: var(--blue); color: var(--blue-ink); }
+.btn-primary:hover { filter: brightness(1.08); border-color: var(--blue); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+/* Brand mark: the word plus a strip of security print. */
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.brand::after { content: ""; display: block; height: 4px; width: 56px; margin-top: 8px;
+  background: repeating-linear-gradient(90deg, #5fb3ae 0 1px, transparent 1px 3px); }
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100%; }
+.rail { background: var(--rail); color: var(--rail-ink); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px;
+  position: sticky; top: 0; height: 100vh; }
+.rail .brand { color: #fff; padding: 0 8px 24px; }
+.rail a { color: var(--rail-ink); text-decoration: none; padding: 9px 8px; border-radius: 6px; font-weight: 500; }
+.rail a:hover { color: #fff; }
+.rail a[aria-current="page"] { background: var(--rail-on); color: #fff; }
+.rail-foot { margin-top: auto; border-top: 1px solid var(--rail-line); padding: 16px 8px 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.rail-foot strong { display: block; color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+.rail-foot .role { text-transform: capitalize; }
+.rail-btn { background: none; border: 1px solid var(--rail-line); color: var(--rail-ink); border-radius: 6px; padding: 7px 8px;
+  font: 500 13px var(--sans); cursor: pointer; text-align: left; }
+.rail-btn:hover { color: #fff; border-color: var(--rail-ink); }
+.page { padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.page h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.page-lede { color: var(--mute); max-width: 60ch; }
+
+/* Login */
+.login { min-height: 100%; display: grid; place-items: center; padding: 32px; }
+.login-card { width: 100%; max-width: 400px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.login-band { background: var(--teal); color: var(--teal-ink); padding: 24px 28px 20px; }
+.login-band .brand { color: #fff; font-size: 22px; }
+.login-band p { color: var(--teal-mute); margin-top: 14px; font-size: 13px; }
+.login-form { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
+.login-form h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field input { font: 14px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.field input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 1px var(--blue); }
+.form-error { background: var(--red-tint); color: var(--red); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; }
+.login-note { color: var(--mute); font-size: 13px; }
+
+/* Full-page status */
+.status-screen { min-height: 100%; display: grid; place-items: center; padding: 32px; }
+.status-card { max-width: 420px; display: flex; flex-direction: column; gap: 12px; text-align: center; color: var(--mute); }
+.status-card h1 { color: var(--ink); font-size: 20px; }

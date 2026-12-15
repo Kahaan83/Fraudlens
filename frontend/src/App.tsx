@@ -1,0 +1,42 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import { RequireRole } from "./components/RequireRole";
+import { Shell } from "./components/Shell";
+import { StatusScreen } from "./components/StatusScreen";
+import { AuthProvider, useAuth } from "./lib/auth";
+import { roleHome } from "./lib/roles";
+import { Login } from "./pages/Login";
+import { Placeholder } from "./pages/Placeholder";
+
+function Home() {
+  const { state } = useAuth();
+  if (state.status === "loading") return <StatusScreen title="Loading" />;
+  if (state.status !== "ready") return <Navigate to="/login" replace />;
+  return <Navigate to={roleHome(state.me.role)} replace />;
+}
+
+/** The route table without a router, so tests can mount it in a MemoryRouter. */
+export function AppRoutes() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Home />} />
+        <Route element={<Shell />}>
+          <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><Placeholder title="Alert queue" /></RequireRole>} />
+          <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><Placeholder title="STR review" /></RequireRole>} />
+          <Route path="/admin" element={<RequireRole roles={["admin"]}><Placeholder title="Admin" /></RequireRole>} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}
