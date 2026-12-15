@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Kahaan): second audit fixes on `build/fix-audit-2` (citation quote minimum, clause part order), not merged. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
