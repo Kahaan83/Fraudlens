@@ -32,5 +32,6 @@ services:
 
   api: *ci-app
   worker: *ci-app
+  agent: *ci-app
   beat: *ci-app
   toolserver: *ci-app

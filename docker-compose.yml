@@ -43,11 +43,25 @@ services:
 
   worker:
     <<: *app
-    command: ["celery", "-A", "fraudlens.worker.app", "worker", "-c", "2", "--loglevel=info"]
+    # Scoring and housekeeping (default queue); investigations run in `agent`.
+    command: ["celery", "-A", "fraudlens.worker.app", "worker", "-Q", "celery", "-c", "2",
+              "--loglevel=info"]
     # score_batch (P6 replay) reads scores_primary_test.parquet and transactions.parquet: the
     # host's data dir, read-only, as for the toolserver. CI mounts the fixture the same way.
     volumes:
       - ./data:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  agent:
+    <<: *app
+    # The `investigate` queue, one investigation at a time: the LLM rate limiter is per process,
+    # so a second process would double the requests sent against the provider's free-tier budget.
+    command: ["celery", "-A", "fraudlens.worker.app", "worker", "-Q", "investigate", "-c", "1",
+              "--loglevel=info"]
     depends_on:
       redis:
         condition: service_healthy

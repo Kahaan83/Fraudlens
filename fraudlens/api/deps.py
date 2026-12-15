@@ -3,15 +3,25 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Iterator
+from functools import lru_cache
 
 import psycopg
+from psycopg_pool import ConnectionPool
 
 from fraudlens.config import get_settings
 
 
+@lru_cache(maxsize=4)
+def _pool(url: str) -> ConnectionPool:
+    """A small pool per database URL (tests switch databases); Supabase caps direct
+    connections, and a new TLS connection per request cost hundreds of milliseconds."""
+    return ConnectionPool(url, min_size=0, max_size=10, kwargs={"autocommit": True},
+                          check=ConnectionPool.check_connection, open=True)
+
+
 def get_conn() -> Iterator[psycopg.Connection]:
-    """One autocommit connection per request; workflow code opens its own transactions."""
-    with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
+    """One pooled autocommit connection per request; workflow code opens its own transactions."""
+    with _pool(get_settings().database_url).connection() as conn:
         yield conn
 
 

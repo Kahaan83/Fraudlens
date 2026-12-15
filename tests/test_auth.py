@@ -155,3 +155,24 @@ def test_alg_header_not_matching_the_key_is_401_not_500(client, conn, supabase_j
         {"alg": "RS256", "kid": "k1", "typ": "JWT"}).encode()).rstrip(b"=").decode()
     response = client.get("/me", headers=auth_header(f"{forged}.{payload}.{signature}"))
     assert response.status_code == 401
+
+
+def test_supabase_mode_without_url_refuses_instead_of_skipping_issuer(client, conn,
+                                                                      supabase_jwks,
+                                                                      monkeypatch):
+    from fraudlens.config import get_settings
+
+    user_id = add_user(conn, "analyst")
+    token = _supabase_token(supabase_jwks, user_id)
+    monkeypatch.setenv("FRAUDLENS_SUPABASE_URL", "")
+    get_settings.cache_clear()
+    assert client.get("/me", headers=auth_header(token)).status_code == 401
+
+
+def test_test_mode_token_without_exp_is_refused(client, conn):
+    import jwt
+
+    user_id = add_user(conn, "analyst")
+    token = jwt.encode({"sub": str(user_id), "aud": "authenticated"},
+                       TEST_JWT_SECRET, algorithm="HS256")
+    assert client.get("/me", headers=auth_header(token)).status_code == 401

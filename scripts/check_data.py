@@ -21,6 +21,8 @@ from pathlib import Path
 
 import duckdb
 
+from fraudlens.detection.duck import sql_path
+
 REPO = Path(__file__).resolve().parents[1]
 RAW_FILES = ("HI-Small_Trans.csv", "HI-Small_accounts.csv", "HI-Small_Patterns.txt")
 DEFAULT_MANIFEST = REPO / "docs" / "data" / "split_manifest.json"
@@ -52,10 +54,6 @@ def expected_transaction_id(source_sha256: str, row_position: int) -> str:
     return hashlib.sha256(f"sha256:{source_sha256}:{row_position}".encode()).hexdigest()
 
 
-def _sql_path(path: Path) -> str:
-    return "'" + path.as_posix().replace("'", "''") + "'"
-
-
 def _ts(value) -> str:
     return str(value)[:19]
 
@@ -73,7 +71,7 @@ def check_processed(data_dir: Path, manifest: Path) -> CheckReport:
     try:
         rows = con.execute(
             "SELECT split, count(*), coalesce(sum(is_laundering), 0), min(timestamp),"
-            f" max(timestamp) FROM read_parquet({_sql_path(features)}) GROUP BY split"
+            f" max(timestamp) FROM read_parquet({sql_path(features)}) GROUP BY split"
         ).fetchall()
         actual = {
             r[0]: {
@@ -97,7 +95,7 @@ def check_processed(data_dir: Path, manifest: Path) -> CheckReport:
         for name in actual:
             report.mismatches.append(f"{name}: unexpected split in features.parquet")
 
-        total = con.execute(f"SELECT count(*) FROM read_parquet({_sql_path(features)})").fetchone()[
+        total = con.execute(f"SELECT count(*) FROM read_parquet({sql_path(features)})").fetchone()[
             0
         ]
         if "total_transactions" in expected and total != expected["total_transactions"]:
@@ -129,7 +127,7 @@ def check_processed(data_dir: Path, manifest: Path) -> CheckReport:
             digest = file_sha256(trans_csv)
             ids = [expected_transaction_id(digest, n) for n in ID_SAMPLE_ROWS if n <= total]
             found = con.execute(
-                f"SELECT count(*) FROM read_parquet({_sql_path(transactions)})"
+                f"SELECT count(*) FROM read_parquet({sql_path(transactions)})"
                 " WHERE transaction_id IN (SELECT unnest(?))",
                 [ids],
             ).fetchone()[0]

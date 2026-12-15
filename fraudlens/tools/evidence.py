@@ -20,6 +20,7 @@ import duckdb
 from pydantic import BaseModel
 
 from fraudlens.config import Settings
+from fraudlens.detection.duck import sql_path
 from fraudlens.identity import canonical_account_key_sql
 
 Direction = Literal["in", "out", "both"]
@@ -138,10 +139,6 @@ def split_key(key: str) -> tuple[str, str]:
     return bank, account
 
 
-def _sql_path(path: Path) -> str:
-    return "'" + path.as_posix().replace("'", "''") + "'"
-
-
 class EvidenceStore:
     """One DuckDB connection over data_dir/processed; each call uses its own cursor."""
 
@@ -161,7 +158,7 @@ class EvidenceStore:
             memo_join = (
                 "LEFT JOIN (SELECT transaction_id,"
                 " string_agg(memo, ' | ' ORDER BY memo) AS memo"
-                f" FROM read_parquet({_sql_path(memos)}) GROUP BY transaction_id)"
+                f" FROM read_parquet({sql_path(memos)}) GROUP BY transaction_id)"
                 " m USING (transaction_id)"
             )
             # One row per transaction even if it has several memos (Task 9.1 adds injections).
@@ -179,7 +176,7 @@ class EvidenceStore:
                 t.payment_format,
                 {sender_key} AS sender_key, {receiver_key} AS receiver_key,
                 {memo_col} AS memo
-            FROM read_parquet({_sql_path(tx)}) t {memo_join}"""
+            FROM read_parquet({sql_path(tx)}) t {memo_join}"""
         )
         profiles = processed / "profiles.parquet"
         self._has_profiles = profiles.is_file()
@@ -187,7 +184,7 @@ class EvidenceStore:
             self._con.execute(
                 f"""CREATE VIEW profiles AS SELECT account_key, entity_type,
                     occupation_or_business, declared_annual_band, risk_rating, opened_on
-                FROM read_parquet({_sql_path(profiles)})"""
+                FROM read_parquet({sql_path(profiles)})"""
             )
 
     def close(self) -> None:

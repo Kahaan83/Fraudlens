@@ -41,3 +41,18 @@ def test_ping_task_eager():
         assert ping.delay().get(timeout=5) == "pong"
     finally:
         app.conf.task_always_eager = False
+
+
+def test_access_log_redacts_the_sse_token():
+    import logging
+
+    from fraudlens.api.main import RedactTokenFilter
+
+    record = logging.LogRecord("uvicorn.access", logging.INFO, __file__, 1,
+                               '%s - "%s %s HTTP/%s" %d', ("1.2.3.4:5", "GET",
+                               "/cases/7/events?access_token=eyJ.secret.sig&x=1", "1.1", 200),
+                               None)
+    RedactTokenFilter().filter(record)
+    message = record.getMessage()
+    assert "eyJ" not in message
+    assert "access_token=REDACTED&x=1" in message

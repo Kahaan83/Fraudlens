@@ -204,8 +204,34 @@ def test_investigation_enqueued_once_per_new_alert(env):
     env.replay(investigate=True)
     ids = [r[0] for r in env.alerts()]
     assert env.investigated == ids
+    for alert_id in ids:  # what investigate_alert does first: give the alert a case
+        env.conn.execute("INSERT INTO cases (alert_id, status) VALUES (%s, 'investigating')",
+                         [alert_id])
     env.replay(investigate=True)
     assert env.investigated == ids, "a replayed minute does not re-investigate"
+
+
+def test_replay_requeues_alerts_a_crash_left_without_a_case(env):
+    """Alerts stored by a run that died before queuing them are queued when the minute replays."""
+    env.replay()  # stored, never queued (as if the worker died after the inserts)
+    ids = [r[0] for r in env.alerts()]
+    env.replay(investigate=True)
+    assert env.investigated == ids
+
+
+def test_failed_insert_gives_its_budget_slot_back(env, monkeypatch):
+    real_insert = scoring._insert
+
+    def flaky(conn, row, rule_ids, model):
+        if row[0] == "d1-a":
+            raise RuntimeError("database blip")
+        return real_insert(conn, row, rule_ids, model)
+
+    monkeypatch.setattr(scoring, "_insert", flaky)
+    redis = fakeredis.FakeRedis(server=env.redis_server)
+    with pytest.raises(RuntimeError):
+        scoring.score_minute(env.conn, redis, env.settings, DAY1 + timedelta(minutes=5), BUDGET)
+    assert int(redis.get(f"budget:{DAY1.date().isoformat()}")) == 0
 
 
 def test_window_end_is_exclusive(env):

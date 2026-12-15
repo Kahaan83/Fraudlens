@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 15 Dec 2026 (Kahaan): P5 merged (CI green); model registered and corpus indexed in Supabase; first live investigation done (valid report, 154 s); P6 Compose check passed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Kahaan): audit fixes on `build/fix-audit` (not merged): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -62,7 +62,9 @@ _Last updated: 15 Dec 2026 (Kahaan): P5 merged (CI green); model registered and 
 - **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
 - **Investigation time (P4/P9):** the first live run took 154 s against the 2-minute target. Gemini returned one 503, the fallback to Groq worked, and one Groq turn waited 54 s on its 8,000 TPM limiter (each turn sends 6-11k input tokens). Options before the eval run: confirm the real Groq TPM in its console and raise `FRAUDLENS_GROQ_TPM` if allowed, or trim tool output. Who: Kahaan (P4) or Hitaksh (P9 sizing).
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
+- **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
+- **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
 ---
 
@@ -134,7 +136,17 @@ These are the five likely failures no single feature test would catch. Each has 
 
 Until Task 1.5 lands, P2–P4 use the fixture dataset from Task 0.5.
 
-**Cut order if a phase slips** (decide on the day): SSE live trace (poll instead), SEBI corpus, Groq adapter, Ollama adapter, extra KYC Direction versions, admin rule editing (view only).
+**Cut order if a phase slips**: SSE live trace (poll instead), SEBI corpus, Groq adapter, Ollama adapter, extra KYC Direction versions, admin rule editing (view only).
+
+**Pre-committed trigger (15 Dec, from the Roast Room council; see `decisions.md`).** If P8 is still behind on **21 Dec**, cut in the order above without discussion. Don't decide on the day.
+
+**Extra-feature gate.** The plan is the demo scope: no features beyond P7 to P10. One optional extra is allowed only if all of these pass, checked on **20 Dec**:
+1. Kahaan timed the first P8 page by 17 Dec, and 7 pages × that time ≤ 12 hours (≤ 1.5 hours per page). If not, add nothing and cut pages that are not on the demo path.
+2. A cached end-to-end click path (alert, investigate from cache, four-eyes, STR) runs on Kahaan's laptop.
+3. The demo script names the screen where the P7 debit hold appears, and P7 is on track to merge by 22 Dec.
+4. The demo investigation is cached or under 120 s.
+
+If it passes, the extra is capped at 3 hours, read-only, behind a flag, one owner, with nothing on the main demo path changed. Cut it at the cap, and delete it if it is not done by 22 Dec. The candidate is a mule-ring view that shows the P7 hold on screen; it adds no new capability. Polish is not a separate track: it is a named cached-run rehearsal in P10 on 23 Dec (under 5 minutes, Kahaan owns the fallback).
 
 ---
 
