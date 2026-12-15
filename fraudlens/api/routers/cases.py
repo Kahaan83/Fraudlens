@@ -17,18 +17,17 @@ from fraudlens.api.schemas import (
     Graph,
     GraphEdge,
     GraphNode,
+    InvestigateIn,
     InvestigateOut,
     ReportOut,
     ToolCallOut,
     TransitionIn,
 )
-from fraudlens.audit import log as audit
-from fraudlens.worker.tasks import RERUNNABLE
-from fraudlens.workflow.cases import get_case, transition
+from fraudlens.workflow.cases import claim_rerun, get_case, transition
 
 router = APIRouter(tags=["cases"])
 
-Enqueue = Annotated[Callable[[int], None], Depends(get_enqueue_rerun)]
+Enqueue = Annotated[Callable[[int, int], None], Depends(get_enqueue_rerun)]
 
 
 def _graph(body: dict, aliases: dict[str, str], subject: str | None) -> Graph | None:
@@ -52,10 +51,12 @@ def case_detail(case_id: int, conn: Conn,
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no such case")
     alert = conn.execute("SELECT id, transaction_id, ts, score, rule_ids FROM alerts"
                          " WHERE id = %s", [case.alert_id]).fetchone()
+    # The report the status rests on (cases.report_id), not a later one from a discarded run.
     report_row = conn.execute(
-        "SELECT id, body, valid, errors, prompt_version, provider, model, created_at"
-        " FROM reports WHERE case_id = %s ORDER BY created_at DESC, id DESC LIMIT 1",
-        [case_id]).fetchone()
+        "SELECT r.id, r.body, r.valid, r.errors, r.prompt_version, r.provider, r.model,"
+        " r.created_at FROM cases c JOIN reports r ON r.case_id = c.id WHERE c.id = %s"
+        " AND (c.report_id IS NULL OR r.id = c.report_id)"
+        " ORDER BY r.created_at DESC, r.id DESC LIMIT 1", [case_id]).fetchone()
     (report_count,) = conn.execute("SELECT count(*) FROM reports WHERE case_id = %s",
                                    [case_id]).fetchone()
     trace = conn.execute(
@@ -93,18 +94,12 @@ def case_detail(case_id: int, conn: Conn,
 
 @router.post("/cases/{case_id}/investigate", response_model=InvestigateOut,
              status_code=status.HTTP_202_ACCEPTED)
-def investigate(case_id: int, conn: Conn, enqueue: Enqueue,
+def investigate(case_id: int, body: InvestigateIn, conn: Conn, enqueue: Enqueue,
                 user: Annotated[User, Depends(require_role("analyst"))]) -> InvestigateOut:
-    case = get_case(conn, case_id)
-    if case is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no such case")
-    if case.status not in RERUNNABLE:
-        raise HTTPException(status.HTTP_409_CONFLICT,
-                            detail=f"a case that is {case.status} cannot be re-investigated")
-    audit.append(conn, actor=str(user.id), actor_kind="user", action="case.rerun_requested",
-                 entity="case", entity_id=str(case_id), payload={"status": case.status})
-    enqueue(case_id)
-    return InvestigateOut(case_id=case_id, queued=True)
+    """Claim the case (409 on a stale version or a live run), then queue the run."""
+    case = claim_rerun(conn, case_id, user, expected_version=body.expected_version)
+    enqueue(case.id, case.version)
+    return InvestigateOut(case_id=case.id, version=case.version, queued=True)
 
 
 @router.post("/cases/{case_id}/transition", response_model=CaseOut)

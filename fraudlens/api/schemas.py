@@ -114,8 +114,13 @@ class TransitionIn(BaseModel):
     rerun: bool = Field(True, description="reject only: rerun the investigation, else close")
 
 
+class InvestigateIn(BaseModel):
+    expected_version: int
+
+
 class InvestigateOut(BaseModel):
     case_id: int
+    version: int
     queued: bool
 
 

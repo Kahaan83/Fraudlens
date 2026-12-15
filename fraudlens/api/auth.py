@@ -56,18 +56,22 @@ def decode_token(token: str, settings: Settings) -> dict:
         if not settings.supabase_jwks_url:
             raise _unauthorized("FRAUDLENS_SUPABASE_JWKS_URL is not set")
         key = _jwks_client(settings.supabase_jwks_url).get_signing_key_from_jwt(token)
+        # Verify with the key's own algorithm only: a token whose alg header disagrees with its
+        # key is rejected, never fed to the wrong verifier (which raised TypeError -> 500).
+        if key.algorithm_name not in SUPABASE_ALGORITHMS:
+            raise _unauthorized("signing key uses an unsupported algorithm")
         issuer = f"{settings.supabase_url.rstrip('/')}/auth/v1" if settings.supabase_url else None
         return jwt.decode(
             token,
-            key.key,
-            algorithms=SUPABASE_ALGORITHMS,
+            key,
+            algorithms=[key.algorithm_name],
             audience=AUDIENCE,
             issuer=issuer,
             options={"require": ["exp", "sub"]},
         )
     except HTTPException:
         raise
-    except (jwt.PyJWTError, jwt.PyJWKClientError) as exc:
+    except (jwt.PyJWTError, jwt.PyJWKClientError, TypeError, ValueError) as exc:
         raise _unauthorized("invalid token") from exc
 
 

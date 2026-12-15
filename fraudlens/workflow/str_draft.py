@@ -70,6 +70,7 @@ class StrDraft(BaseModel):
     filing_timing: str = FILING_TIMING
     prepared_by: str
     prepared_at: str
+    source: str = "agent_report"  # or "analyst_edit": the analyst's edited body, not report_id's
     disclaimer: str = DISCLAIMER
 
 
@@ -79,14 +80,31 @@ def _alias_map(conn: psycopg.Connection, case_id: int) -> dict[str, str]:
     return dict(rows)
 
 
+def _named_aliases(report: CaseReport) -> set[str]:
+    """Aliases the report names: network nodes plus any alias in its text fields."""
+    texts = [report.summary, report.typology_rationale, report.kyc_mismatch.observed,
+             report.kyc_mismatch.declared, report.kyc_mismatch.assessment,
+             *(e.event for e in report.timeline), *(c.supports for c in report.citations)]
+    found = set(report.network.nodes) | {n for edge in report.network.edges for n in edge}
+    for text in texts:
+        found.update(ALIAS_RE.findall(text))
+    return found
+
+
 def unmask(text: str, aliases: dict[str, str]) -> str:
     return ALIAS_RE.sub(lambda m: aliases.get(m.group(0), m.group(0)), text)
 
 
-def latest_report(conn: psycopg.Connection, case_id: int) -> tuple[int, dict] | None:
+def current_report(conn: psycopg.Connection, case_id: int) -> tuple[int, dict] | None:
+    """The report the case's status rests on: cases.report_id, pinned by the run that finished.
+
+    Falls back to the newest report only for cases from before the pin existed. A report written
+    later by a discarded run is never picked while a pin is set.
+    """
     return conn.execute(
-        "SELECT id, body FROM reports WHERE case_id = %s ORDER BY created_at DESC, id DESC"
-        " LIMIT 1", [case_id]).fetchone()
+        "SELECT r.id, r.body FROM cases c JOIN reports r ON r.case_id = c.id"
+        " WHERE c.id = %s AND (c.report_id IS NULL OR r.id = c.report_id)"
+        " ORDER BY r.created_at DESC, r.id DESC LIMIT 1", [case_id]).fetchone()
 
 
 def build_str(conn: psycopg.Connection, case_id: int, actor: User, *,
@@ -98,16 +116,18 @@ def build_str(conn: psycopg.Connection, case_id: int, actor: User, *,
     if case is None:
         raise LookupError(f"unknown case {case_id}")
     alert_id, subject, tx_id, tx_ts, score, rule_ids = case
-    latest = latest_report(conn, case_id)
-    if latest is None:
+    current = current_report(conn, case_id)
+    if current is None:
         raise LookupError(f"case {case_id} has no report")
-    report_id, stored_body = latest
+    report_id, stored_body = current
     report = CaseReport.model_validate(report_body if report_body is not None else stored_body)
     aliases = _alias_map(conn, case_id)
 
+    # Only accounts the report itself names go to FIU-IND, not every account a tool masked.
+    named = _named_aliases(report)
+    linked = sorted({aliases[a] for a in named if a in aliases} - {subject})
     accounts = [SubjectAccount(account_key=subject, role="subject")] if subject else []
-    accounts += [SubjectAccount(account_key=key, role="linked")
-                 for key in sorted(set(aliases.values()) - {subject})]
+    accounts += [SubjectAccount(account_key=key, role="linked") for key in linked]
 
     score_text = f"model score {score:.2f}" if score is not None else "no model score"
     rules_text = ", ".join(rule_ids) if rule_ids else "none"
@@ -122,9 +142,10 @@ def build_str(conn: psycopg.Connection, case_id: int, actor: User, *,
     grounds = unmask(report.summary, aliases)
     if timeline:
         grounds += "\n\nSequence of events:\n" + timeline
-    if report.kyc_mismatch.assessment:
-        grounds += (f"\n\nProfile: declared {report.kyc_mismatch.declared}; observed "
-                    f"{report.kyc_mismatch.observed}; {report.kyc_mismatch.assessment}.")
+    kyc = report.kyc_mismatch
+    if kyc.assessment:
+        grounds += unmask(f"\n\nProfile: declared {kyc.declared}; observed {kyc.observed};"
+                          f" {kyc.assessment}.", aliases)
 
     return StrDraft(
         case_id=case_id, alert_id=alert_id, report_id=report_id,
@@ -142,6 +163,7 @@ def build_str(conn: psycopg.Connection, case_id: int, actor: User, *,
                    for c in report.citations],
         prepared_by=actor.email,
         prepared_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        source="analyst_edit" if report_body is not None else "agent_report",
     )
 
 

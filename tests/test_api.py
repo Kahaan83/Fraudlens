@@ -44,7 +44,7 @@ def client(monkeypatch, database_url, redis_server, queued):
             await client.aclose()
 
     app.dependency_overrides[get_async_redis] = fake_redis
-    app.dependency_overrides[get_enqueue_rerun] = lambda: queued.append
+    app.dependency_overrides[get_enqueue_rerun] = lambda: (lambda c, v: queued.append((c, v)))
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
@@ -71,7 +71,7 @@ def world(conn):
 ROUTES = [
     ("GET", "/alerts", None, {"analyst", "admin"}),
     ("GET", "/cases/{case}", None, {"analyst", "reviewer", "admin"}),
-    ("POST", "/cases/{case}/investigate", None, {"analyst"}),
+    ("POST", "/cases/{case}/investigate", "version", {"analyst"}),
     ("POST", "/cases/{case}/transition", "close", {"analyst"}),
     ("GET", "/str", None, {"reviewer", "admin"}),
     ("GET", "/str/{str}", None, {"reviewer", "admin"}),
@@ -92,9 +92,12 @@ ROUTES = [
 def _request(client, world, method, template, body):
     path = template.format(case=world["case"], str=world["str"],
                            user=world["users"]["analyst"].id)
+    version = case_state(world["conn"], world["case"])[1]
     if body == "close":
         body = {"action": "approve_close", "reason": "benign payroll",
-                "expected_version": case_state(world["conn"], world["case"])[1]}
+                "expected_version": version}
+    elif body == "version":
+        body = {"expected_version": version}
     return path, body
 
 
@@ -181,14 +184,27 @@ def test_four_eyes_returns_403(client, world, conn):
 
 
 def test_investigate_enqueues(client, world, queued):
+    version = case_state(world["conn"], world["case"])[1]
     response = client.post(f"/cases/{world['case']}/investigate",
+                           json={"expected_version": version},
                            headers=world["headers"]["analyst"])
     assert response.status_code == 202
-    assert queued == [world["case"]]
+    assert queued == [(world["case"], version + 1)]
+    assert case_state(world["conn"], world["case"]) == ("investigating", version + 1)
+
+
+def test_investigate_double_click_queues_one_run(client, world, queued):
+    body = {"expected_version": case_state(world["conn"], world["case"])[1]}
+    path = f"/cases/{world['case']}/investigate"
+    headers = world["headers"]["analyst"]
+    assert client.post(path, json=body, headers=headers).status_code == 202
+    assert client.post(path, json=body, headers=headers).status_code == 409
+    assert len(queued) == 1
 
 
 def test_investigate_refuses_finished_case(client, world, queued):
-    response = client.post(f"/cases/{world['str_case']}/investigate",
+    body = {"expected_version": case_state(world["conn"], world["str_case"])[1]}
+    response = client.post(f"/cases/{world['str_case']}/investigate", json=body,
                            headers=world["headers"]["analyst"])
     assert response.status_code == 409
     assert queued == []

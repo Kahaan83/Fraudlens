@@ -52,9 +52,23 @@ def add_user(conn, role: str) -> User:
     return User(id=user_id, email=email, role=role)
 
 
+def seed_corpus(conn) -> None:
+    """The one clause the seed report cites, so citation checks pass."""
+    conn.execute(
+        "INSERT INTO regulation_docs (doc_id, title, issuer, number, date, url, status)"
+        " VALUES ('PMLR2005', 'PML (Maintenance of Records) Rules, 2005', 'MoF', 'GSR 444(E)',"
+        " '2005-07-01', 'https://example.test/pmlr', 'current') ON CONFLICT DO NOTHING")
+    conn.execute(
+        "INSERT INTO regulation_chunks (clause_id, doc_id, clause_no, text, status, embedding)"
+        " VALUES ('PMLR2005:R8(2)', 'PMLR2005', '8(2)', 'The reporting entity shall furnish"
+        " the information promptly to the Director.', 'current',"
+        " array_fill(0::real, ARRAY[384])::vector) ON CONFLICT DO NOTHING")
+
+
 def add_case(conn, status: str = "report_ready", *, version: int = 3,
              body: dict | None = None) -> int:
     """An alert plus its case in `status`, one valid report and the subject's aliases."""
+    seed_corpus(conn)
     tx = f"T-{uuid.uuid4().hex[:8]}"
     (alert_id,) = conn.execute(
         "INSERT INTO alerts (transaction_id, ts, score, rule_ids, sender_key)"

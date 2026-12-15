@@ -50,3 +50,25 @@ def test_html_escapes_report_text(conn):
     html = render_str_html(build_str(conn, case_id, add_user(conn, "analyst")))
     assert "<script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_kyc_fields_are_unmasked(conn):
+    from tests.p5_seed import report_body
+
+    body = report_body()
+    body["kyc_mismatch"]["observed"] = f"funds forwarded to {COUNTERPARTY_ALIAS}"
+    case_id = add_case(conn, body=body)
+    draft = build_str(conn, case_id, add_user(conn, "analyst"))
+    assert COUNTERPARTY_ALIAS not in draft.grounds_of_suspicion
+    assert COUNTERPARTY in draft.grounds_of_suspicion
+
+
+def test_only_accounts_named_in_the_report_are_listed(conn):
+    """Accounts the tools masked but the report never names are not reported to FIU-IND."""
+    case_id = add_case(conn)
+    conn.execute("INSERT INTO pseudonyms (case_id, alias, account_key)"
+                 " VALUES (%s, 'ACC-ZZZZ', '0999:UNRELATED')", [case_id])
+    draft = build_str(conn, case_id, add_user(conn, "analyst"))
+    keys = [a.account_key for a in draft.subject_accounts]
+    assert keys == [SUBJECT, COUNTERPARTY]
+    assert "0999:UNRELATED" not in render_str_html(draft)

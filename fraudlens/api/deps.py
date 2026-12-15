@@ -26,12 +26,8 @@ async def get_async_redis() -> AsyncIterator:
         await client.aclose()
 
 
-def _enqueue_rerun(case_id: int) -> None:
-    from fraudlens.worker.tasks import rerun_investigation
+def get_enqueue_rerun() -> Callable[[int, int], None]:
+    """How the API asks the worker to run a case it claimed: (case_id, claimed version)."""
+    from fraudlens.workflow.cases import enqueue_claimed_run
 
-    rerun_investigation.delay(case_id)
-
-
-def get_enqueue_rerun() -> Callable[[int], None]:
-    """How the API asks the worker to (re)investigate a case."""
-    return _enqueue_rerun
+    return enqueue_claimed_run

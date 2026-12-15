@@ -14,6 +14,7 @@ from fraudlens.workflow.cases import (
     InvalidTransition,
     ReasonRequired,
     VersionConflict,
+    claim_rerun,
     transition,
 )
 from tests.p5_seed import add_case, add_user, case_state
@@ -39,7 +40,8 @@ def reruns():
 def act(conn, case_id, action, actor, reruns, **kwargs):
     kwargs.setdefault("expected_version", case_state(conn, case_id)[1])
     kwargs.setdefault("reason", "checked the evidence")
-    return transition(conn, case_id, action, actor, enqueue_rerun=reruns.append, **kwargs)
+    return transition(conn, case_id, action, actor,
+                      enqueue_rerun=lambda c, v: reruns.append(c), **kwargs)
 
 
 def escalated_case(conn, reruns):
@@ -188,3 +190,109 @@ def test_invalid_edited_body_is_rejected(conn, reruns):
         act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns,
             edited_body={"summary": "missing everything else"})
     assert case_state(conn, case_id)[0] == "report_ready"
+
+
+def test_edited_body_citations_are_checked(conn, reruns):
+    """An analyst's edit cannot cite a clause the corpus does not hold (or a withdrawn one)."""
+    from tests.p5_seed import report_body
+
+    case_id = add_case(conn)
+    edited = report_body()
+    edited["citations"] = [{"clause_id": "RBI-KYC-MD-2016:38", "quote": "seven working days",
+                            "supports": "timing"}]
+    with pytest.raises(InvalidTransition, match="citation"):
+        act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns,
+            edited_body=edited)
+    assert case_state(conn, case_id)[0] == "report_ready"
+
+
+def test_edited_str_records_its_source(conn, reruns):
+    from tests.p5_seed import report_body
+
+    case_id = add_case(conn)
+    act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns,
+        edited_body=report_body())
+    body = conn.execute("SELECT body FROM strs WHERE case_id = %s", [case_id]).fetchone()[0]
+    assert body["source"] == "analyst_edit"
+
+
+# --- re-investigation claims (review finding: double click started two runs)
+
+def test_claim_rerun_bumps_version_and_enqueues_with_it(conn):
+    case_id = add_case(conn)
+    version = case_state(conn, case_id)[1]
+    case = claim_rerun(conn, case_id, add_user(conn, "analyst"), expected_version=version)
+    assert (case.status, case.version) == ("investigating", version + 1)
+
+
+def test_claim_rerun_double_click_conflicts(conn):
+    case_id = add_case(conn)
+    analyst = add_user(conn, "analyst")
+    version = case_state(conn, case_id)[1]
+    claim_rerun(conn, case_id, analyst, expected_version=version)
+    with pytest.raises(VersionConflict):
+        claim_rerun(conn, case_id, analyst, expected_version=version)
+
+
+def test_claim_rerun_refuses_live_investigation(conn):
+    case_id = add_case(conn, "investigating")
+    with pytest.raises(InvalidTransition):
+        claim_rerun(conn, case_id, add_user(conn, "analyst"),
+                    expected_version=case_state(conn, case_id)[1])
+
+
+def test_claim_rerun_takes_over_a_stale_investigation(conn):
+    case_id = add_case(conn, "investigating")
+    conn.execute("UPDATE cases SET updated_at = now() - interval '2 days' WHERE id = %s",
+                 [case_id])
+    case = claim_rerun(conn, case_id, add_user(conn, "analyst"),
+                       expected_version=case_state(conn, case_id)[1])
+    assert case.status == "investigating"
+
+
+@pytest.mark.parametrize("status", ["str_draft", "str_signed_off", "closed"])
+def test_claim_rerun_refuses_decided_cases(conn, status):
+    case_id = add_case(conn, status)
+    with pytest.raises(InvalidTransition):
+        claim_rerun(conn, case_id, add_user(conn, "analyst"),
+                    expected_version=case_state(conn, case_id)[1])
+
+
+def test_worker_rerun_does_not_steal_a_live_claim(conn):
+    from fraudlens.worker.tasks import _claim_case
+
+    case_id = add_case(conn, "investigating")
+    version, reason = _claim_case(conn, case_id)
+    assert version is None and "investigating" in reason
+
+
+def test_finished_run_pins_its_report(conn):
+    from fraudlens.worker.tasks import _finish_status
+
+    case_id = add_case(conn, "investigating")
+    report_id = conn.execute("SELECT id FROM reports WHERE case_id = %s",
+                             [case_id]).fetchone()[0]
+    version = case_state(conn, case_id)[1]
+    assert _finish_status(conn, case_id, version, "report_ready", lambda e: None,
+                          report_id=report_id)
+    assert conn.execute("SELECT report_id FROM cases WHERE id = %s",
+                        [case_id]).fetchone()[0] == report_id
+
+
+def test_str_uses_the_pinned_report_not_a_later_one(conn, reruns):
+    """A discarded run's late report must not become what the analyst approves."""
+    import json
+
+    from tests.p5_seed import report_body
+
+    case_id = add_case(conn)
+    pinned = conn.execute("SELECT id FROM reports WHERE case_id = %s", [case_id]).fetchone()[0]
+    conn.execute("UPDATE cases SET report_id = %s WHERE id = %s", [pinned, case_id])
+    late = report_body()
+    late["summary"] = "LATE REPORT FROM A DISCARDED RUN"
+    conn.execute("INSERT INTO reports (case_id, body, valid) VALUES (%s, %s::jsonb, true)",
+                 [case_id, json.dumps(late)])
+    act(conn, case_id, "approve_escalate", add_user(conn, "analyst"), reruns)
+    body = conn.execute("SELECT body FROM strs WHERE case_id = %s", [case_id]).fetchone()[0]
+    assert body["report_id"] == pinned
+    assert "LATE REPORT" not in body["grounds_of_suspicion"]

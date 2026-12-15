@@ -26,6 +26,7 @@ from pydantic import ValidationError
 from fraudlens.agent.report_schema import CaseReport
 from fraudlens.api.auth import User
 from fraudlens.audit import log as audit
+from fraudlens.corpus.citations import check_citations
 from fraudlens.workflow.str_draft import build_str
 
 log = logging.getLogger(__name__)
@@ -97,10 +98,57 @@ def get_case(conn: psycopg.Connection, case_id: int) -> Case | None:
     return Case(*row) if row else None
 
 
-def _default_enqueue_rerun(case_id: int) -> None:
-    from fraudlens.worker.tasks import rerun_investigation
+EnqueueRun = Callable[[int, int], None]
 
-    rerun_investigation.delay(case_id)
+
+def enqueue_claimed_run(case_id: int, version: int) -> None:
+    """Ask the worker to investigate a case already claimed at `version`."""
+    from fraudlens.worker.tasks import investigate_claimed
+
+    investigate_claimed.delay(case_id, version)
+
+
+def _enqueue_after_commit(enqueue: EnqueueRun | None, case: Case) -> None:
+    try:
+        (enqueue or enqueue_claimed_run)(case.id, case.version)
+    except Exception:
+        # The stale sweep marks it investigation_failed later, and the analyst can rerun it.
+        log.exception("could not enqueue an investigation for case %s", case.id)
+
+
+def claim_rerun(conn: psycopg.Connection, case_id: int, actor: User, *, expected_version: int,
+                stale_after: int | None = None) -> Case:
+    """Claim a case for a human-requested re-investigation (status -> investigating).
+
+    The claim happens here, under the row lock and version check, so a double click gets
+    VersionConflict instead of starting a second run. A live investigation is refused; one
+    left stale by a dead worker may be taken over. The caller enqueues the run after this.
+    """
+    from fraudlens.config import get_settings
+    from fraudlens.worker.tasks import RERUNNABLE, stale_after_s
+
+    stale_s = stale_after if stale_after is not None else stale_after_s(get_settings())
+    with conn.transaction():
+        _check_actor(conn, actor, "analyst")
+        row = conn.execute(
+            "SELECT status, version, updated_at < now() - make_interval(secs => %s)"
+            " FROM cases WHERE id = %s FOR UPDATE", [stale_s, case_id]).fetchone()
+        if row is None:
+            raise CaseNotFound(f"unknown case {case_id}")
+        status, version, stale = row
+        if version != expected_version:
+            raise VersionConflict(
+                f"case {case_id} is at version {version}, not {expected_version}")
+        if status not in RERUNNABLE and not (status == "investigating" and stale):
+            raise InvalidTransition(f"a case that is {status} cannot be re-investigated")
+        case = Case(*conn.execute(
+            "UPDATE cases SET status = 'investigating', version = version + 1,"
+            f" updated_at = now() WHERE id = %s RETURNING {CASE_COLUMNS}",
+            [case_id]).fetchone())
+        audit.append(conn, actor=str(actor.id), actor_kind="user", action="case.rerun_requested",
+                     entity="case", entity_id=str(case_id),
+                     payload={"from": status, "to": "investigating", "version": case.version})
+    return case
 
 
 def _check_actor(conn: psycopg.Connection, actor: User, role: str) -> None:
@@ -115,9 +163,13 @@ def _escalate(conn: psycopg.Connection, case_id: int, actor: User,
               edited_body: dict | None) -> int:
     if edited_body is not None:
         try:
-            CaseReport.model_validate(edited_body)
+            edited = CaseReport.model_validate(edited_body)
         except ValidationError as e:
             raise InvalidTransition(f"edited report is invalid: {e.error_count()} errors") from e
+        # Same guardrail as the agent's draft_report: current law, verbatim quotes only.
+        if errors := check_citations(conn, edited.citations):
+            kinds = ", ".join(f"{e.clause_id} ({e.kind})" for e in errors)
+            raise InvalidTransition(f"edited report has bad citations: {kinds}")
     draft = build_str(conn, case_id, actor, report_body=edited_body)
     (str_id,) = conn.execute(
         "INSERT INTO strs (case_id, body, status, prepared_by) VALUES (%s, %s, 'draft', %s)"
@@ -146,7 +198,7 @@ def transition(
     edited_body: dict | None = None,
     expected_version: int,
     rerun: bool = True,
-    enqueue_rerun: Callable[[int], None] | None = None,
+    enqueue_rerun: EnqueueRun | None = None,
 ) -> Case:
     """Apply one human decision to a case and return the updated case."""
     rule = ACTIONS.get(action)
@@ -200,9 +252,6 @@ def transition(
                               "edited": edited_body is not None, **details})
 
     if target == "investigating":
-        try:
-            (enqueue_rerun or _default_enqueue_rerun)(case_id)
-        except Exception:
-            # The sweep marks it investigation_failed later, and the analyst can rerun it.
-            log.exception("could not enqueue a rerun for case %s", case_id)
+        # This transaction made the claim (status investigating at case.version).
+        _enqueue_after_commit(enqueue_rerun, case)
     return case

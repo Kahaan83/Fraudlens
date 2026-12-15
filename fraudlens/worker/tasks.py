@@ -30,7 +30,9 @@ from fraudlens.worker.app import app
 
 log = logging.getLogger(__name__)
 
-RERUNNABLE = ("new", "investigating", "report_ready", "investigation_failed")
+# A rerun may claim these. An `investigating` case is claimable only once stale (no live run),
+# so a double click or an overlapping rerun never starts a second run alongside a live one.
+RERUNNABLE = ("new", "report_ready", "investigation_failed")
 
 
 def hard_limit_s(settings: Settings) -> int:
@@ -95,11 +97,13 @@ def _finish_status(conn: psycopg.Connection, case_id: int, claimed_version: int,
     Only if it is still this run's claim (status investigating, version unchanged): a newer
     rerun or a human decision in the meantime wins, and this run's result is only audited.
     """
+    report_id = details.get("report_id") if status == "report_ready" else None
     with conn.transaction():
         done = conn.execute(
-            "UPDATE cases SET status = %s, version = version + 1, updated_at = now()"
+            "UPDATE cases SET status = %s, version = version + 1, updated_at = now(),"
+            " report_id = COALESCE(%s, report_id)"
             " WHERE id = %s AND status = 'investigating' AND version = %s RETURNING id",
-            [status, case_id, claimed_version]).fetchone()
+            [status, report_id, case_id, claimed_version]).fetchone()
         if done is None:
             row = conn.execute("SELECT status, version FROM cases WHERE id = %s",
                                [case_id]).fetchone()
@@ -153,14 +157,17 @@ def _claim_alert(conn: psycopg.Connection, alert_id: int, settings: Settings
         return case_id, None, f"case is {status}"
 
 
-def _claim_case(conn: psycopg.Connection, case_id: int) -> tuple[int | None, str | None]:
+def _claim_case(conn: psycopg.Connection, case_id: int, settings: Settings | None = None
+                ) -> tuple[int | None, str | None]:
     """(claimed version, skip reason)."""
+    stale_s = stale_after_s(settings or get_settings())
     with conn.transaction():
-        row = conn.execute("SELECT status FROM cases WHERE id = %s FOR UPDATE",
-                           [case_id]).fetchone()
+        row = conn.execute(
+            "SELECT status, updated_at < now() - make_interval(secs => %s) FROM cases"
+            " WHERE id = %s FOR UPDATE", [stale_s, case_id]).fetchone()
         if row is None:
             return None, f"unknown case {case_id}"
-        if row[0] not in RERUNNABLE:
+        if row[0] not in RERUNNABLE and not (row[0] == "investigating" and row[1]):
             return None, f"case is {row[0]}"
         (version,) = conn.execute(
             "UPDATE cases SET status = 'investigating', version = version + 1,"
@@ -226,9 +233,16 @@ def run_alert(alert_id: int) -> dict:
 def run_rerun(case_id: int) -> dict:
     settings = get_settings()
     with db.connect(settings.database_url, autocommit=True) as conn:
-        version, skip = _claim_case(conn, case_id)
+        version, skip = _claim_case(conn, case_id, settings)
         if version is None:
             return {"status": "skipped", "case_id": case_id, "reason": skip}
+        return _run_case(conn, case_id, version, settings)
+
+
+def run_claimed(case_id: int, version: int) -> dict:
+    """Run a case the API already claimed (status investigating at `version`)."""
+    settings = get_settings()
+    with db.connect(settings.database_url, autocommit=True) as conn:
         return _run_case(conn, case_id, version, settings)
 
 
@@ -267,6 +281,12 @@ def investigate_alert(alert_id: int) -> dict:
 def rerun_investigation(case_id: int) -> dict:
     """Investigate an existing case again; earlier reports are kept."""
     return run_rerun(case_id)
+
+
+@app.task(name="fraudlens.investigate_claimed", **_LIMITS)
+def investigate_claimed(case_id: int, version: int) -> dict:
+    """Investigate a case a human re-queued from the API; the API made the claim."""
+    return run_claimed(case_id, version)
 
 
 @app.task(name="fraudlens.sweep_stale_investigations")
