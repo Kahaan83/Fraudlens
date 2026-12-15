@@ -36,7 +36,7 @@ _Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live investigation pending** | On `master`. FakeProvider end to end works in Compose. Live Gemini/Groq provider tests pass (Task 4.1 Step 3, 14 Dec). Left: Task 4.3 Step 4, one real investigation, which needs P1's `scores_primary_test.parquet` on Kahaan's laptop and the corpus indexed in Supabase. |
-| P5 Backend | Kahaan | **Next** | |
+| P5 Backend | Kahaan | **In progress** on `build/p5-backend` | Task 5.1 done. |
 | P6 Replay | Hitaksh | Not started | |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
@@ -793,14 +793,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `require_role(*roles) -> Depends`.
   - Test helper `make_test_token(user_id, email) -> str` in `tests/helpers.py`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_missing_token_401`.
   - `test_bad_signature_401`.
   - `test_unknown_user_403`.
   - `test_require_role_403_for_wrong_role`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_auth.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: JWT auth and RBAC`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_auth.py -q`. Expected: pass. _(15 Dec: 7 passed, incl. expired token and a supabase-mode rejection of an HS256 token.)_
+- [x] **Step 4: Commit** with message `feat: JWT auth and RBAC`.
 
 ### Task 5.2: Case state machine and STR draft
 

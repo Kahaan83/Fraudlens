@@ -36,6 +36,7 @@ api = [
     "uvicorn[standard]",
     "celery[redis]",
     "redis",
+    "pyjwt[crypto]>=2.10",  # Supabase JWT via JWKS (Task 5.1)
 ]
 agent = [
     "mcp==2.3.0",  # 2.x: FastMCP is now mcp.server.mcpserver.MCPServer
