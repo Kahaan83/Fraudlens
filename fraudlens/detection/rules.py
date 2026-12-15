@@ -169,7 +169,7 @@ def evaluate_rules(
             )
         else:
             union = "SELECT NULL::VARCHAR AS transaction_id, NULL::VARCHAR AS rule_id WHERE false"
-        where = "" if split is None else f"WHERE f.split = '{split.replace(chr(39), chr(39) * 2)}'"
+        where = "" if split is None else "WHERE f.split = ?"
         result = con.sql(
             f"""
             WITH hits AS ({union})
@@ -180,7 +180,8 @@ def evaluate_rules(
             {where}
             GROUP BY f.transaction_id, f.ts
             ORDER BY f.ts, f.transaction_id
-            """
+            """,
+            params=None if split is None else [split],
         ).to_arrow_table()
     finally:
         con.close()

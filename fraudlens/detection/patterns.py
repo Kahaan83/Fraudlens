@@ -23,6 +23,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from fraudlens.detection.duck import sql_path
 from fraudlens.identity import canonical_account_key, canonical_account_key_sql
 
 TYPOLOGIES = (
@@ -145,7 +146,7 @@ def match_patterns(patterns: Path, transactions: Path, out: Path) -> MatchReport
     con = duckdb.connect()
     con.execute("SET threads=2")
     con.register("pat", _pattern_table(rows))
-    tx_path = "'" + Path(transactions).as_posix().replace("'", "''") + "'"
+    tx_path = sql_path(transactions)
     sender = canonical_account_key_sql("sender_bank_id", "sender_account_id")
     receiver = canonical_account_key_sql("receiver_bank_id", "receiver_account_id")
     # Only match-key columns are read: the label column is never touched.

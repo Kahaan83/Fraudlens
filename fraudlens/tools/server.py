@@ -162,7 +162,7 @@ def build_server(
         """Save your case report. Call it once, when the evidence is in.
 
         Every citation must name a clause_id returned by search_regulations and quote that
-        clause's text verbatim (at most 300 characters); escalate needs at least one citation.
+        clause's text verbatim (15 to 300 characters); escalate needs at least one citation.
         Returns {"report_id"} when the report is accepted, or {"errors": [{index, clause_id,
         kind}]} listing the citations to fix (kind: unknown_clause, withdrawn or
         quote_not_found); then call draft_report again with the corrected report.

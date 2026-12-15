@@ -23,6 +23,8 @@ import psycopg
 from pydantic import BaseModel, Field, field_validator
 
 QUOTE_MAX = 300
+# Shorter quotes ("the", "shall") are in almost every clause and prove nothing.
+QUOTE_MIN = 15
 
 _CHAR_MAP = str.maketrans({
     "“": '"', "”": '"', "„": '"', "‟": '"', "″": '"', "«": '"', "»": '"',
@@ -40,7 +42,7 @@ def normalise_quote(text: str) -> str:
 
 class Citation(BaseModel):
     clause_id: str
-    quote: str = Field(max_length=QUOTE_MAX)
+    quote: str = Field(min_length=QUOTE_MIN, max_length=QUOTE_MAX)
     supports: str
 
     @field_validator("quote")
@@ -63,7 +65,7 @@ def _clauses(conn: psycopg.Connection, ids: list[str]) -> dict[str, tuple[str, s
         "SELECT clause_id, status, text FROM regulation_chunks "
         "WHERE clause_id = ANY(%(ids)s) "
         "OR substring(clause_id FROM '^(.*)-[a-z]+$') = ANY(%(ids)s) "
-        "ORDER BY clause_id",
+        "ORDER BY length(clause_id), clause_id",  # parts run a..z, aa, ab: not alphabetical
         {"ids": ids},
     ).fetchall()
     found: dict[str, tuple[str, str]] = {}

@@ -36,6 +36,13 @@ def test_quote_limited_to_300_chars():
         cite(R8_2, "  ")
 
 
+def test_quote_too_short_to_prove_anything_rejected():
+    """'the' is in almost every clause, so a quote must be long enough to mean something."""
+    with pytest.raises(ValidationError):
+        cite(R8_2, "the")
+    cite(R8_2, "promptly to the Director")
+
+
 # --- database ----------------------------------------------------------------------------
 
 def test_valid_citation_passes(indexed):
@@ -45,7 +52,7 @@ def test_valid_citation_passes(indexed):
 
 
 def test_unknown_clause(indexed):
-    errors = check_citations(indexed, [cite("PMLR2005:R99(1)", "promptly"),
+    errors = check_citations(indexed, [cite("PMLR2005:R99(1)", "furnish the information promptly"),
                                        cite("KYCDIR2025:S12", "ongoing due diligence")])
     assert [(e.index, e.clause_id, e.kind) for e in errors] == [
         (0, "PMLR2005:R99(1)", "unknown_clause"),
@@ -89,13 +96,30 @@ def test_split_clause_cited_by_base_id(indexed):
     indexed.execute("INSERT INTO regulation_chunks (clause_id, doc_id, section_path, clause_no,"
                     " heading, text, status, embedding) SELECT 'PMLR2005:R99(1)-' || s, doc_id,"
                     " '{}', 'R99(1)-' || s, '', t, status, embedding FROM regulation_chunks,"
-                    " (VALUES ('a', 'first half of the rule'), ('b', 'second half')) v(s, t)"
+                    " (VALUES ('a', 'first half of the rule'),"
+                    " ('b', 'second half of the rule')) v(s, t)"
                     " WHERE clause_id = %s", [R8_2])
-    ok = check_citations(indexed, [cite("PMLR2005:R99(1)", "second half"),
+    ok = check_citations(indexed, [cite("PMLR2005:R99(1)", "second half of the rule"),
                                    cite("PMLR2005:R99(1)-a", "first half of the rule")])
     assert ok == []
-    bad = check_citations(indexed, [cite("PMLR2005:R99(1)-a", "second half")])
+    bad = check_citations(indexed, [cite("PMLR2005:R99(1)-a", "second half of the rule")])
     assert [e.kind for e in bad] == ["quote_not_found"]
+
+
+def test_clause_with_more_than_26_parts_joins_in_order(indexed):
+    """Parts run a..z, aa, ab: alphabetical order would put -aa before -b (FATF glossary: 39)."""
+    parts = [chr(ord("a") + i) for i in range(26)] + ["aa"]
+    rows = [(s, f"part {s} ends here.") for s in parts]
+    rows[0] = ("a", "the first part runs on")
+    rows[1] = ("b", "into the second part here.")
+    for suffix, text in rows:
+        indexed.execute(
+            "INSERT INTO regulation_chunks (clause_id, doc_id, section_path, clause_no, heading,"
+            " text, status, embedding) SELECT 'PMLR2005:R98-' || %s, doc_id, '{}', 'R98', '',"
+            " %s, status, embedding FROM regulation_chunks WHERE clause_id = %s",
+            [suffix, text, R8_2])
+    quote = "the first part runs on into the second part"
+    assert check_citations(indexed, [cite("PMLR2005:R98", quote)]) == []
 
 
 def test_empty_list(indexed):
