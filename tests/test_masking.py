@@ -113,7 +113,8 @@ def test_dev_secret_refused_outside_test_mode():
         test_mode = Settings(pseudonym_secret=secret, auth_mode="test")
         assert require_pseudonym_secret(test_mode) == secret
     assert require_pseudonym_secret(Settings(pseudonym_secret="x" * 32)) == "x" * 32
-    assert Settings().pseudonym_secret in DEV_SECRETS
+    # The class default (not a developer's .env) is a dev secret.
+    assert Settings.model_fields["pseudonym_secret"].default in DEV_SECRETS
 
 
 def test_mask_many_matches_mask(conn):

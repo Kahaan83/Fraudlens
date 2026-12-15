@@ -36,7 +36,7 @@ _Last updated: 14 Dec 2026: P1, P3 and P6 Replay merged to `master` (P6 CI green
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live investigation pending** | On `master`. FakeProvider end to end works in Compose. Live Gemini/Groq provider tests pass (Task 4.1 Step 3, 14 Dec). Left: Task 4.3 Step 4, one real investigation, which needs P1's `scores_primary_test.parquet` on Kahaan's laptop and the corpus indexed in Supabase. |
-| P5 Backend | Kahaan | **Next** | |
+| P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed, 3 skipped (opt-in), ruff clean. |
 | P6 Replay | Hitaksh | **Done, Compose check pending** (merged to `master` 14 Dec) | Task 6.1 code and tests done; CI green (5942e59, 289 passed incl. the 8 replay DB tests). Left: Kahaan's Compose check (1 simulated hour, `--no-investigate`), and an active `model_versions` row in Supabase (P1 Phase log). |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
@@ -49,6 +49,7 @@ _Last updated: 14 Dec 2026: P1, P3 and P6 Replay merged to `master` (P6 CI green
 - **P1 Detection**: Hitaksh, 12-14 Dec 2026, `build/p1-detection-v2` (CI green at 520d188), merged to `master` 14 Dec (merge commit: the one that adds this line). Left: Task 1.5 Step 3's live part, registering `fl-xgb-graph-9b5806c1` as the active model in Supabase with `register_model`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet. Who: Hitaksh, once the URL is set; P6 replay reads the active `model_versions` row, so do it before the first live replay. Also open (not a step): no detector catches non-ACH positives (see `docs/ml/p1_completion_report.md`). The score files are in `data/processed` on Hitaksh's laptop only (data is never committed); Kahaan needs a copy for Compose.
 - **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
 - **P4 Agent**: merged 42016a6, Kahaan. Left: the live provider checks, Task 4.1 Step 3 (`RUN_LIVE=1` provider tests) and Task 4.3 Step 4 (one real investigation through Compose). They need Gemini/Groq keys in `.env`, and 4.3 also needs P1's `scores_primary_test.parquet`. Who: Kahaan, on his laptop (Compose), once Task 1.5 lands.
+- **P5 Backend**: Kahaan, 15 Dec 2026, `build/p5-backend`, merged to local `master` 15 Dec (merge commit: the one that adds this line; not pushed yet, so CI has not run on it). All of Tasks 5.1-5.3 ticked; final review: 0 Critical, 5 Important (4 fixed with tests, 1 a ruling), minors deferred in `decisions.md`. Left: nothing unticked. Before the demo: turn off public sign-ups in Supabase (see Open items), and run migration 0007 plus 9001 on Supabase. API changes for P8: `POST /cases/{id}/investigate` now takes `{expected_version}`; decisions and STR sign-off both go through `POST /cases/{id}/transition`; SSE takes `?access_token=`.
 - **P3 Regulatory corpus**: Hitaksh, 14 Dec 2026. Tasks 3.1-3.2 merged via PR #3 (b89f249); 3.3-3.5 merged 7639914 (`build/p3-corpus`, CI green on f47690a). Left: Task 3.3 Step 3's live part, indexing the real corpus into Supabase with `python -m fraudlens.corpus.index`. Why: no Supabase `FRAUDLENS_DATABASE_URL` in Hitaksh's `.env` yet, and it downloads the ~130 MB fastembed model to `work/fastembed` (the Docker image bakes it in at `/opt/fastembed`). Who: Hitaksh, or Kahaan on his laptop, before the first live investigation (P4 Task 4.3 Step 4). Until then live `search_regulations` returns nothing and reports can't cite anything. Hand-off: re-run the same command after any change to `corpus/sources/`; it only re-embeds clauses that changed.
 
 **Open items**
@@ -59,6 +60,7 @@ _Last updated: 14 Dec 2026: P1, P3 and P6 Replay merged to `master` (P6 CI green
 - Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
 - **Hitaksh has no Docker** (14 Dec 2026); only Kahaan's laptop does. On Hitaksh's laptop the database tests skip and pytest still says passed, so his DB-backed tasks are confirmed in CI, and steps that need Compose run on Kahaan's laptop. See Global Constraints → Docker. If the CI round trip slows P3/P7/P9 too much, either try a GitHub Codespace (Docker is available there) or swap a DB-heavy phase with Kahaan.
+- **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 
 ---
@@ -794,14 +796,14 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `require_role(*roles) -> Depends`.
   - Test helper `make_test_token(user_id, email) -> str` in `tests/helpers.py`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_missing_token_401`.
   - `test_bad_signature_401`.
   - `test_unknown_user_403`.
   - `test_require_role_403_for_wrong_role`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_auth.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: JWT auth and RBAC`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_auth.py -q`. Expected: pass. _(15 Dec: 7 passed, incl. expired token and a supabase-mode rejection of an HS256 token.)_
+- [x] **Step 4: Commit** with message `feat: JWT auth and RBAC`.
 
 ### Task 5.2: Case state machine and STR draft
 
@@ -825,7 +827,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - typology, citations, and "filed promptly per PML Rule 8(2)" wording.
   - `render_str_html(draft) -> str`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_allowed_transitions_table` (parametrised over every action × status).
   - `test_close_requires_reason`.
   - `test_four_eyes_blocks_same_user_sign_off`.
@@ -833,9 +835,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_agent_actor_cannot_transition`.
   - `test_str_contains_unmasked_accounts_and_promptly_wording`.
   - `test_str_never_says_seven_days`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_cases.py tests/test_str_draft.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: case workflow with four-eyes and STR draft`.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_cases.py tests/test_str_draft.py -q`. Expected: pass. _(15 Dec: 52 passed: the 35-cell action x status table plus reason, role, four-eyes, version conflict, agent actor, return/re-escalate, edited body and STR content tests.)_
+- [x] **Step 4: Commit** with message `feat: case workflow with four-eyes and STR draft`.
 
 ### Task 5.3: API routers and live event stream
 
@@ -862,15 +864,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 
 - OpenAPI is served at `/openapi.json`; the frontend generates types from it.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_role_matrix`: parametrised (route, role) → expected status, covering every row above.
   - `test_case_detail_unmasks_for_human`.
   - `test_transition_conflict_returns_409`.
   - `test_sse_relays_published_event` (fakeredis).
   - `test_audit_verify_ok`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_api.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: REST API and SSE`. Merge P2–P5 branches to `master` once green.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_api.py -q`. Expected: pass. _(15 Dec: 86 passed: the role matrix over all 17 rows x 3 roles plus SSE, 401 without a token on every route, unmasked case detail, 409 on conflict, error mapping, four-eyes 403, rerun, audit verify, clock, pagination, STR HTML, OpenAPI. Full suite 420 passed, 3 skipped.)_
+- [x] **Step 4: Commit** with message `feat: REST API and SSE`. Merge P2–P5 branches to `master` once green. _(Committed on `build/p5-backend`; P2-P4 are already on `master`. The P5 merge waits for Kahaan's OK and green CI.)_
 
 ---
 
