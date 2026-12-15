@@ -22,6 +22,7 @@ from pathlib import Path
 from celery.result import EagerResult
 
 from fraudlens.config import Settings, get_settings
+from fraudlens.detection.duck import sql_path
 from fraudlens.replay.scoring import duckdb_rows, scores_path
 
 log = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ def minute_groups(path: Path, start: datetime, end: datetime) -> list[tuple[date
     """(minute, transactions) for every minute in [start, end) that has transactions."""
     return duckdb_rows(
         f"SELECT date_trunc('minute', ts) AS m, count(*)"
-        f" FROM read_parquet('{str(path).replace(chr(39), chr(39) * 2)}')"
+        f" FROM read_parquet({sql_path(path)})"
         " WHERE ts >= $start AND ts < $end GROUP BY m ORDER BY m",
         {"start": start, "end": end},
     )
