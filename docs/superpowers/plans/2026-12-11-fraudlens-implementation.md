@@ -94,6 +94,7 @@ _Last updated: 14 Dec 2026: P1, P3 and P6 Replay merged to `master` (P6 CI green
 - **Data and secrets:** never commit data or secrets. `data/`, `work/`, `models/`, `.env` are gitignored.
 - **Paths:** use paths from `fraudlens.config.Settings`. No hard-coded drive letters.
 - **Git workflow:** one branch per phase (`build/p0-foundation`, ...), merged to `master` when the phase's tests pass. Commit after every task.
+- **Frontend design skills:** before any frontend work (P8, any change under `frontend/`: a page, component, style or layout), load and follow the `impeccable` and `design-taste-frontend` skills, and check the result against them before committing. This holds for every person and every Claude session.
 
 ## Review Focus
 
@@ -975,7 +976,9 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 
 ## P8 Frontend (Kahaan, 20–22 Dec)
 
-Each page task follows the same cycle: a Vitest + Testing Library test with MSW handlers built from OpenAPI types, run `npm test`, implement, run `npm test` and `npm run build`, then commit.
+**Before any frontend work** (every task below, and any later UI change): consult the `impeccable` and `design-taste-frontend` skills first, design the page with them, and check the built page against both before committing (see Global Constraints).
+
+Each page task follows the same cycle: consult `impeccable` and `design-taste-frontend`, a Vitest + Testing Library test with MSW handlers built from OpenAPI types, run `npm test`, implement, run `npm test` and `npm run build`, check the page against both skills, then commit.
 
 ### Task 8.1: Scaffold, auth, API client, CI job
 
