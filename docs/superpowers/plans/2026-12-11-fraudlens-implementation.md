@@ -36,7 +36,7 @@ _Last updated: 14 Dec 2026 (Kahaan): full suite with Docker on Kahaan's laptop, 
 | P2 Evidence tools | Kahaan | **Done** | On `master`. Toolserver runs in Compose. |
 | P3 Regulatory corpus | Hitaksh | **Done** (merged 7639914) | 8 sources (FIU-STR-GUIDE dropped, STR duties from PMLR2005), chunker (1,605 clauses), hybrid search + `search_regulations` (migration 0003), citation checker, `CaseReport` + `draft_report`. Left: index the real corpus into Supabase (see Phase log). |
 | P4 Agent | Kahaan | **Done, live investigation pending** | On `master`. FakeProvider end to end works in Compose. Live Gemini/Groq provider tests pass (Task 4.1 Step 3, 14 Dec). Left: Task 4.3 Step 4, one real investigation, which needs P1's `scores_primary_test.parquet` on Kahaan's laptop and the corpus indexed in Supabase. |
-| P5 Backend | Kahaan | **In progress** on `build/p5-backend` | Tasks 5.1-5.2 done. |
+| P5 Backend | Kahaan | **Done on branch**, not merged | `build/p5-backend`: auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE. Merge to `master` after Kahaan's OK and green CI. |
 | P6 Replay | Hitaksh | Not started | |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
@@ -861,15 +861,15 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
 
 - OpenAPI is served at `/openapi.json`; the frontend generates types from it.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_role_matrix`: parametrised (route, role) → expected status, covering every row above.
   - `test_case_detail_unmasks_for_human`.
   - `test_transition_conflict_returns_409`.
   - `test_sse_relays_published_event` (fakeredis).
   - `test_audit_verify_ok`.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** Run `python -m pytest tests/test_api.py -q`. Expected: pass.
-- [ ] **Step 4: Commit** with message `feat: REST API and SSE`. Merge P2–P5 branches to `master` once green.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Verify.** Run `python -m pytest tests/test_api.py -q`. Expected: pass. _(15 Dec: 86 passed: the role matrix over all 17 rows x 3 roles plus SSE, 401 without a token on every route, unmasked case detail, 409 on conflict, error mapping, four-eyes 403, rerun, audit verify, clock, pagination, STR HTML, OpenAPI. Full suite 420 passed, 3 skipped.)_
+- [x] **Step 4: Commit** with message `feat: REST API and SSE`. Merge P2–P5 branches to `master` once green. _(Committed on `build/p5-backend`; P2-P4 are already on `master`. The P5 merge waits for Kahaan's OK and green CI.)_
 
 ---
 

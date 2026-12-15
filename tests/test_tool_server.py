@@ -179,5 +179,8 @@ def test_result_size_under_12kb_for_heavy(server, conn):
 
 
 def test_server_refuses_dev_secret(fixture_settings):
+    # Pin the values: a developer's .env may hold a real secret.
+    dev = fixture_settings.model_copy(update={
+        "pseudonym_secret": "dev-only-pseudonym-secret-change-me", "auth_mode": "supabase"})
     with pytest.raises(RuntimeError, match="PSEUDONYM_SECRET"):
-        build_server(fixture_settings)
+        build_server(dev)
