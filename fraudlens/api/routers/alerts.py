@@ -28,7 +28,7 @@ def list_alerts(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: str | None = None,
 ) -> AlertPage:
-    where, args = [], []
+    where, args = ["NOT a.is_eval"], []  # evaluation alerts never reach the analyst queue
     if status:
         where.append("COALESCE(c.status, 'new') = %s")
         args.append(status)

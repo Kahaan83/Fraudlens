@@ -19,12 +19,17 @@ app.conf.update(
     # LLM RateLimiter lives in process memory, so only one process keeps the per-minute budget.
     task_routes={name: {"queue": "investigate"} for name in (
         "fraudlens.investigate_alert", "fraudlens.rerun_investigation",
-        "fraudlens.investigate_claimed")},
+        "fraudlens.investigate_claimed", "fraudlens.run_eval")},
     beat_schedule={
         # Recovery for runs killed without cleanup (worker restart, OOM, hard time limit).
         "sweep-stale-investigations": {
             "task": "fraudlens.sweep_stale_investigations",
             "schedule": 300.0,
+        },
+        # P7: mule-hold deadlines (explanation overdue, day-31 release) on the demo clock.
+        "tick-holds": {
+            "task": "fraudlens.tick_holds",
+            "schedule": 60.0,
         },
     },
 )

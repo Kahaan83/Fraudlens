@@ -1,5 +1,5 @@
-"""Celery tasks: ping, score_batch, investigate_alert, rerun_investigation. Later: tick_holds,
-run_eval.
+"""Celery tasks: ping, score_batch, investigate_alert, rerun_investigation, run_eval,
+tick_holds.
 
     python -m fraudlens.worker.tasks investigate <alert_id>   # run one investigation inline
     python -m fraudlens.worker.tasks rerun <case_id>
@@ -308,10 +308,35 @@ def investigate_claimed(case_id: int, version: int) -> dict:
     return run_claimed(case_id, version)
 
 
+@app.task(name="fraudlens.run_eval")
+def run_eval(run_id: int, retry_failed: bool = False) -> dict:
+    """Run or resume an evaluation run (fraudlens.eval.runner): its items one at a time, on the
+    investigate queue so they share that process's LLM rate limiter. No time limit: a full run
+    takes hours, and each investigation has its own deadline."""
+    from fraudlens.eval.runner import run_eval_items
+
+    settings = get_settings()
+    with db.connect(settings.database_url, autocommit=True) as conn:
+        return run_eval_items(conn, run_id, settings, retry_failed=retry_failed)
+
+
 @app.task(name="fraudlens.sweep_stale_investigations")
 def sweep_stale_investigations() -> list[int]:
     """Beat task (every 5 min): fail cases left in investigating by a killed run."""
     return sweep_stale(get_settings())
+
+
+@app.task(name="fraudlens.tick_holds")
+def tick_holds() -> list[dict]:
+    """Beat task (every 60 s): apply mule-hold deadlines that have passed on the demo clock."""
+    from fraudlens.workflow.holds import DemoClock, tick
+
+    with db.connect(autocommit=True) as conn:
+        events = tick(conn, DemoClock(conn))
+    if events:
+        log.info("hold deadlines applied: %s", [(e.hold_id, e.event) for e in events])
+    return [{"hold_id": e.hold_id, "event": e.event, "state": e.state,
+             "due": e.due.isoformat()} for e in events]
 
 
 def main(argv: list[str] | None = None) -> None:

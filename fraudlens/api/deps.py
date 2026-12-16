@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable, Iterator
 from functools import lru_cache
+from typing import Annotated
 
 import psycopg
+from fastapi import Depends
 from psycopg_pool import ConnectionPool
 
 from fraudlens.config import get_settings
@@ -41,3 +43,11 @@ def get_enqueue_rerun() -> Callable[[int, int], None]:
     from fraudlens.workflow.cases import enqueue_claimed_run
 
     return enqueue_claimed_run
+
+
+def get_hold_clock(conn: Annotated[psycopg.Connection, Depends(get_conn)]):
+    """The clock hold deadlines use: database time plus the admin's demo offset (P7).
+    Tests override this dependency with a fixed clock."""
+    from fraudlens.workflow.holds import DemoClock
+
+    return DemoClock(conn)

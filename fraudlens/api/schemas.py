@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from fraudlens.api.auth import Role
 from fraudlens.workflow.cases import Action
+from fraudlens.workflow.holds import HoldEvent, HoldState
 
 
 class AlertOut(BaseModel):
@@ -227,3 +228,60 @@ class ClockAdvance(BaseModel):
     advance_seconds: int = Field(ge=-366 * 86400, le=366 * 86400,
                                  description="seconds to move demo time; the offset stays >= 0")
 
+
+
+# ------------------------------------------------------------------ P7 mule debit holds
+
+
+class HoldOut(BaseModel):
+    id: int
+    case_id: int
+    account_key: str
+    state: HoldState
+    version: int
+    proposed_by: UUID
+    approved_by: UUID | None
+    placed_at: datetime | None
+    notified_at: datetime | None
+    explanation_due: datetime | None
+    explanation_at: datetime | None
+    explanation: str | None
+    decision_due: datetime | None
+    decision: str | None
+    decision_reason: str | None
+    referred_at: datetime | None
+    release_due: datetime | None
+    released_at: datetime | None
+    retain_until: datetime | None
+    created_at: datetime
+
+
+class HoldEventOut(BaseModel):
+    id: int
+    ts: datetime
+    actor: str
+    actor_email: str | None
+    event: str
+    payload: dict[str, Any]
+
+
+class HoldDetail(BaseModel):
+    hold: HoldOut
+    events: list[HoldEventOut]
+    next_events: dict[str, str] = Field(
+        description="events allowed from the current state, each with the role that may send it")
+    now: datetime = Field(description="demo-clock time, for countdowns")
+
+
+class HoldProposeIn(BaseModel):
+    reason: str | None = None
+
+
+class HoldEventIn(BaseModel):
+    event: HoldEvent
+    expected_version: int
+    payload: dict[str, Any] = Field(
+        default_factory=dict,
+        description="place_and_notify: {channel: electronic|offline}; record_explanation:"
+        " {explanation}; decide_release/decide_refer: {reason}; release: {edd_satisfactory:"
+        " true, police_direction: false}")
