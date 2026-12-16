@@ -5,11 +5,12 @@ import { Shell } from "./components/Shell";
 import { StatusScreen } from "./components/StatusScreen";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { roleHome } from "./lib/roles";
+import { Admin } from "./pages/Admin";
 import { AlertQueue } from "./pages/AlertQueue";
 import { CaseView } from "./pages/CaseView";
+import { Evaluation } from "./pages/Evaluation";
 import { Holds } from "./pages/Holds";
 import { Login } from "./pages/Login";
-import { Placeholder } from "./pages/Placeholder";
 import { StrDetail } from "./pages/StrDetail";
 import { StrQueue } from "./pages/StrQueue";
 
@@ -33,7 +34,8 @@ export function AppRoutes() {
           <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><StrQueue /></RequireRole>} />
           <Route path="/str/:id" element={<RequireRole roles={["reviewer", "admin"]}><StrDetail /></RequireRole>} />
           <Route path="/holds" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Holds /></RequireRole>} />
-          <Route path="/admin" element={<RequireRole roles={["admin"]}><Placeholder title="Admin" /></RequireRole>} />
+          <Route path="/evaluation" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Evaluation /></RequireRole>} />
+          <Route path="/admin" element={<RequireRole roles={["admin"]}><Admin /></RequireRole>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
