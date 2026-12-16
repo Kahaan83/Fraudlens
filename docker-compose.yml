@@ -35,6 +35,10 @@ services:
     command: ["uvicorn", "fraudlens.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
+    # The NCRP pack (P7) reads profiles.parquet: the host's data dir, read-only, as for the worker.
+    # Without it the api had the empty shared volume and every pack said "No KYC profile on file".
+    volumes:
+      - ./data:/data:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
       interval: 10s
