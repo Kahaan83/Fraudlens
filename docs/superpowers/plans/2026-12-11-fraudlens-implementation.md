@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) committed on `build/p7-holds`; DB tests wait for CI, then merge. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) done on `build/p7-holds`, CI green (514 passed); merge to `master` next. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ _Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state ma
 | P4 Agent | Kahaan | **Done** | On `master`. Live provider tests pass (14 Dec); one real investigation through Compose on Supabase (15 Dec): valid escalate report, 2 citations, 154 s (over the 2-minute target because of Groq's 8,000 TPM; see open items). |
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
-| P7 Mule hold | Hitaksh | **Built, CI pending** (`build/p7-holds`) | Tasks 7.1-7.2 committed (17262cc, 6ddc1d0): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. Step 3 of each waits for the DB tests in CI. Then merge, and Kahaan applies 0004 to Supabase. |
+| P7 Mule hold | Hitaksh | **Done, not merged** (`build/p7-holds`, CI green) | Tasks 7.1-7.2 (17262cc, 6ddc1d0, test fix 1bd2da8): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. CI run 49740204345: 514 passed. Next: merge to `master`; Kahaan applies 0004 to Supabase. |
 | P8 Frontend | Kahaan | Not started | |
 | P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
@@ -955,7 +955,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_demo_clock_offset_applies`.
   - `test_every_event_audited`.
 - [x] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** _(Unticked: pure tests pass locally; the 10 DB tests wait for CI on `build/p7-holds`.)_ Run `python -m pytest tests/test_holds.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [x] **Step 3: Verify.** _(DB tests confirmed in CI run 49740204345 on 1bd2da8: 514 passed, only the 2 live tests skipped.)_ Run `python -m pytest tests/test_holds.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [x] **Step 4: Commit** with message `feat: RBI mule debit-hold state machine with deadlines`.
 
 ### Task 7.2: NCRP referral pack, hold API and beat task
@@ -984,7 +984,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_hold_role_matrix`.
   - `test_tick_holds_task_eager`.
 - [x] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** _(Unticked: pure tests pass locally; the 7 DB tests wait for CI on `build/p7-holds`.)_ Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [x] **Step 3: Verify.** _(DB tests confirmed in CI run 49740204345 on 1bd2da8: 514 passed, only the 2 live tests skipped.)_ Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [x] **Step 4: Commit** with message `feat: NCRP referral pack, hold API, deadline ticker`.
 
 ---
