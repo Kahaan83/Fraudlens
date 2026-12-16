@@ -1,4 +1,6 @@
-"""Admin: audit log, rules, models and users. Every change is audited."""
+"""Admin: audit log, rules, models and users. Every change is audited.
+
+``GET /users/me`` is here too, open to every role."""
 
 from __future__ import annotations
 
@@ -7,7 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from fraudlens.api.auth import Conn, User, require_role
+from fraudlens.api.auth import Conn, CurrentUser, User, require_role
 from fraudlens.api.schemas import (
     AuditEventOut,
     AuditPage,
@@ -78,6 +80,13 @@ def list_models(conn: Conn, _: Admin) -> list[ModelOut]:
 def list_users(conn: Conn, _: Admin) -> list[UserOut]:
     rows = conn.execute("SELECT id, email, role, display_name FROM app_users ORDER BY email")
     return [UserOut(id=r[0], email=r[1], role=r[2], display_name=r[3]) for r in rows]
+
+
+@router.get("/users/me", response_model=UserOut)
+def me(conn: Conn, user: CurrentUser) -> UserOut:
+    """The signed-in user, for any role: the frontend reads its role from here."""
+    row = conn.execute("SELECT display_name FROM app_users WHERE id = %s", [user.id]).fetchone()
+    return UserOut(id=user.id, email=user.email, role=user.role, display_name=row[0])
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)

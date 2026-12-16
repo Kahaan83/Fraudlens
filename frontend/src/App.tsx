@@ -1,0 +1,52 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import { RequireRole } from "./components/RequireRole";
+import { Shell } from "./components/Shell";
+import { StatusScreen } from "./components/StatusScreen";
+import { AuthProvider, useAuth } from "./lib/auth";
+import { roleHome } from "./lib/roles";
+import { Admin } from "./pages/Admin";
+import { AlertQueue } from "./pages/AlertQueue";
+import { CaseView } from "./pages/CaseView";
+import { Evaluation } from "./pages/Evaluation";
+import { Holds } from "./pages/Holds";
+import { Login } from "./pages/Login";
+import { StrDetail } from "./pages/StrDetail";
+import { StrQueue } from "./pages/StrQueue";
+
+function Home() {
+  const { state } = useAuth();
+  if (state.status === "loading") return <StatusScreen title="Loading" />;
+  if (state.status !== "ready") return <Navigate to="/login" replace />;
+  return <Navigate to={roleHome(state.me.role)} replace />;
+}
+
+/** The route table without a router, so tests can mount it in a MemoryRouter. */
+export function AppRoutes() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Home />} />
+        <Route element={<Shell />}>
+          <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AlertQueue /></RequireRole>} />
+          <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><CaseView /></RequireRole>} />
+          <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><StrQueue /></RequireRole>} />
+          <Route path="/str/:id" element={<RequireRole roles={["reviewer", "admin"]}><StrDetail /></RequireRole>} />
+          <Route path="/holds" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Holds /></RequireRole>} />
+          <Route path="/evaluation" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Evaluation /></RequireRole>} />
+          <Route path="/admin" element={<RequireRole roles={["admin"]}><Admin /></RequireRole>} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
+}

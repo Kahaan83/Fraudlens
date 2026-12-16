@@ -13,6 +13,7 @@ from fraudlens.api.schemas import (
     AlertSummary,
     CaseDetail,
     CaseOut,
+    ClauseRef,
     DecisionOut,
     Graph,
     GraphEdge,
@@ -40,6 +41,31 @@ def _graph(body: dict, aliases: dict[str, str], subject: str | None) -> Graph | 
              for e in network.get("edges", []) if len(e) >= 2]
     return Graph(nodes=nodes, edges=edges,
                  highlighted_patterns=network.get("highlighted_patterns", []))
+
+
+def _clauses(conn, body: dict) -> dict[str, ClauseRef]:
+    """Document facts per cited clause id; a split clause's base id takes its first part's."""
+    citations = body.get("citations") if isinstance(body, dict) else None
+    ids = sorted({c["clause_id"] for c in citations or []
+                  if isinstance(c, dict) and "clause_id" in c})
+    if not ids:
+        return {}
+    rows = conn.execute(
+        "SELECT ch.clause_id, substring(ch.clause_id FROM '^(.*)-[a-z]+$'), d.title, d.date,"
+        " ch.clause_no, ch.heading, ch.status FROM regulation_chunks ch"
+        " JOIN regulation_docs d ON d.doc_id = ch.doc_id"
+        " WHERE ch.clause_id = ANY(%(ids)s)"
+        " OR substring(ch.clause_id FROM '^(.*)-[a-z]+$') = ANY(%(ids)s)"
+        " ORDER BY length(ch.clause_id), ch.clause_id", {"ids": ids}).fetchall()
+    found: dict[str, ClauseRef] = {}
+    for clause_id, base, title, doc_date, clause_no, heading, state in rows:
+        ref = ClauseRef(doc_title=title, doc_date=doc_date, clause_no=clause_no,
+                        heading=heading, status=state)
+        if clause_id in ids:
+            found[clause_id] = ref  # a real clause with the base id wins over its parts
+        elif base in ids:
+            found.setdefault(base, ref)
+    return found
 
 
 @router.get("/cases/{case_id}", response_model=CaseDetail)
@@ -89,6 +115,7 @@ def case_detail(case_id: int, conn: Conn,
         str_status=str_row[1] if str_row else None,
         pseudonyms=aliases,
         graph=_graph(report.body, aliases, case.subject_account_key) if report else None,
+        clauses=_clauses(conn, report.body) if report else {},
     )
 
 

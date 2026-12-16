@@ -82,6 +82,7 @@ ROUTES = [
     ("PATCH", "/rules/R1", {"enabled": False}, {"admin"}),
     ("GET", "/models", None, {"admin"}),
     ("GET", "/users", None, {"admin"}),
+    ("GET", "/users/me", None, {"analyst", "reviewer", "admin"}),
     ("PATCH", "/users/{user}", {"role": "reviewer"}, {"admin"}),
     ("GET", "/eval/latest", None, {"analyst", "reviewer", "admin"}),
     ("POST", "/demo/clock", {"advance_seconds": 3600}, {"admin"}),
@@ -142,6 +143,14 @@ def test_case_detail_unmasks_for_human(client, world):
     assert nodes[SUBJECT_ALIAS]["account_key"] == SUBJECT and nodes[SUBJECT_ALIAS]["subject"]
     assert detail["case"]["status"] == "report_ready"
     assert detail["report"]["body"]["typology"] == "FAN-IN"
+
+
+def test_case_detail_names_the_cited_documents(client, world):
+    detail = client.get(f"/cases/{world['case']}", headers=world["headers"]["analyst"]).json()
+    clause = detail["clauses"]["PMLR2005:R8(2)"]
+    assert clause["doc_title"] == "PML (Maintenance of Records) Rules, 2005"
+    assert clause["doc_date"] == "2005-07-01"
+    assert (clause["clause_no"], clause["status"]) == ("8(2)", "current")
 
 
 def test_case_detail_404(client, world):
@@ -239,6 +248,15 @@ def test_audit_verify_ok(client, world):
     assert body["ok"] is True and body["checked"] >= 1 and body["first_bad_id"] is None
 
 
+@pytest.mark.parametrize("role", ROLES)
+def test_users_me_returns_the_caller(client, world, role):
+    user = world["users"][role]
+    response = client.get("/users/me", headers=world["headers"][role])
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["id"], body["email"], body["role"]) == (str(user.id), user.email, role)
+
+
 def test_admin_cannot_change_own_role(client, world):
     admin = world["users"]["admin"]
     response = client.patch(f"/users/{admin.id}", json={"role": "analyst"},
@@ -266,6 +284,16 @@ def test_alerts_filters_and_paginates(client, world):
     drafts = client.get("/alerts?status=str_draft", headers=headers).json()["items"]
     assert [a["case_id"] for a in drafts] == [world["str_case"]]
     assert client.get("/alerts?min_score=0.99", headers=headers).json()["items"] == []
+
+
+def test_alerts_carry_report_typology(client, world):
+    conn = world["conn"]
+    no_report = add_case(conn)
+    conn.execute("DELETE FROM reports WHERE case_id = %s", [no_report])
+    items = client.get("/alerts?limit=50", headers=world["headers"]["analyst"]).json()["items"]
+    typology = {a["case_id"]: a["typology"] for a in items}
+    assert typology[world["case"]] == "FAN-IN"
+    assert typology[no_report] is None
 
 
 def test_str_html_is_html(client, world):

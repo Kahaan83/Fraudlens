@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, case view, STR review, mule holds board, admin and evaluation pages) merged to `master` via PR #24, CI green (python 523 passed, frontend 50). Next for Kahaan: the live frontend check (Supabase anon key), apply migrations 0004 and 0008 to Supabase, then Task 9.4. Earlier (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -39,12 +39,13 @@ _Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state ma
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | **Done** (merged to `master` 16 Dec) | Tasks 7.1-7.2 (17262cc, 6ddc1d0, test fix 1bd2da8): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. CI run 49740204345: 514 passed. Merged via PR #23 (d7c306e). Left for Kahaan: apply 0004 to Supabase (see Phase log). |
-| P8 Frontend | Kahaan | Not started | |
+| P8 Frontend | Kahaan | **Done** (merged to `master` 16 Dec) | Tasks 8.1-8.6: scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review; mule holds board; admin and evaluation pages. Merged via PR #24; CI run 49756290314 green (python 523 passed, frontend 50). Left: live check with the Supabase anon key (see Phase log). Look: `DESIGN.md`. |
 | P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
+- **P8 Frontend**: Kahaan, 13-16 Dec 2026, `build/p8-frontend`, merged to `master` via PR #24 (merge commit: the one that adds this line); CI run 49756290314 green on 1004cca (python 523 passed, only the 2 live tests skipped; frontend 50 passed; compose green). Tasks 8.1-8.6 fully ticked. Left, none of it a plan step: (1) the live check of every page against the running API in light and dark needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend/.env.local` (open item "Frontend sign-in"); so far pages were checked in a signed-in harness with sample data; Kahaan, on the Compose laptop. (2) The Evaluation page shows the agent's numbers only after Task 9.4 writes an eval run; the timed study shows "not run yet" until then. (3) Not built: proposing a hold from the case view (`POST /cases/{id}/holds` exists); the demo can only show holds that already exist. Anyone can add it as a small button on CaseView if the demo needs it (Task 10.2 decides).
 - **P7 Mule hold**: Hitaksh, 16 Dec 2026, `build/p7-holds`, merged to `master` via PR #23 (d7c306e); CI run 49740204345 green on 1bd2da8 (514 passed, only the 2 live tests skipped, so all 17 new DB tests ran). Tasks 7.1-7.2 fully ticked. Nothing unticked. Hand-off, both for Kahaan (Supabase and Compose are on his laptop): (1) apply `supabase/migrations/0004_holds.sql` to Supabase (it only needs `cases` and `app_users`, so applying it after 0005-0008 is fine); (2) in Compose, check that the `api` service can read `./data` (mounted read-only like `worker`), or the NCRP pack says "No KYC profile on file"; and that `beat` schedules `fraudlens.tick_holds` every 60 s. For P8 Task 8.5: `GET /holds/{id}` returns `next_events` (event -> role) and `now` (demo-clock time); events go to `POST /holds/{id}/events {event, expected_version, payload}`; payload shapes are in the OpenAPI description of `HoldEventIn`; the pack is at `/holds/{id}/ncrp.html` (409 until referred).
 - **P9 Evaluation (build)**: Hitaksh, 16 Dec 2026, `build/p9-eval`, merged to `master` via PR #22 (3a5031f); CI run 49730866608 green on 25c4c11 (487 passed, only the 2 live tests skipped, so every new DB test ran). Tasks 9.1-9.3 ticked. Left, all of Task 9.4: (1) the free-tier evaluation run. Why: Compose and the keys are on Kahaan's laptop. Before it, Kahaan applies `supabase/migrations/0008_eval.sql` to Supabase and runs `python -m fraudlens.eval.eval_set` once (seeded: same 100 ids, adds the 20 injection memos to his `memos.parquet`). Then `python -m fraudlens.eval.runner start --provider gemini` (about 5 h for 120 investigations at 154 s each; resume with `runner run <id>`, rate-limited items with `--retry-failed`), then `python -m fraudlens.eval.metrics <id>`, which fills `docs/eval/results.md` and writes `eval/citation_sample.csv`. Who: Kahaan runs it; Hitaksh checks the results and marks the 30-citation sample (`supports_ok` y/n), then re-runs metrics. (2) The timed study (both). (3) The Anthropic comparison, only if credits appear.
 - **P6 Replay**: Hitaksh, 14 Dec 2026, `build/p6-replay` (CI green on 5942e59, run 49230069874). Code merged to `master` via PR #4 (eb7628b). Task 6.1 Step 3's Compose live check done by Kahaan on 15 Dec (59 alerts in the first hour of 09-09, 7 score alerts, budget counter 7/400). It needed `./data` mounted read-only into the worker in `docker-compose.yml`. Nothing left.
@@ -66,6 +67,7 @@ _Last updated: 16 Dec 2026 (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state ma
 - **Investigation time (P4/P9):** the first live run took 154 s against the 2-minute target. Gemini returned one 503, the fallback to Groq worked, and one Groq turn waited 54 s on its 8,000 TPM limiter (each turn sends 6-11k input tokens). Options before the eval run: confirm the real Groq TPM in its console and raise `FRAUDLENS_GROQ_TPM` if allowed, or trim tool output. Who: Kahaan (P4) or Hitaksh (P9 sizing).
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
+- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue, the case view, STR review and the holds board in light and dark against a running API (Tasks 8.1-8.5 checked the login page live and the other pages in a harness with sample data). Who: Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 - **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
@@ -1009,22 +1011,22 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `useMe()` returns `{id, email, role}` from `GET /users/me`. Add that route in this task.
   - `RequireRole` component.
 
-- [ ] **Tests:**
+- [x] **Tests:**
   - `renders login when signed out`.
   - `redirects analyst away from /admin`.
   - `api client sends bearer token`.
-- [ ] **Commit** with message `feat(frontend): scaffold, auth, API client`.
+- [x] **Commit** with message `feat(frontend): scaffold, auth, API client`.
 
 ### Task 8.2: Alert queue
 
 **Files:** `frontend/src/pages/AlertQueue.tsx`, `frontend/src/pages/AlertQueue.test.tsx`
 
 - Columns: time, score, rule ids, status, typology (once a report exists). Filter by status, sort by score, click through to the case.
-- [ ] **Tests:**
+- [x] **Tests:**
   - `shows alerts from API`.
   - `filters by status`.
   - `navigates to case on row click`.
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.3: Case view
 
@@ -1034,24 +1036,24 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 - Right tabs: Transactions, Network (Cytoscape; nodes coloured by role, cycles highlighted), KYC, Tool trace (step, tool, args, latency, provider).
 - `DecisionBar` (approve escalate / approve close with reason / reject / edit) sends `expected_version`. It shows a 409 conflict as a "case changed, reload" banner.
 - A live trace subscribes to `/cases/{id}/events` while the status is `investigating`.
-- [ ] **Tests:**
+- [x] **Tests:**
   - `renders citations with clause ids`.
   - `trace lists steps in order`.
   - `decision buttons hidden for reviewer`.
   - `close requires reason`.
   - `shows conflict banner on 409`.
   - `appends live step from SSE` (mock EventSource).
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.4: STR reviewer queue
 
 **Files:** `frontend/src/pages/StrQueue.tsx`, `frontend/src/pages/StrDetail.tsx`, plus tests
 
-- [ ] **Tests:**
+- [x] **Tests:** (in `frontend/src/pages/Str.test.tsx`)
   - `lists drafts`.
   - `sign-off disabled with four-eyes message when reviewer approved the escalation`.
   - `opens printable HTML`.
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.5: Mule holds board
 
@@ -1059,11 +1061,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 
 - `deadlineTone(msLeft: number) -> "ok"|"soon"|"overdue"`: overdue if < 0, soon if < 48 h.
 - Cards are grouped by state. Each card offers the next allowed event per role, a countdown and a link to the NCRP pack.
-- [ ] **Tests:**
+- [x] **Tests:**
   - `deadlineTone thresholds`.
   - `shows only events allowed for role`.
   - `countdown uses demo clock offset`.
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.6: Admin and evaluation pages
 
@@ -1071,11 +1073,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 
 - Admin: users (change role), rules (toggle), model versions (metrics table), audit log (paged) with a "Verify chain" button, demo clock (+1 h / +1 day / +7 days).
 - Evaluation: detection metrics with the graph ablation, decision confusion matrix, typology accuracy with denominator, citation validity, injection flip rate, timed-study table. Charts follow the `dataviz` skill.
-- [ ] **Tests:**
+- [x] **Tests:** (`Admin.test.tsx`, `Evaluation.test.tsx`: 9 tests, 16 Dec)
   - `verify chain shows ok`.
   - `rule toggle patches`.
   - `evaluation shows denominators`.
-- [ ] **Commit.** Merge P8 to `master`.
+- [x] **Commit.** Merge P8 to `master`. _Merged via PR #24 on 16 Dec (CI run 49756290314 green on 1004cca); P7 and P9 reached `master` first and were merged into the branch._
 
 ---
 
