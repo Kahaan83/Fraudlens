@@ -8,6 +8,7 @@
 | [engineering/](engineering/README.md) | How to run it, data and model reports, evaluation results |
 | [planning/](planning/README.md) | The implementation plan and its Progress table, hand-offs |
 | [decisions/](decisions/README.md) | Rulings, verification notes and deferred review findings |
+| [wireframes/](wireframes/README.md) | Static HTML mocks of the screens |
 
 `PRODUCT.md`, `DESIGN.md`, `LOG.md` and `ideas.md` stay at the repo root: design tooling reads the first two
 from there, and the course log and the session-1 ideas are expected there. Each folder's README links to them.
