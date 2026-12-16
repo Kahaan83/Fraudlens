@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -94,6 +94,15 @@ class AlertSummary(BaseModel):
     rule_ids: list[str]
 
 
+class ClauseRef(BaseModel):
+    """Where a cited clause comes from, so the case view can name the document."""
+    doc_title: str
+    doc_date: date
+    clause_no: str
+    heading: str
+    status: str
+
+
 class CaseDetail(BaseModel):
     case: CaseOut
     alert: AlertSummary
@@ -105,6 +114,8 @@ class CaseDetail(BaseModel):
     str_status: str | None
     pseudonyms: dict[str, str] = Field(description="alias -> real account key")
     graph: Graph | None
+    clauses: dict[str, ClauseRef] = Field(default_factory=dict,
+                                          description="cited clause_id -> its document")
 
 
 class TransitionIn(BaseModel):

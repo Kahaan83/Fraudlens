@@ -2,40 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiError, type Schemas } from "../lib/api";
+import { istTime, sentenceCase } from "../lib/format";
+import { STATUS_LABELS } from "../lib/status";
 
 type Alert = Schemas["AlertOut"];
 type AlertPage = Schemas["AlertPage"];
 
-/** Case statuses in workflow order; `new` means the alert has no case yet. */
-export const STATUS_LABELS: Record<string, string> = {
-  new: "New",
-  investigating: "Investigating",
-  investigation_failed: "Investigation failed",
-  report_ready: "Report ready",
-  str_draft: "STR draft",
-  str_signed_off: "STR signed off",
-  closed: "Closed",
-};
-
-// The data is Indian bank traffic: show India time on every machine, CI included. Numeric parts
-// only, then our own month names: ICU builds disagree on short months ("Sep" or "Sept").
-const PARTS = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Kolkata", day: "2-digit", month: "numeric", year: "numeric",
-  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-});
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "2022-09-08T19:17:00Z" -> "09 Sep 2022, 00:47" (IST). */
-export function istTime(iso: string) {
-  const p = Object.fromEntries(PARTS.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
-  return `${p.day} ${MONTHS[Number(p.month) - 1]} ${p.year}, ${p.hour}:${p.minute}`;
-}
-
-/** "FAN-OUT" -> "Fan-out". */
-function typologyLabel(typology: string) {
-  const lower = typology.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
-}
 
 function errorText(e: unknown) {
   return e instanceof ApiError ? e.detail : "Could not reach the FraudLens API.";
@@ -156,7 +128,7 @@ export function AlertQueue() {
                   {a.rule_ids.map((r) => <span key={r} className="pill">{r}</span>)}
                   {a.rule_ids.length === 0 && a.model_version && <span className="pill">Model</span>}
                 </td>
-                <td>{a.typology ? typologyLabel(a.typology) : <span className="muted">&ndash;</span>}</td>
+                <td>{a.typology ? sentenceCase(a.typology) : <span className="muted">&ndash;</span>}</td>
                 <td className={`status s-${a.case_status}`}>
                   <span className="dot" aria-hidden="true" />
                   {STATUS_LABELS[a.case_status] ?? a.case_status}

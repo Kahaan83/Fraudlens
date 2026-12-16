@@ -145,6 +145,14 @@ def test_case_detail_unmasks_for_human(client, world):
     assert detail["report"]["body"]["typology"] == "FAN-IN"
 
 
+def test_case_detail_names_the_cited_documents(client, world):
+    detail = client.get(f"/cases/{world['case']}", headers=world["headers"]["analyst"]).json()
+    clause = detail["clauses"]["PMLR2005:R8(2)"]
+    assert clause["doc_title"] == "PML (Maintenance of Records) Rules, 2005"
+    assert clause["doc_date"] == "2005-07-01"
+    assert (clause["clause_no"], clause["status"]) == ("8(2)", "current")
+
+
 def test_case_detail_404(client, world):
     assert client.get("/cases/999999", headers=world["headers"]["analyst"]).status_code == 404
 

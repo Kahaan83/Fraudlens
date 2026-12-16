@@ -456,6 +456,13 @@ export interface components {
                 [key: string]: string;
             };
             graph: components["schemas"]["Graph"] | null;
+            /**
+             * Clauses
+             * @description cited clause_id -> its document
+             */
+            clauses?: {
+                [key: string]: components["schemas"]["ClauseRef"];
+            };
         };
         /** CaseOut */
         CaseOut: {
@@ -476,6 +483,25 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ClauseRef
+         * @description Where a cited clause comes from, so the case view can name the document.
+         */
+        ClauseRef: {
+            /** Doc Title */
+            doc_title: string;
+            /**
+             * Doc Date
+             * Format: date
+             */
+            doc_date: string;
+            /** Clause No */
+            clause_no: string;
+            /** Heading */
+            heading: string;
+            /** Status */
+            status: string;
         };
         /** ClockAdvance */
         ClockAdvance: {
