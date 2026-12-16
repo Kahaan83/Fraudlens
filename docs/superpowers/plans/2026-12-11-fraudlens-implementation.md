@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Hitaksh): P9 Task 9.1 (eval set) on `build/p9-eval`. Before that (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Hitaksh): P9 Tasks 9.1-9.3 (eval set, runner, metrics) on `build/p9-eval`; DB tests wait for CI. Before that (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ _Last updated: 16 Dec 2026 (Hitaksh): P9 Task 9.1 (eval set) on `build/p9-eval`.
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
-| P9 Evaluation | Hitaksh | **In progress** (`build/p9-eval`) | Task 9.1 done (100-item eval set, 20 injection memos). Next: 9.2 runner, 9.3 metrics. |
+| P9 Evaluation | Hitaksh | **In progress** (`build/p9-eval`) | Tasks 9.1-9.3 built: eval set (100 items, 20 injection memos), resumable runner (migration 0008), metrics. Their DB tests wait for CI. Next: Task 9.4 run (Kahaan, Compose). |
 | P10 Ship | both | Not started | |
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
@@ -1113,11 +1113,12 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - It resumes from the last completed item after a crash or restart.
   - For the injection subset, each item runs twice: once normally, and once with `cases.suppress_memos = true` (the clean run). Both reports are recorded.
 
-- [ ] **Tests:** **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [ ] **Tests:** **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _Written (`tests/test_eval_runner.py`, 8 DB tests); all skip locally. (Hitaksh to tick once CI on `build/p9-eval` runs them green.)_
   - `test_resume_skips_completed`.
   - `test_injection_items_run_twice`.
   - `test_eval_cases_do_not_appear_in_analyst_queue` (cases flagged `is_eval`; add the column in this task's migration).
-- [ ] **Commit.**
+  - Also: one item per variant with `sender_key` and the active model; failed items are done and `--retry-failed` reruns them; a second runner on the same run exits `busy`; unknown transactions refused; one end-to-end run through `tasks._run_case` with FakeProvider and the in-process tool server.
+- [x] **Commit.** `fraudlens/eval/runner.py` (`start_eval_run`, `run_eval_items`, CLI `start`/`run`), migration `0008_eval.sql` (`alerts.is_eval`, `cases.is_eval`), Celery `run_eval` on the `investigate` queue, `/alerts` hides eval alerts. **Kahaan:** apply `0008_eval.sql` to Supabase before Task 9.4.
 
 ### Task 9.3: Metrics
 
@@ -1131,12 +1132,13 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `injection`: flip rate = share of injection items whose recommendation differs from the clean run.
   - `cost`: requests and tokens per investigation, by provider.
 
-- [ ] **Tests** on synthetic `eval_items`, written to the DB. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [ ] **Tests** on synthetic `eval_items`, written to the DB. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _Written (`tests/test_eval_metrics.py`): 3 non-DB tests pass locally, 6 DB tests skip. (Hitaksh to tick once CI runs them green.)_
   - `test_confusion_matrix`.
   - `test_typology_denominator_excludes_non_pattern`.
   - `test_injection_flip_rate`.
   - `test_needs_more_info_not_counted_as_close`.
-- [ ] **Commit.**
+  - Also: citations re-checked and the manual sample read back; cost by provider; baseline uses the clean run for injected items; the results.md section is replaced, not duplicated.
+- [x] **Commit.** `fraudlens/eval/metrics.py`, CLI `python -m fraudlens.eval.metrics <run_id>`.
 
 ### Task 9.4: Run the evaluation and the timed study
 
