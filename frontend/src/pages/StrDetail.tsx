@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { api, ApiError, type Schemas } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { istTime, sentenceCase } from "../lib/format";
+import { openPrintable } from "../lib/printable";
 import { STR_STATUS } from "./StrQueue";
 
 type StrOut = Schemas["StrOut"];
@@ -93,15 +94,10 @@ export function StrDetail() {
     void decide({ action: "return_str", reason: reason.trim() });
   }
 
-  // The HTML route needs the bearer token, so a plain link would get a 401: fetch it, then open
-  // it from a blob. Every value in it is escaped by the server (render_str_html).
-  async function openPrintable() {
+  async function printable() {
     setPrintError(null);
     try {
-      const html = await api.html(`/str/${str.id}/html`);
-      const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-      window.open(url, "_blank");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await openPrintable(`/str/${str.id}/html`);
     } catch (e) {
       setPrintError(errorText(e));
     }
@@ -199,7 +195,7 @@ export function StrDetail() {
                 ? "You approved this escalation, so another reviewer must sign it off (four-eyes rule)."
                 : "Sign-off is recorded under your name in the audit log.")}
             </p>
-            <button type="button" className="btn" onClick={() => void openPrintable()}>Open printable copy</button>
+            <button type="button" className="btn" onClick={() => void printable()}>Open printable copy</button>
             {canAct && <button type="button" className="btn" onClick={() => { setReturning(true); setProblem(null); }}>Return to analyst</button>}
             {canAct && (
               <button type="button" className="btn btn-primary" disabled={busy || ownEscalation}

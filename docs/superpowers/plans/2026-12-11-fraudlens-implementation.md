@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.4 committed locally, not pushed. 8.2 alert queue, 8.3 case view (report with cited documents, evidence tabs, network, tool trace with live steps, analyst decision bar), 8.4 STR review (/str queue, /str/:id detail with four-eyes sign-off, return with reason, printable copy). Next for Kahaan: Task 8.5 Mule holds board. Merged `build/p7-holds` into `build/p8-frontend` locally for the holds board. Hitaksh: P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) committed on `build/p7-holds`; DB tests wait for CI, then merge. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.5 committed locally, not pushed. 8.2 alert queue, 8.3 case view, 8.4 STR review, 8.5 mule holds board (/holds: cards by stage, demo-clock countdowns, events per role, NCRP pack). `build/p7-holds` is merged into `build/p8-frontend` locally (3ec2799; full suite 522 passed, 3 skipped with Docker, so P7's DB tests pass). Next for Kahaan: Task 8.6 Admin and evaluation pages. Hitaksh: P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) committed on `build/p7-holds`; DB tests wait for CI, then merge. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ _Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, 
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | **Built, CI pending** (`build/p7-holds`) | Tasks 7.1-7.2 committed (17262cc, 6ddc1d0): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. Step 3 of each waits for the DB tests in CI. Then merge, and Kahaan applies 0004 to Supabase. |
-| P8 Frontend | Kahaan | **In progress** | Tasks 8.1-8.4 done on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review). Look: `DESIGN.md`. Next: Task 8.5 Mule holds board. |
+| P8 Frontend | Kahaan | **In progress** | Tasks 8.1-8.5 done on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review; mule holds board, with `build/p7-holds` merged in). Look: `DESIGN.md`. Next: Task 8.6 Admin and evaluation pages. |
 | P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
 
@@ -65,7 +65,7 @@ _Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, 
 - **Investigation time (P4/P9):** the first live run took 154 s against the 2-minute target. Gemini returned one 503, the fallback to Groq worked, and one Groq turn waited 54 s on its 8,000 TPM limiter (each turn sends 6-11k input tokens). Options before the eval run: confirm the real Groq TPM in its console and raise `FRAUDLENS_GROQ_TPM` if allowed, or trim tool output. Who: Kahaan (P4) or Hitaksh (P9 sizing).
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
-- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue, the case view and STR review in light and dark against a running API (Tasks 8.1-8.4 checked the login page live and the queue and case view in a harness with sample data). Who: Kahaan.
+- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue, the case view, STR review and the holds board in light and dark against a running API (Tasks 8.1-8.5 checked the login page live and the other pages in a harness with sample data). Who: Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 - **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
@@ -1059,11 +1059,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 
 - `deadlineTone(msLeft: number) -> "ok"|"soon"|"overdue"`: overdue if < 0, soon if < 48 h.
 - Cards are grouped by state. Each card offers the next allowed event per role, a countdown and a link to the NCRP pack.
-- [ ] **Tests:**
+- [x] **Tests:**
   - `deadlineTone thresholds`.
   - `shows only events allowed for role`.
   - `countdown uses demo clock offset`.
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.6: Admin and evaluation pages
 

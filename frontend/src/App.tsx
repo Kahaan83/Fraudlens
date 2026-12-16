@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import { roleHome } from "./lib/roles";
 import { AlertQueue } from "./pages/AlertQueue";
 import { CaseView } from "./pages/CaseView";
+import { Holds } from "./pages/Holds";
 import { Login } from "./pages/Login";
 import { Placeholder } from "./pages/Placeholder";
 import { StrDetail } from "./pages/StrDetail";
@@ -31,6 +32,7 @@ export function AppRoutes() {
           <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><CaseView /></RequireRole>} />
           <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><StrQueue /></RequireRole>} />
           <Route path="/str/:id" element={<RequireRole roles={["reviewer", "admin"]}><StrDetail /></RequireRole>} />
+          <Route path="/holds" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Holds /></RequireRole>} />
           <Route path="/admin" element={<RequireRole roles={["admin"]}><Placeholder title="Admin" /></RequireRole>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

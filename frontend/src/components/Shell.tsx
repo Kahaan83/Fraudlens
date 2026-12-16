@@ -8,6 +8,7 @@ import { currentTheme, setTheme, type Theme } from "../lib/theme";
 const NAV: { to: string; label: string; roles: readonly Role[] }[] = [
   { to: "/alerts", label: "Alert queue", roles: ["analyst", "admin"] },
   { to: "/str", label: "STR review", roles: ["reviewer", "admin"] },
+  { to: "/holds", label: "Mule holds", roles: ["analyst", "reviewer", "admin"] },
   { to: "/admin", label: "Admin", roles: ["admin"] },
 ];
 

@@ -206,3 +206,31 @@ tr.linked:hover td { background: var(--teal-tint); }
 .plain { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .str-tx { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; }
 .str-tx td { white-space: normal; height: 44px; }
+
+/* Mule holds board: one band of cards per stage, in workflow order. */
+.hold-group { display: flex; flex-direction: column; gap: 10px; }
+.group-title { font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+.group-title .count { font-size: 13px; font-weight: 600; color: var(--mute); }
+.hold-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.hold-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px; }
+.hold-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.hold-top .id:first-child { font-weight: 600; font-size: 14px; }
+.hold-deadline { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.tone { display: inline-flex; align-items: center; gap: 6px; }
+.tone .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.tone-ok .dot { background: var(--teal-mark); }
+.tone-soon { color: var(--amber); }
+.tone-soon .dot { background: var(--amber); }
+.tone-overdue { color: var(--red); }
+.tone-overdue .dot { background: var(--red); }
+.hold-note { font-size: 13px; color: var(--mute); }
+.hold-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hold-actions .btn { padding: 7px 12px; font-size: 13px; }
+.hold-wait { font-size: 13px; }
+.hold-form { display: flex; flex-direction: column; gap: 10px; }
+.hold-form textarea { font: 14px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 8px 10px; resize: vertical; }
+.hold-form textarea:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 1px var(--blue); }
+.radios { border: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.radios input { accent-color: var(--blue); }

@@ -320,6 +320,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{case_id}/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose
+         * @description An analyst proposes a debit hold on the case's subject account.
+         */
+        post: operations["propose_cases__case_id__holds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds/{hold_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Event
+         * @description One workflow event. 403 for the wrong role (or the proposer approving), 409 for a stale
+         *     version or an event the current state does not allow, 422 for a missing reason.
+         */
+        post: operations["send_event_holds__hold_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Holds */
+        get: operations["list_holds_holds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds/{hold_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hold Detail */
+        get: operations["hold_detail_holds__hold_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds/{hold_id}/ncrp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ncrp Pack
+         * @description The referral pack as JSON (409 until the bank refers the hold).
+         */
+        get: operations["ncrp_pack_holds__hold_id__ncrp_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holds/{hold_id}/ncrp.html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ncrp Html */
+        get: operations["ncrp_html_holds__hold_id__ncrp_html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -590,6 +702,119 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HoldDetail */
+        HoldDetail: {
+            hold: components["schemas"]["HoldOut"];
+            /** Events */
+            events: components["schemas"]["HoldEventOut"][];
+            /**
+             * Next Events
+             * @description events allowed from the current state, each with the role that may send it
+             */
+            next_events: {
+                [key: string]: string;
+            };
+            /**
+             * Now
+             * Format: date-time
+             * @description demo-clock time, for countdowns
+             */
+            now: string;
+        };
+        /** HoldEventIn */
+        HoldEventIn: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "approve" | "place_and_notify" | "record_explanation" | "decide_release" | "decide_refer" | "release" | "archive";
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Payload
+             * @description place_and_notify: {channel: electronic|offline}; record_explanation: {explanation}; decide_release/decide_refer: {reason}; release: {edd_satisfactory: true, police_direction: false}
+             */
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        /** HoldEventOut */
+        HoldEventOut: {
+            /** Id */
+            id: number;
+            /**
+             * Ts
+             * Format: date-time
+             */
+            ts: string;
+            /** Actor */
+            actor: string;
+            /** Actor Email */
+            actor_email: string | null;
+            /** Event */
+            event: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        /** HoldOut */
+        HoldOut: {
+            /** Id */
+            id: number;
+            /** Case Id */
+            case_id: number;
+            /** Account Key */
+            account_key: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "senior_approved" | "hold_placed" | "awaiting_explanation" | "explanation_overdue" | "under_decision" | "referred_ncrp" | "release_due" | "released" | "archived";
+            /** Version */
+            version: number;
+            /**
+             * Proposed By
+             * Format: uuid
+             */
+            proposed_by: string;
+            /** Approved By */
+            approved_by: string | null;
+            /** Placed At */
+            placed_at: string | null;
+            /** Notified At */
+            notified_at: string | null;
+            /** Explanation Due */
+            explanation_due: string | null;
+            /** Explanation At */
+            explanation_at: string | null;
+            /** Explanation */
+            explanation: string | null;
+            /** Decision Due */
+            decision_due: string | null;
+            /** Decision */
+            decision: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /** Referred At */
+            referred_at: string | null;
+            /** Release Due */
+            release_due: string | null;
+            /** Released At */
+            released_at: string | null;
+            /** Retain Until */
+            retain_until: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** HoldProposeIn */
+        HoldProposeIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /** InvestigateIn */
         InvestigateIn: {
@@ -1332,6 +1557,203 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_cases__case_id__holds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_event_holds__hold_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldEventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_holds_holds_get: {
+        parameters: {
+            query?: {
+                state?: ("proposed" | "senior_approved" | "hold_placed" | "awaiting_explanation" | "explanation_overdue" | "under_decision" | "referred_ncrp" | "release_due" | "released" | "archived") | null;
+                case_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hold_detail_holds__hold_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ncrp_pack_holds__hold_id__ncrp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ncrp_html_holds__hold_id__ncrp_html_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
