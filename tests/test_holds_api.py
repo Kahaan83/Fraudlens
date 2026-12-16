@@ -176,9 +176,9 @@ def test_tick_holds_task_eager(conn, people):
 
     hold = placed_hold(conn, people, FixedClock(MONDAY))
     # The beat task uses the demo clock: move it past the 7-day explanation deadline.
-    conn.execute("UPDATE demo_clock SET offset_seconds = %s WHERE id = 1", [
-        int((MONDAY + timedelta(days=8)).timestamp()
-            - conn.execute("SELECT extract(epoch FROM now())").fetchone()[0])])
+    conn.execute("UPDATE demo_clock SET offset_seconds ="
+                 " extract(epoch FROM %s::timestamptz - now())::bigint WHERE id = 1",
+                 [MONDAY + timedelta(days=8)])
     before = {k: celery_app.conf[k] for k in ("task_always_eager", "task_eager_propagates")}
     celery_app.conf.update(task_always_eager=True, task_eager_propagates=True)
     try:
