@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Hitaksh): P9 Tasks 9.1-9.3 (eval set, runner, metrics) on `build/p9-eval`; DB tests wait for CI. Before that (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Hitaksh): P9 Tasks 9.1-9.3 (eval set, runner, metrics) merged to `master` (PR #22), CI green; Task 9.4 run is next. Before that (Kahaan): second audit fixes (citation quote minimum, clause part order) merged to `master` from `build/fix-audit-2` and pushed. Earlier: audit fixes merged to `master` (741220e, pushed): invalid reports can't be escalated unedited, replay requeues alerts left without a case, investigations run in their own Compose service `agent` (one process), pooled API DB connections, SSE token redacted from access logs, plus four deferred P5 minors. Suite 461 passed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -40,11 +40,12 @@ _Last updated: 16 Dec 2026 (Hitaksh): P9 Tasks 9.1-9.3 (eval set, runner, metric
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | Not started | |
 | P8 Frontend | Kahaan | Not started | |
-| P9 Evaluation | Hitaksh | **In progress** (`build/p9-eval`) | Tasks 9.1-9.3 built: eval set (100 items, 20 injection memos), resumable runner (migration 0008), metrics. Their DB tests wait for CI. Next: Task 9.4 run (Kahaan, Compose). |
+| P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
+- **P9 Evaluation (build)**: Hitaksh, 16 Dec 2026, `build/p9-eval`, merged to `master` via PR #22 (3a5031f); CI run 49730866608 green on 25c4c11 (487 passed, only the 2 live tests skipped, so every new DB test ran). Tasks 9.1-9.3 ticked. Left, all of Task 9.4: (1) the free-tier evaluation run. Why: Compose and the keys are on Kahaan's laptop. Before it, Kahaan applies `supabase/migrations/0008_eval.sql` to Supabase and runs `python -m fraudlens.eval.eval_set` once (seeded: same 100 ids, adds the 20 injection memos to his `memos.parquet`). Then `python -m fraudlens.eval.runner start --provider gemini` (about 5 h for 120 investigations at 154 s each; resume with `runner run <id>`, rate-limited items with `--retry-failed`), then `python -m fraudlens.eval.metrics <id>`, which fills `docs/eval/results.md` and writes `eval/citation_sample.csv`. Who: Kahaan runs it; Hitaksh checks the results and marks the 30-citation sample (`supports_ok` y/n), then re-runs metrics. (2) The timed study (both). (3) The Anthropic comparison, only if credits appear.
 - **P6 Replay**: Hitaksh, 14 Dec 2026, `build/p6-replay` (CI green on 5942e59, run 49230069874). Code merged to `master` via PR #4 (eb7628b). Task 6.1 Step 3's Compose live check done by Kahaan on 15 Dec (59 alerts in the first hour of 09-09, 7 score alerts, budget counter 7/400). It needed `./data` mounted read-only into the worker in `docker-compose.yml`. Nothing left.
 - **P1 Detection**: Hitaksh, 12-14 Dec 2026, `build/p1-detection-v2` (CI green at 520d188), merged to `master` 14 Dec (merge commit: the one that adds this line). Task 1.5 Step 3's live part (registering `fl-xgb-graph-9b5806c1` in Supabase) done by Kahaan on 15 Dec. Nothing else left. Also open (not a step): no detector catches non-ACH positives (see `docs/ml/p1_completion_report.md`). Kahaan took the score files from the `data/p1-outputs` branch (77da7a5) on 15 Dec.
 - **P2 Evidence tools**: merged bf23db5, Kahaan. Nothing left.
@@ -1113,7 +1114,7 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - It resumes from the last completed item after a crash or restart.
   - For the injection subset, each item runs twice: once normally, and once with `cases.suppress_memos = true` (the clean run). Both reports are recorded.
 
-- [ ] **Tests:** **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _Written (`tests/test_eval_runner.py`, 8 DB tests); all skip locally. (Hitaksh to tick once CI on `build/p9-eval` runs them green.)_
+- [x] **Tests:** **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _`tests/test_eval_runner.py`, 8 DB tests: passed in CI run 49730866608 on 25c4c11 (487 passed, only the 2 live tests skipped)._
   - `test_resume_skips_completed`.
   - `test_injection_items_run_twice`.
   - `test_eval_cases_do_not_appear_in_analyst_queue` (cases flagged `is_eval`; add the column in this task's migration).
@@ -1132,7 +1133,7 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `injection`: flip rate = share of injection items whose recommendation differs from the clean run.
   - `cost`: requests and tokens per investigation, by provider.
 
-- [ ] **Tests** on synthetic `eval_items`, written to the DB. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _Written (`tests/test_eval_metrics.py`): 3 non-DB tests pass locally, 6 DB tests skip. (Hitaksh to tick once CI runs them green.)_
+- [x] **Tests** on synthetic `eval_items`, written to the DB. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints). _`tests/test_eval_metrics.py`: 3 non-DB tests pass locally; the 6 DB tests passed in CI run 49730866608._
   - `test_confusion_matrix`.
   - `test_typology_denominator_excludes_non_pattern`.
   - `test_injection_flip_rate`.
