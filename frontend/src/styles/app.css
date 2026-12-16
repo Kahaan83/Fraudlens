@@ -190,3 +190,19 @@ tr.linked:hover td { background: var(--teal-tint); }
 .banner { display: flex; align-items: center; gap: 16px; background: var(--amber-tint); color: var(--ink); border: 1px solid var(--amber);
   border-radius: var(--radius); padding: 10px 12px; font-size: 13px; }
 .banner .btn { margin-left: auto; padding: 6px 12px; }
+
+/* STR review */
+.str-draft .dot { background: transparent; border-color: var(--teal-mark); }
+.str-signed_off .dot { background: var(--green); border-color: var(--green); }
+.str-returned { color: var(--mute); }
+.micr.micr-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.band a.band-link { color: #fff; text-decoration: underline; text-decoration-color: var(--teal-mute); text-underline-offset: 3px; }
+.band a.band-link:hover { text-decoration-color: #fff; }
+.str-doc { flex: 1; max-width: 860px; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; }
+.str-doc p { max-width: 70ch; }
+/* Security print marks a signed-off STR: a person has signed it. */
+.str-doc.signed { border-top: 4px solid transparent; border-image: var(--guilloche) 4; }
+.str-disclaimer { background: var(--sunk); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; color: var(--mute); }
+.plain { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.str-tx { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; }
+.str-tx td { white-space: normal; height: 44px; }

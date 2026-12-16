@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.3 committed locally, not pushed. 8.2: alert queue at /alerts (status filter, IST times, typology from the new `typology` field on `GET /alerts`). 8.3: case view at /cases/:id (report with cited documents from the new `clauses` field on `GET /cases/{id}`, evidence tabs, Cytoscape network, tool trace with live SSE steps, analyst decision bar with 409 banner; trace shows the latest run only, live steps for analyst/admin). Next for Kahaan: Task 8.4 STR reviewer queue._
+_Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.4 committed locally, not pushed. 8.2 alert queue, 8.3 case view (report with cited documents, evidence tabs, network, tool trace with live steps, analyst decision bar), 8.4 STR review (/str queue, /str/:id detail with four-eyes sign-off, return with reason, printable copy). Next for Kahaan: Task 8.5 Mule holds board._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed,
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
 | P7 Mule hold | Hitaksh | Not started | |
-| P8 Frontend | Kahaan | **In progress** | Tasks 8.1-8.3 done on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view). Look: `DESIGN.md`. Next: Task 8.4 STR reviewer queue. |
+| P8 Frontend | Kahaan | **In progress** | Tasks 8.1-8.4 done on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review). Look: `DESIGN.md`. Next: Task 8.5 Mule holds board. |
 | P9 Evaluation | Hitaksh | Not started | |
 | P10 Ship | both | Not started | |
 
@@ -64,7 +64,7 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed,
 - **Investigation time (P4/P9):** the first live run took 154 s against the 2-minute target. Gemini returned one 503, the fallback to Groq worked, and one Groq turn waited 54 s on its 8,000 TPM limiter (each turn sends 6-11k input tokens). Options before the eval run: confirm the real Groq TPM in its console and raise `FRAUDLENS_GROQ_TPM` if allowed, or trim tool output. Who: Kahaan (P4) or Hitaksh (P9 sizing).
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
-- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue and the case view in light and dark against a running API (Tasks 8.1-8.3 checked the login page live and the queue and case view in a harness with sample data). Who: Kahaan.
+- **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue, the case view and STR review in light and dark against a running API (Tasks 8.1-8.4 checked the login page live and the queue and case view in a harness with sample data). Who: Kahaan.
 - Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
 - **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
@@ -1046,11 +1046,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 
 **Files:** `frontend/src/pages/StrQueue.tsx`, `frontend/src/pages/StrDetail.tsx`, plus tests
 
-- [ ] **Tests:**
+- [x] **Tests:** (in `frontend/src/pages/Str.test.tsx`)
   - `lists drafts`.
   - `sign-off disabled with four-eyes message when reviewer approved the escalation`.
   - `opens printable HTML`.
-- [ ] **Commit.**
+- [x] **Commit.**
 
 ### Task 8.5: Mule holds board
 

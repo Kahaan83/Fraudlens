@@ -42,7 +42,10 @@ test("redirects analyst away from /admin", async () => {
 
 test("sends a reviewer home to the STR queue", async () => {
   vi.mocked(getAccessToken).mockResolvedValue("token");
-  server.use(http.get("*/api/users/me", () => HttpResponse.json(me("reviewer"))));
+  server.use(
+    http.get("*/api/users/me", () => HttpResponse.json(me("reviewer"))),
+    http.get("*/api/str", () => HttpResponse.json([])),
+  );
   renderAt("/");
   expect(await screen.findByRole("heading", { name: "STR review" })).toBeInTheDocument();
 });

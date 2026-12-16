@@ -23,8 +23,8 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+async function send(method: string, path: string, body: unknown, accept: string): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept };
   const token = await getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -34,19 +34,27 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const text = await response.text();
-  const data: unknown = text ? JSON.parse(text) : undefined;
   if (!response.ok) {
+    const text = await response.text();
+    let data: unknown;
+    try { data = text ? JSON.parse(text) : undefined; } catch { data = undefined; }
     const fields = (data ?? {}) as { detail?: unknown; error?: unknown };
     const detail = typeof fields.detail === "string" ? fields.detail : response.statusText;
     const error = typeof fields.error === "string" ? fields.error : null;
     throw new ApiError(response.status, detail, error);
   }
-  return data as T;
+  return response;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const text = await (await send(method, path, body, "application/json")).text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
+  /** A server-rendered page (the printable STR), fetched with the token like any other call. */
+  html: async (path: string) => (await send("GET", path, undefined, "text/html")).text(),
 };
