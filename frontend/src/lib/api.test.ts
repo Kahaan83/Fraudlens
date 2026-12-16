@@ -29,3 +29,13 @@ test("api errors keep status, detail and the workflow error name", async () => {
   expect(failure).toBeInstanceOf(ApiError);
   expect(failure).toMatchObject({ status: 409, detail: "case changed", error: "VersionConflict" });
 });
+
+test("identical GETs in flight share one request, later ones fetch again", async () => {
+  let calls = 0;
+  server.use(http.get("*/api/alerts", () => { calls += 1; return HttpResponse.json({ n: calls }); }));
+  const [a, b] = await Promise.all([api.get("/alerts"), api.get("/alerts")]);
+  expect(calls).toBe(1);
+  expect(a).toEqual(b);
+  await api.get("/alerts");
+  expect(calls).toBe(2);
+});

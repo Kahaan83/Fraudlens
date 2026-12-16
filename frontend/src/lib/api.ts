@@ -51,8 +51,22 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+// Identical GETs in flight at once share one request. Pages and the auth provider ask for the same
+// path together (and React's dev StrictMode runs every effect twice); the browser sends a second
+// identical request only after the first finishes, so duplicates doubled the wait.
+const inFlight = new Map<string, Promise<unknown>>();
+
+function get<T>(path: string): Promise<T> {
+  let pending = inFlight.get(path) as Promise<T> | undefined;
+  if (!pending) {
+    pending = request<T>("GET", path).finally(() => inFlight.delete(path));
+    inFlight.set(path, pending);
+  }
+  return pending;
+}
+
 export const api = {
-  get: <T>(path: string) => request<T>("GET", path),
+  get,
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
   /** A server-rendered page (the printable STR), fetched with the token like any other call. */
