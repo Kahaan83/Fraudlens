@@ -1,4 +1,4 @@
-"""FastAPI app: /health (P0) and the P5 routers. OpenAPI is at /openapi.json."""
+"""FastAPI app: /health (P0), the P5 routers and P7 holds. OpenAPI is at /openapi.json."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import redis
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from fraudlens.api.routers import admin, alerts, cases, demo, eval, events
+from fraudlens.api.routers import admin, alerts, cases, demo, eval, events, holds
 from fraudlens.api.routers import str as str_router
 from fraudlens.config import get_settings
 from fraudlens.workflow.cases import (
@@ -22,6 +22,7 @@ from fraudlens.workflow.cases import (
     VersionConflict,
     WorkflowError,
 )
+from fraudlens.workflow.holds import HoldNotFound
 
 TOKEN_IN_URL = re.compile(r"(access_token=)[^&\s]+")
 
@@ -41,12 +42,13 @@ class RedactTokenFilter(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(RedactTokenFilter())
 
 app = FastAPI(title="FraudLens API")
-for module in (alerts, cases, events, str_router, admin, eval, demo):
+for module in (alerts, cases, events, str_router, admin, eval, demo, holds):
     app.include_router(module.router)
 
 # Most specific first: ReasonRequired is an InvalidTransition.
 ERROR_STATUS: list[tuple[type[WorkflowError], int]] = [
     (CaseNotFound, 404),
+    (HoldNotFound, 404),
     (Forbidden, 403),
     (FourEyesViolation, 403),
     (ReasonRequired, 422),

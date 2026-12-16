@@ -26,5 +26,10 @@ app.conf.update(
             "task": "fraudlens.sweep_stale_investigations",
             "schedule": 300.0,
         },
+        # P7: mule-hold deadlines (explanation overdue, day-31 release) on the demo clock.
+        "tick-holds": {
+            "task": "fraudlens.tick_holds",
+            "schedule": 60.0,
+        },
     },
 )
