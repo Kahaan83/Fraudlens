@@ -11,25 +11,55 @@ function argsText(args: Record<string, unknown>) {
     .join(" · ");
 }
 
-/** Stored steps first, then live steps the database has not returned yet, in step order. */
-export function traceRows(trace: ToolCall[], live: LiveStep[]): Row[] {
-  const rows: Row[] = trace.map((t) => ({
+/**
+ * tool_calls keeps every run's steps (a rerun adds, never deletes) and has no run column, so a
+ * run ends where a step number comes round again. Rows arrive in insert order.
+ */
+export function splitRuns(trace: ToolCall[]): ToolCall[][] {
+  const runs: ToolCall[][] = [];
+  let seen = new Set<number>();
+  for (const t of trace) {
+    if (runs.length === 0 || seen.has(t.step)) { runs.push([]); seen = new Set(); }
+    runs[runs.length - 1].push(t);
+    seen.add(t.step);
+  }
+  return runs;
+}
+
+/**
+ * The latest run's steps, plus live steps it has not stored yet, in step order. `runningSince`
+ * (set while investigating: the claim time) tells a stored old run from the one now running.
+ */
+export function traceRows(trace: ToolCall[], live: LiveStep[], runningSince?: string): { rows: Row[]; earlier: number } {
+  const runs = splitRuns(trace);
+  let current = runs.at(-1) ?? [];
+  if (runningSince && current.length && Date.parse(current[0].created_at) < Date.parse(runningSince)) current = [];
+  const earlier = runs.length - (current.length ? 1 : 0);
+  const rows: Row[] = current.map((t) => ({
     step: t.step, tool: t.tool, args: argsText(t.args), provider: t.provider, latency: t.latency_ms,
     error: Boolean(t.result_summary && (t.result_summary as { is_error?: boolean }).is_error),
   }));
-  const seen = new Set(rows.map((r) => r.step));
+  const stored = new Set(rows.map((r) => r.step));
   for (const s of live) {
-    if (!seen.has(s.step)) rows.push({ step: s.step, tool: s.tool, args: "", provider: s.provider, latency: s.latency_ms, error: s.is_error });
+    if (!stored.has(s.step)) {
+      stored.add(s.step);
+      rows.push({ step: s.step, tool: s.tool, args: "", provider: s.provider, latency: s.latency_ms, error: s.is_error });
+    }
   }
-  return rows.sort((a, b) => a.step - b.step);
+  return { rows: rows.sort((x, y) => x.step - y.step), earlier };
 }
 
-export function ToolTrace({ trace, live }: { trace: ToolCall[]; live: LiveStep[] }) {
-  const rows = traceRows(trace, live);
-  if (rows.length === 0) return <p className="muted pad">No tool calls yet.</p>;
+export function ToolTrace({ trace, live, runningSince }: { trace: ToolCall[]; live: LiveStep[]; runningSince?: string }) {
+  const { rows, earlier } = traceRows(trace, live, runningSince);
+  const note = earlier > 0 && (
+    <p className="muted pad">{earlier === 1 ? "One earlier run is" : `${earlier} earlier runs are`} kept in the audit log, not shown here.</p>
+  );
+  if (rows.length === 0) return <>{note}<p className="muted pad">No tool calls in this run yet.</p></>;
   const longest = Math.max(...rows.map((r) => r.latency ?? 0), 1);
   const first = rows[0].provider;
   return (
+    <>
+    {note}
     <table className="trace" aria-label="Tool trace">
       <colgroup><col className="c-step" /><col className="c-tool" /><col /><col className="c-prov" /><col className="c-lat" /></colgroup>
       <thead>
@@ -56,5 +86,6 @@ export function ToolTrace({ trace, live }: { trace: ToolCall[]; live: LiveStep[]
         })}
       </tbody>
     </table>
+    </>
   );
 }

@@ -12,10 +12,11 @@ const LABELS: Record<Tab, string> = { transactions: "Transactions", network: "Ne
 
 export function EvidenceTabs({ detail, live }: { detail: CaseDetail; live: LiveStep[] }) {
   const body = reportBody(detail);
+  const runningSince = detail.case.status === "investigating" ? detail.case.updated_at : undefined;
   const [tab, setTab] = useState<Tab>(body ? "transactions" : "trace");
   const counts: Partial<Record<Tab, number>> = {
     transactions: body?.timeline.length,
-    trace: traceRows(detail.tool_trace, live).length,
+    trace: traceRows(detail.tool_trace, live, runningSince).rows.length,
   };
 
   // Arrow keys move between tabs, as in any tab list.
@@ -80,7 +81,7 @@ export function EvidenceTabs({ detail, live }: { detail: CaseDetail; live: LiveS
             </dl>
           )
           : <p className="muted pad">The KYC comparison appears with the report.</p>)}
-        {tab === "trace" && <ToolTrace trace={detail.tool_trace} live={live} />}
+        {tab === "trace" && <ToolTrace trace={detail.tool_trace} live={live} runningSince={runningSince} />}
       </div>
     </section>
   );

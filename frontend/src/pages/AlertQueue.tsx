@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiError, type Schemas } from "../lib/api";
 import { istTime, sentenceCase } from "../lib/format";
@@ -26,6 +26,9 @@ export function AlertQueue() {
   const [params, setParams] = useSearchParams();
   const status = params.get("status");
   const navigate = useNavigate();
+  // The case page's back link returns here with the same filter.
+  const location = useLocation();
+  const back = { from: `${location.pathname}${location.search}` };
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [more, setMore] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
@@ -113,13 +116,13 @@ export function AlertQueue() {
                 onClick={(event) => {
                   // The case link handles its own click; the rest of the row is a bigger target for the mouse.
                   if (a.case_id === null || (event.target as Element).closest("a")) return;
-                  navigate(`/cases/${a.case_id}`);
+                  navigate(`/cases/${a.case_id}`, { state: back });
                 }}
               >
                 <td>
                   {a.case_id === null
                     ? <span className="muted">No case yet</span>
-                    : <Link className="id" to={`/cases/${a.case_id}`}>Case {a.case_id}</Link>}
+                    : <Link className="id" to={`/cases/${a.case_id}`} state={back}>Case {a.case_id}</Link>}
                 </td>
                 <td className="id">{a.transaction_id}</td>
                 <td className="tn">{istTime(a.ts)}</td>

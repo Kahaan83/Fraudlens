@@ -25,18 +25,21 @@ class FakeEventSource {
   url: string;
   closed = false;
   onmessage: ((e: MessageEvent) => void) | null = null;
+  listeners: Record<string, () => void> = {};
   constructor(url: string) { this.url = url; FakeEventSource.last = this; }
+  addEventListener(name: string, fn: () => void) { this.listeners[name] = fn; }
+  ready() { this.listeners.ready?.(); }
   emit(data: unknown) { this.onmessage?.(new MessageEvent("message", { data: JSON.stringify(data) })); }
   close() { this.closed = true; }
 }
 
-function renderCase(role: Role, detail = caseDetail()) {
+function renderCase(role: Role, detail = caseDetail(), from?: string) {
   server.use(
     http.get("*/api/users/me", () => HttpResponse.json(me(role))),
     http.get("*/api/cases/42", () => HttpResponse.json(detail)),
   );
   return render(
-    <MemoryRouter initialEntries={["/cases/42"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/cases/42", state: from ? { from } : null }]}>
       <AuthProvider>
         <Routes><Route path="/cases/:id" element={<CaseView />} /></Routes>
       </AuthProvider>
@@ -99,9 +102,14 @@ test("shows conflict banner on 409", async () => {
   expect(within(banner).getByRole("button", { name: "Reload case" })).toBeInTheDocument();
 });
 
+// Claimed at 19:14, so the stored steps (19:15) belong to the run now going.
+function running() {
+  return caseDetail({ case: { ...caseDetail().case, status: "investigating", updated_at: "2022-09-08T19:14:00Z" },
+    report: null, graph: null, clauses: {} });
+}
+
 test("appends live step from SSE", async () => {
-  const running = caseDetail({ case: { ...caseDetail().case, status: "investigating" }, report: null, graph: null, clauses: {} });
-  renderCase("analyst", running);
+  renderCase("analyst", running());
   await screen.findByText("Investigating");
   await vi.waitFor(() => expect(FakeEventSource.last).not.toBeNull());
   expect(FakeEventSource.last!.url).toBe("/api/cases/42/events?access_token=token");
@@ -111,4 +119,36 @@ test("appends live step from SSE", async () => {
   const rows = within(screen.getByRole("table", { name: "Tool trace" })).getAllByRole("row").slice(1);
   expect(rows.map((r) => within(r).getAllByRole("cell")[1].textContent))
     .toEqual(["get_account_profile", "get_transactions", "get_network"]);
+});
+
+test("reviewer does not open the event stream", async () => {
+  renderCase("reviewer", running());
+  await screen.findByText("Investigating");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(FakeEventSource.last).toBeNull();
+});
+
+test("reloads when the run finished before the stream opened", async () => {
+  let calls = 0;
+  server.use(
+    http.get("*/api/users/me", () => HttpResponse.json(me("analyst"))),
+    http.get("*/api/cases/42", () => {
+      calls += 1;
+      return HttpResponse.json(calls === 1 ? running() : caseDetail());
+    }),
+  );
+  render(
+    <MemoryRouter initialEntries={["/cases/42"]}>
+      <AuthProvider><Routes><Route path="/cases/:id" element={<CaseView />} /></Routes></AuthProvider>
+    </MemoryRouter>,
+  );
+  await vi.waitFor(() => expect(FakeEventSource.last).not.toBeNull());
+  act(() => FakeEventSource.last!.ready());
+  expect(await screen.findByText("PMLR2005:R8(2)")).toBeInTheDocument();
+  expect(FakeEventSource.last!.closed).toBe(true);
+});
+
+test("back link returns to the queue with its filter", async () => {
+  renderCase("analyst", caseDetail(), "/alerts?status=closed");
+  expect(await screen.findByRole("link", { name: "Back to the queue" })).toHaveAttribute("href", "/alerts?status=closed");
 });

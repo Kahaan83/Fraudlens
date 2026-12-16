@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.3 committed locally, not pushed. 8.2: alert queue at /alerts (status filter, IST times, typology from the new `typology` field on `GET /alerts`). 8.3: case view at /cases/:id (report with cited documents from the new `clauses` field on `GET /cases/{id}`, evidence tabs, Cytoscape network, tool trace with live SSE steps, analyst decision bar with 409 banner). Next for Kahaan: Task 8.4 STR reviewer queue._
+_Last updated: 16 Dec 2026 (Kahaan): P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.3 committed locally, not pushed. 8.2: alert queue at /alerts (status filter, IST times, typology from the new `typology` field on `GET /alerts`). 8.3: case view at /cases/:id (report with cited documents from the new `clauses` field on `GET /cases/{id}`, evidence tabs, Cytoscape network, tool trace with live SSE steps, analyst decision bar with 409 banner; trace shows the latest run only, live steps for analyst/admin). Next for Kahaan: Task 8.4 STR reviewer queue._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |

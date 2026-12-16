@@ -109,7 +109,7 @@ tr.linked:hover td { background: var(--teal-tint); }
 .band .back { color: var(--teal-mute); font-size: 13px; margin-left: auto; text-underline-offset: 3px; }
 .band .back:hover { color: #fff; }
 .band :focus-visible { outline-color: #fff; }
-.micr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--teal-rule);
+.micr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--teal-rule);
   padding-top: 12px; font-size: 12px; color: var(--teal-mute); }
 .micr dd { color: #fff; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .micr dd.id { font-size: 13px; }

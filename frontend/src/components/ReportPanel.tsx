@@ -1,5 +1,6 @@
 import { calendarDate, istClock, istTime, sentenceCase } from "../lib/format";
 import { reportBody, type CaseDetail } from "../lib/report";
+import { splitRuns } from "./ToolTrace";
 
 const ACTION_NOTES: Record<string, string> = {
   approve_escalate: "Approved escalation. STR drafted.",
@@ -27,7 +28,7 @@ function fileNotes(detail: CaseDetail): Note[] {
   }];
   const body = reportBody(detail);
   if (detail.report && body) {
-    const steps = detail.tool_trace.length;
+    const steps = splitRuns(detail.tool_trace).at(-1)?.length ?? 0;
     notes.push({
       ts: detail.report.created_at, who: "Agent", signed: false,
       text: `${detail.report_count > 1 ? `Draft ${detail.report_count}` : "Report drafted"}: ${sentenceCase(body.recommendation)}, `
@@ -43,7 +44,7 @@ function fileNotes(detail: CaseDetail): Note[] {
 
 function Waiting({ status }: { status: string }) {
   if (status === "investigating") {
-    return <p className="muted">Investigating. The report appears here when the agent finishes; its steps show live under Tool trace.</p>;
+    return <p className="muted">Investigating. The report appears here when the agent finishes.</p>;
   }
   if (status === "investigation_failed") {
     return <p className="flag-red">The investigation failed before it drafted a report. The tool trace shows how far it got.</p>;

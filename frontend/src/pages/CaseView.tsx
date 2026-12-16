@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import { DecisionBar } from "../components/DecisionBar";
 import { EvidenceTabs } from "../components/EvidenceTabs";
@@ -17,6 +17,9 @@ type Loaded = { key: string; detail: CaseDetail | null; error: string | null };
 export function CaseView() {
   const { id = "" } = useParams();
   const me = useMe();
+  const backTo = (useLocation().state as { from?: string } | null)?.from;
+  // The events route serves analysts and admins only (fraudlens/api/routers/events.py).
+  const canStream = me?.role === "analyst" || me?.role === "admin";
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [live, setLive] = useState<{ key: string; steps: LiveStep[] }>({ key: "", steps: [] });
@@ -40,13 +43,21 @@ export function CaseView() {
   // While the agent works, stream its steps; when it reports a finish, load the case again.
   // EventSource cannot send headers, so the token rides in the query (the API's SSE ruling).
   useEffect(() => {
-    if (status !== "investigating") return;
+    if (status !== "investigating" || !canStream) return;
     let source: EventSource | null = null;
     let alive = true;
     void getAccessToken().then((token) => {
       if (!alive) return;
       const query = token ? `?access_token=${encodeURIComponent(token)}` : "";
       source = new EventSource(`${API_BASE}/cases/${id}/events${query}`);
+      // The run may have finished between the page's GET and this subscribe; its "finished"
+      // event is then gone. Once subscribed ("ready"), check once and reload only if it moved on.
+      source.addEventListener("ready", () => {
+        api.get<CaseDetail>(`/cases/${id}`).then(
+          (fresh) => { if (alive && fresh.case.status !== "investigating") setAttempt((a) => a + 1); },
+          () => {},
+        );
+      });
       source.onmessage = (message) => {
         const event = JSON.parse(message.data) as { type?: string; status?: string } & LiveStep;
         if (event.type === "step") {
@@ -58,7 +69,7 @@ export function CaseView() {
       };
     });
     return () => { alive = false; source?.close(); };
-  }, [status, id, key]);
+  }, [status, id, key, canStream]);
 
   if (!current || !me) return <main className="page"><p className="muted">Loading the case&hellip;</p></main>;
   if (!current.detail) {
@@ -81,12 +92,13 @@ export function CaseView() {
       <header className="band">
         <div className="band-top">
           <h1>Case {detail.case.id}</h1>
-          <Link className="back" to={roleHome(me.role)}>Back to the queue</Link>
+          <Link className="back" to={backTo ?? roleHome(me.role)}>Back to the queue</Link>
         </div>
         <dl className="micr">
           <div><dt>Account</dt><dd className="id">{detail.case.subject_account_key ?? "–"}</dd></div>
           <div><dt>Alerted transaction</dt><dd className="id">{alert.transaction_id}</dd></div>
           <div><dt>Alerted at (IST)</dt><dd className="tn">{istTime(alert.ts)}</dd></div>
+          <div><dt>Evidence as of (IST)</dt><dd className="tn">{detail.case.as_of ? istTime(detail.case.as_of) : "–"}</dd></div>
           <div><dt>Score</dt><dd className="tn">{alert.score === null ? "–" : alert.score.toFixed(2)}</dd></div>
           <div><dt>Rules</dt><dd>{alert.rule_ids.length ? alert.rule_ids.join(" · ") : "Model only"}</dd></div>
           <div><dt>Status</dt><dd>{STATUS_LABELS[detail.case.status] ?? detail.case.status}</dd></div>
