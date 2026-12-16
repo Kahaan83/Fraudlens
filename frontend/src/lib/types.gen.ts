@@ -365,6 +365,8 @@ export interface components {
             case_id: number | null;
             /** Case Status */
             case_status: string;
+            /** Typology */
+            typology?: string | null;
         };
         /** AlertPage */
         AlertPage: {

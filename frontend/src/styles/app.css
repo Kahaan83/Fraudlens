@@ -56,3 +56,46 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); -w
 .status-screen { min-height: 100%; display: grid; place-items: center; padding: 32px; }
 .status-card { max-width: 420px; display: flex; flex-direction: column; gap: 12px; text-align: center; color: var(--mute); }
 .status-card h1 { color: var(--ink); font-size: 20px; }
+
+/* Filter chips: a row of toggles; the pressed one is tinted with the clearing-band teal. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 12px;
+  font: 500 13px var(--sans); color: var(--mute); cursor: pointer; }
+.chip:hover { color: var(--ink); border-color: var(--mute); }
+.chip:active { transform: translateY(1px); }
+.chip[aria-pressed="true"] { background: var(--teal-tint); border-color: var(--teal); color: var(--ink); }
+
+/* Tables: fixed columns, so values change in place and nothing shifts. */
+.table-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--mute); padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { height: 48px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
+th.r, td.r { text-align: right; }
+.muted { color: var(--mute); }
+a.id { color: var(--blue); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+a.id:hover { text-decoration-color: currentColor; }
+tr.linked { cursor: pointer; }
+tr.linked:hover td { background: var(--teal-tint); }
+.note-row td { height: 64px; color: var(--mute); }
+.row-error { display: flex; align-items: center; gap: 16px; color: var(--red); white-space: normal; }
+.row-error .btn { padding: 6px 12px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; color: var(--mute); border: 1px solid var(--line);
+  border-radius: 4px; padding: 1px 6px; margin-right: 4px; }
+
+/* Status: always a dot plus a word. Filled = settled, hollow = still moving. */
+.status .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px;
+  background: var(--mute); border: 1.5px solid var(--mute); }
+.s-new .dot { background: transparent; }
+.s-investigating .dot { background: transparent; border-color: var(--ink); }
+.s-investigation_failed { color: var(--red); font-weight: 600; }
+.s-investigation_failed .dot { background: var(--red); border-color: var(--red); }
+.s-report_ready .dot { background: var(--teal-mark); border-color: var(--teal-mark); }
+.s-report_ready { font-weight: 600; }
+.s-str_draft .dot { background: transparent; border-color: var(--teal-mark); }
+.s-str_signed_off .dot { background: var(--green); border-color: var(--green); }
+.s-closed { color: var(--mute); }
+
+.more { display: flex; align-items: center; gap: 16px; }

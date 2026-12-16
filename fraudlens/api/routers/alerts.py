@@ -1,4 +1,4 @@
-"""Alert queue: alerts with their case status, best score first."""
+"""Alert queue: alerts with their case status and report typology, best score first."""
 
 from __future__ import annotations
 
@@ -41,13 +41,19 @@ def list_alerts(
         args.extend(_parse_cursor(cursor))
     sql = (
         "SELECT a.id, a.transaction_id, a.ts, a.score, a.rule_ids, a.model_version, c.id,"
-        " COALESCE(c.status, 'new') FROM alerts a LEFT JOIN cases c ON c.alert_id = a.id"
+        " COALESCE(c.status, 'new'),"
+        # Typology from the report the case rests on, the same pick as case detail.
+        " (SELECT r.body->>'typology' FROM reports r WHERE r.case_id = c.id"
+        "  AND (c.report_id IS NULL OR r.id = c.report_id)"
+        "  ORDER BY r.created_at DESC, r.id DESC LIMIT 1)"
+        " FROM alerts a LEFT JOIN cases c ON c.alert_id = a.id"
         + (" WHERE " + " AND ".join(where) if where else "")
         + " ORDER BY COALESCE(a.score, -1) DESC, a.id DESC LIMIT %s"
     )
     rows = conn.execute(sql, [*args, limit + 1]).fetchall()
     items = [AlertOut(id=r[0], transaction_id=r[1], ts=r[2], score=r[3], rule_ids=r[4],
-                      model_version=r[5], case_id=r[6], case_status=r[7]) for r in rows[:limit]]
+                      model_version=r[5], case_id=r[6], case_status=r[7],
+                      typology=r[8]) for r in rows[:limit]]
     next_cursor = None
     if len(rows) > limit:
         last = items[-1]

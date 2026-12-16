@@ -30,7 +30,10 @@ test("renders login when signed out", async () => {
 
 test("redirects analyst away from /admin", async () => {
   vi.mocked(getAccessToken).mockResolvedValue("token");
-  server.use(http.get("*/api/users/me", () => HttpResponse.json(me("analyst"))));
+  server.use(
+    http.get("*/api/users/me", () => HttpResponse.json(me("analyst"))),
+    http.get("*/api/alerts", () => HttpResponse.json({ items: [], next_cursor: null })),
+  );
   renderAt("/admin");
   expect(await screen.findByRole("heading", { name: "Alert queue" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Admin" })).not.toBeInTheDocument();

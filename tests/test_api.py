@@ -278,6 +278,16 @@ def test_alerts_filters_and_paginates(client, world):
     assert client.get("/alerts?min_score=0.99", headers=headers).json()["items"] == []
 
 
+def test_alerts_carry_report_typology(client, world):
+    conn = world["conn"]
+    no_report = add_case(conn)
+    conn.execute("DELETE FROM reports WHERE case_id = %s", [no_report])
+    items = client.get("/alerts?limit=50", headers=world["headers"]["analyst"]).json()["items"]
+    typology = {a["case_id"]: a["typology"] for a in items}
+    assert typology[world["case"]] == "FAN-IN"
+    assert typology[no_report] is None
+
+
 def test_str_html_is_html(client, world):
     response = client.get(f"/str/{world['str']}/html", headers=world["headers"]["reviewer"])
     assert response.headers["content-type"].startswith("text/html")

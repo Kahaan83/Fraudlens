@@ -21,6 +21,7 @@ class AlertOut(BaseModel):
     model_version: str | None
     case_id: int | None
     case_status: str
+    typology: str | None = None
 
 
 class AlertPage(BaseModel):

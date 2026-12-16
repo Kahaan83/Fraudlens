@@ -27,6 +27,7 @@ in `localStorage`.
 | `--line` | `#d5ddd3` | `#26334d` | Borders |
 | `--rail` | `#15233b` | `#0a101d` | Left navigation rail |
 | `--teal` | `#0f6e6a` | `#0d4f4c` | The clearing band (case header) |
+| `--teal-mark` | `#2a9d96` | `#3fa59f` | Status dots (report ready, STR draft); `--teal` is too dark on dark paper |
 | `--blue` | `#1c3faa` | `#7b98ff` | The one action colour: buttons, links, focus |
 | `--red` | `#b42318` | `#f07068` | Escalate, overdue, errors |
 | `--amber` | `#9a5a00` | `#e0a24a` | Mismatch, slow, fallback, "changed" |
