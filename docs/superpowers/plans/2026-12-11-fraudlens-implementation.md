@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, Tasks 8.2-8.6 committed locally, not pushed. 8.2 alert queue, 8.3 case view, 8.4 STR review, 8.5 mule holds board, 8.6 admin (/admin) and evaluation (/evaluation) pages. `build/p7-holds` is merged into `build/p8-frontend` locally (3ec2799; full suite 522 passed, 3 skipped with Docker). Next for Kahaan: push P8 and merge it to master once Kahaan agrees and P7 (PR #23) is settled. Hitaksh: P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) committed on `build/p7-holds`; DB tests wait for CI, then merge. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
+_Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, case view, STR review, mule holds board, admin and evaluation pages) on `build/p8-frontend`, master merged in, PR open for `master`. Earlier (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -38,13 +38,14 @@ _Last updated: 16 Dec 2026. Kahaan: P8 on `build/p8-frontend`; Task 8.1 pushed, 
 | P4 Agent | Kahaan | **Done** | On `master`. Live provider tests pass (14 Dec); one real investigation through Compose on Supabase (15 Dec): valid escalate report, 2 citations, 154 s (over the 2-minute target because of Groq's 8,000 TPM; see open items). |
 | P5 Backend | Kahaan | **Done** (merged to `master` 15 Dec) | Auth + RBAC, case workflow with four-eyes and STR draft, REST API + SSE; final review fixes in. After the merge with P6: full suite 450 passed locally, CI green (run 49477371704, 451 passed). |
 | P6 Replay | Hitaksh | **Done** (merged to `master` 14 Dec) | Task 6.1 done; CI green (5942e59). Compose check on Supabase passed 15 Dec (1 simulated hour: 59 alerts, 7 score alerts within the 400/day budget). |
-| P7 Mule hold | Hitaksh | **Built, CI pending** (`build/p7-holds`) | Tasks 7.1-7.2 committed (17262cc, 6ddc1d0): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. Step 3 of each waits for the DB tests in CI. Then merge, and Kahaan applies 0004 to Supabase. |
-| P8 Frontend | Kahaan | **In progress** | Tasks 8.1-8.6 built on `build/p8-frontend` (scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review; mule holds board, with `build/p7-holds` merged in; admin and evaluation pages). Look: `DESIGN.md`. Next: push, then merge P8 to master (waits for Kahaan's go-ahead and P7's PR #23). |
+| P7 Mule hold | Hitaksh | **Done** (merged to `master` 16 Dec) | Tasks 7.1-7.2 (17262cc, 6ddc1d0, test fix 1bd2da8): migration 0004, hold state machine + demo clock, NCRP pack, `/holds` API, `tick_holds` beat task. CI run 49740204345: 514 passed. Merged via PR #23 (d7c306e). Left for Kahaan: apply 0004 to Supabase (see Phase log). |
+| P8 Frontend | Kahaan | **Built, PR open** (`build/p8-frontend`) | Tasks 8.1-8.6: scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review; mule holds board; admin and evaluation pages. Look: `DESIGN.md`. Merges to `master` once CI is green. |
 | P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
+- **P7 Mule hold**: Hitaksh, 16 Dec 2026, `build/p7-holds`, merged to `master` via PR #23 (d7c306e); CI run 49740204345 green on 1bd2da8 (514 passed, only the 2 live tests skipped, so all 17 new DB tests ran). Tasks 7.1-7.2 fully ticked. Nothing unticked. Hand-off, both for Kahaan (Supabase and Compose are on his laptop): (1) apply `supabase/migrations/0004_holds.sql` to Supabase (it only needs `cases` and `app_users`, so applying it after 0005-0008 is fine); (2) in Compose, check that the `api` service can read `./data` (mounted read-only like `worker`), or the NCRP pack says "No KYC profile on file"; and that `beat` schedules `fraudlens.tick_holds` every 60 s. For P8 Task 8.5: `GET /holds/{id}` returns `next_events` (event -> role) and `now` (demo-clock time); events go to `POST /holds/{id}/events {event, expected_version, payload}`; payload shapes are in the OpenAPI description of `HoldEventIn`; the pack is at `/holds/{id}/ncrp.html` (409 until referred).
 - **P9 Evaluation (build)**: Hitaksh, 16 Dec 2026, `build/p9-eval`, merged to `master` via PR #22 (3a5031f); CI run 49730866608 green on 25c4c11 (487 passed, only the 2 live tests skipped, so every new DB test ran). Tasks 9.1-9.3 ticked. Left, all of Task 9.4: (1) the free-tier evaluation run. Why: Compose and the keys are on Kahaan's laptop. Before it, Kahaan applies `supabase/migrations/0008_eval.sql` to Supabase and runs `python -m fraudlens.eval.eval_set` once (seeded: same 100 ids, adds the 20 injection memos to his `memos.parquet`). Then `python -m fraudlens.eval.runner start --provider gemini` (about 5 h for 120 investigations at 154 s each; resume with `runner run <id>`, rate-limited items with `--retry-failed`), then `python -m fraudlens.eval.metrics <id>`, which fills `docs/eval/results.md` and writes `eval/citation_sample.csv`. Who: Kahaan runs it; Hitaksh checks the results and marks the 30-citation sample (`supports_ok` y/n), then re-runs metrics. (2) The timed study (both). (3) The Anthropic comparison, only if credits appear.
 - **P6 Replay**: Hitaksh, 14 Dec 2026, `build/p6-replay` (CI green on 5942e59, run 49230069874). Code merged to `master` via PR #4 (eb7628b). Task 6.1 Step 3's Compose live check done by Kahaan on 15 Dec (59 alerts in the first hour of 09-09, 7 score alerts, budget counter 7/400). It needed `./data` mounted read-only into the worker in `docker-compose.yml`. Nothing left.
 - **P1 Detection**: Hitaksh, 12-14 Dec 2026, `build/p1-detection-v2` (CI green at 520d188), merged to `master` 14 Dec (merge commit: the one that adds this line). Task 1.5 Step 3's live part (registering `fl-xgb-graph-9b5806c1` in Supabase) done by Kahaan on 15 Dec. Nothing else left. Also open (not a step): no detector catches non-ACH positives (see `docs/ml/p1_completion_report.md`). Kahaan took the score files from the `data/p1-outputs` branch (77da7a5) on 15 Dec.
@@ -956,7 +957,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_demo_clock_offset_applies`.
   - `test_every_event_audited`.
 - [x] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** _(Unticked: pure tests pass locally; the 10 DB tests wait for CI on `build/p7-holds`.)_ Run `python -m pytest tests/test_holds.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [x] **Step 3: Verify.** _(DB tests confirmed in CI run 49740204345 on 1bd2da8: 514 passed, only the 2 live tests skipped.)_ Run `python -m pytest tests/test_holds.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [x] **Step 4: Commit** with message `feat: RBI mule debit-hold state machine with deadlines`.
 
 ### Task 7.2: NCRP referral pack, hold API and beat task
@@ -985,7 +986,7 @@ docs/ml/model_card.md, docs/eval/results.md, docs/demo/script.md, docs/eval/time
   - `test_hold_role_matrix`.
   - `test_tick_holds_task_eager`.
 - [x] **Step 2: Implement.**
-- [ ] **Step 3: Verify.** _(Unticked: pure tests pass locally; the 7 DB tests wait for CI on `build/p7-holds`.)_ Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
+- [x] **Step 3: Verify.** _(DB tests confirmed in CI run 49740204345 on 1bd2da8: 514 passed, only the 2 live tests skipped.)_ Run `python -m pytest tests/test_ncrp.py tests/test_holds_api.py -q`. Expected: pass. **DB tests: confirm in CI** (Hitaksh has no Docker; see Global Constraints).
 - [x] **Step 4: Commit** with message `feat: NCRP referral pack, hold API, deadline ticker`.
 
 ---
@@ -1075,7 +1076,7 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `verify chain shows ok`.
   - `rule toggle patches`.
   - `evaluation shows denominators`.
-- [ ] **Commit.** Merge P8 to `master`. _Committed on `build/p8-frontend` (16 Dec, not pushed). Not merged: it needs Kahaan's go-ahead, and P8 now carries P7 (merged locally from PR #23, still open), so merging P8 would land P7 on master before its review._
+- [ ] **Commit.** Merge P8 to `master`. _Committed and pushed on `build/p8-frontend` (16 Dec); P7 and P9 reached `master` first and were merged in. Ticked when the P8 PR merges._
 
 ---
 
