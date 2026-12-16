@@ -21,11 +21,11 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 | Frontend | React + TypeScript + Vite, TanStack Query, Cytoscape.js, Vitest, MSW |
 | DevOps | Docker Compose, GitHub Actions |
 
-**Spec:** `docs/superpowers/specs/2026-12-11-fraudlens-design.md` (approved 11 Dec 2026). Section references like "§5.5" point there. Background sources: `C:\Users\kahaa\Downloads\FraudLens project proposal.md` and `C:\Users\kahaa\Downloads\FraudLens India market research (combined and fact-checked).md`.
+**Spec:** `docs/architecture/2026-12-11-fraudlens-design.md` (approved 11 Dec 2026). Section references like "§5.5" point there. Background sources: `C:\Users\kahaa\Downloads\FraudLens project proposal.md` and `C:\Users\kahaa\Downloads\FraudLens India market research (combined and fact-checked).md`.
 
 ## Progress (keep this up to date)
 
-**Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/superpowers/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
+**Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/decisions/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
 _Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, case view, STR review, mule holds board, admin and evaluation pages) merged to `master` via PR #24, CI green (python 523 passed, frontend 50). Next for Kahaan: the live frontend check (Supabase anon key), apply migrations 0004 and 0008 to Supabase, then Task 9.4. Earlier (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
@@ -59,7 +59,7 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, cas
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` has the secret and the Gemini/Groq keys; the Supabase URLs are still empty and `FRAUDLENS_DATABASE_URL` is still localhost.)_
-- Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/superpowers/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
+- Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/decisions/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
 - **P1 open items:** register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0. (Done: Docker DB tests ran on Kahaan's laptop on 14 Dec, 275 passed with no DB skips; Faker fix is on `master`, CI green.)
 - Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
@@ -68,7 +68,7 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, cas
 - **Supabase sign-ups (P5):** migration 9001 gives every new Supabase Auth user the analyst role. In the Supabase dashboard turn off "Allow new users to sign up" (Authentication settings) and create the team's users there, then set roles with `PATCH /users/{id}`. Who: Kahaan, when Supabase is set up.
 - **Demo scope and extra-feature gate (15 Dec):** Kahaan times the first P8 page by 17 Dec; gate check on 20 Dec; cut-order trigger on 21 Dec; cached-run rehearsal on 23 Dec. Details under Phase overview → "Extra-feature gate". Who: Kahaan (timing, click path, rehearsal), Hitaksh (P7 merged by 22 Dec).
 - **Frontend sign-in (P8):** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's public anon key) in `frontend/.env.local`, then check the signed-in shell, the alert queue, the case view, STR review and the holds board in light and dark against a running API (Tasks 8.1-8.5 checked the login page live and the other pages in a harness with sample data). Who: Kahaan.
-- Deferred minor review findings are listed in `docs/superpowers/decisions.md` (lines starting `Final: minor (deferred)`).
+- Deferred minor review findings are listed in `docs/decisions/decisions.md` (lines starting `Final: minor (deferred)`).
 - **Audit fixes (16 Dec, `build/fix-audit`):** Compose now has an `agent` service (the `investigate` queue, `-c 1`); `worker` serves only the default queue. Checked in Compose on 16 Dec (`inspect active_queues`: `agent` serves only `investigate`, `worker` only `celery`; `/health` db and redis true); no investigation was run through `agent` yet. Replaying a minute with investigation on now queues every alert of that minute without a case, so replaying 09-09 00:00-01:00 (the 59 alerts stored on Supabase with `--no-investigate` on 15 Dec) would investigate all 59. Who: Kahaan.
 
 ---
@@ -96,7 +96,7 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, cas
   - DB tests count as passing only when CI's `python` job is green on his pushed phase branch and its `-rs` summary shows no "Docker is not available" skip. A phase merges on green CI, not on a green local run. Tasks affected: 1.5, 3.3, 3.4, 3.5, 6.1, 7.1, 7.2, 9.2, 9.3 (marked **DB tests: confirm in CI**).
   - TDD for DB tests: a local skip is not a red test. Push the failing test and see it fail in CI, then push the implementation and see it pass.
   - Steps that need the Compose stack (Redis, Celery worker, toolserver) are run by Kahaan on his laptop after the branch is pushed or merged. They are marked **(Kahaan, Compose)**.
-  - **Anything Hitaksh can't check himself** (Docker, Compose, a failing or unclear CI run, missing keys or data) is not dropped. He leaves the step unticked, writes `(Kahaan to verify: <what and why>)` next to it, and lists it in the phase's **Phase log** entry. Kahaan runs it later on his laptop, ticks it, and records the result in `docs/superpowers/decisions.md`.
+  - **Anything Hitaksh can't check himself** (Docker, Compose, a failing or unclear CI run, missing keys or data) is not dropped. He leaves the step unticked, writes `(Kahaan to verify: <what and why>)` next to it, and lists it in the phase's **Phase log** entry. Kahaan runs it later on his laptop, ticks it, and records the result in `docs/decisions/decisions.md`.
   - Supabase is hosted, so steps that only talk to Supabase (for example indexing the corpus in Task 3.3) need only its URL in Hitaksh's `.env`, not Docker.
 - **Database portability.** DB code must run on plain Postgres 16 + pgvector (CI) and on Supabase (demo). No Supabase-only SQL outside `supabase/migrations/9xxx_supabase_*.sql`.
 - **Data and secrets:** never commit data or secrets. `data/`, `work/`, `models/`, `.env` are gitignored.

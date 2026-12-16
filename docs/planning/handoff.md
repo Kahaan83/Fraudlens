@@ -2,7 +2,7 @@
 
 > **Update, 13 Dec 2026:** Tasks 1.4-1.6 are finished and committed; the sections below are the 12 Dec pause notes, kept for history. Current state, results and open items: `docs/ml/p1_completion_report.md`.
 
-Branch `build/p1-detection`. Plan: `docs/superpowers/plans/2026-12-11-fraudlens-implementation.md`. Decisions: `docs/superpowers/decisions.md`. Rules in `CLAUDE.md` apply (no AI attribution, no push to master, tick the plan, commit per task).
+Branch `build/p1-detection`. Plan: `docs/planning/2026-12-11-fraudlens-implementation.md`. Decisions: `docs/decisions/decisions.md`. Rules in `CLAUDE.md` apply (no AI attribution, no push to master, tick the plan, commit per task).
 
 ## Completed (committed and pushed)
 | Task | Commit | Notes |

@@ -6,7 +6,7 @@ Each minute of ``scores_primary_test.parquet`` in [--from, --to) is sent, in tim
 Celery task ``score_batch``, which writes that minute's alerts (see fraudlens.replay.scoring) and
 enqueues their investigations. ``--speedup 360`` plays a simulated hour in 10 real seconds;
 0 sends every minute at once. The budget default, 400 alerts a day, is the K that Task 1.5 chose on
-validation (docs/superpowers/decisions.md).
+validation (docs/decisions/decisions.md).
 """
 
 from __future__ import annotations

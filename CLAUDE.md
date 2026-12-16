@@ -1,15 +1,15 @@
 # FraudLens: rules for every session
 
 Two-person ISP project (Kahaan Shah, Hitaksh Thaker). The plan is
-`docs/superpowers/plans/2026-12-11-fraudlens-implementation.md`, and the spec it implements is
-`docs/superpowers/specs/2026-12-11-fraudlens-design.md`.
+`docs/planning/2026-12-11-fraudlens-implementation.md`, and the spec it implements is
+`docs/architecture/2026-12-11-fraudlens-design.md`.
 
 ## Keep the plan's progress current
 - Before starting, pull and read the plan's **Progress** section to see what is done and what is next.
 - When you finish a task, in the same commit as the task (or right after it):
   - tick its steps (`- [x]`) in the plan;
   - update the Progress table, the "Last updated" line and the open items;
-  - append its rulings, verification notes and deferred review findings to `docs/superpowers/decisions.md`.
+  - append its rulings, verification notes and deferred review findings to `docs/decisions/decisions.md`.
 - Leave a step unticked if it isn't really done (for example, a blocked live check), and say why next to it.
 - When a phase ends (merged, or paused to move on), add an entry for it under **Phase log** in the plan's
   Progress section, in the same commit as the merge or right after it, so anyone can pick up what's left:

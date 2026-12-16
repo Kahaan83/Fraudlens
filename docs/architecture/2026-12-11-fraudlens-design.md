@@ -8,7 +8,7 @@ Sources this design builds on:
 - Project proposal: `C:\Users\kahaa\Downloads\FraudLens project proposal.md`
 - Market research: `C:\Users\kahaa\Downloads\FraudLens India market research (combined and fact-checked).md`
 - Teammate's session summary (EDA review, Phase 008 features): `C:\Users\kahaa\Downloads\session_summary.md`
-- In repo: `README.md`, `ideas.md`, `docs/Products/research.md`, `docs/Products/vision.md`
+- In repo: `README.md`, `ideas.md`, `docs/products/research.md`, `docs/products/vision.md`
 
 The research was done after the proposal. Where they disagree, this design follows the research.
 
