@@ -52,3 +52,16 @@ test("a scene that fails to start shows the four stills, not a blank page", asyn
     quiet.mockRestore();
   }
 });
+
+test("?still=N capture mode is off outside dev builds", async () => {
+  window.history.pushState({}, "", "/?still=2");
+  vi.stubEnv("DEV", false);
+  try {
+    render(<ScrollStory />);
+    expect(await screen.findByRole("button", { name: "lose context", hidden: true })).toBeInTheDocument();
+    expect(document.querySelector(".story-still-capture")).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+    window.history.pushState({}, "", "/");
+  }
+});

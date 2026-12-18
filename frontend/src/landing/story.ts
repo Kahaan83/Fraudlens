@@ -40,6 +40,12 @@ export const STORY: StoryCase = {
     "Synthetic data (IBM AML HI-Small), pseudonymised account ids.",
 };
 
+/** The sign-off is a picture of the human step; case 1 has none recorded (PRODUCT.md: never invent). */
+export const ILLUSTRATIVE = {
+  decide: "The sign-off is illustrative: case 1 has no recorded decision. Its figures are case 1's.",
+  phone: "Illustrative sign-off on case 1's figures.",
+};
+
 /** The four beats of the scroll story. The scene and the still frames show the same words. */
 export const BEATS: { id: "catch" | "investigate" | "report" | "decide"; title: string; body: string }[] = [
   {

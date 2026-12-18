@@ -14,26 +14,29 @@ type Where = "top" | "close";
 
 export default function Landing() {
   const navigate = useNavigate();
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState<Where | null>(null);
   // The offline note shows beside the button that was pressed.
   const [offline, setOffline] = useState<Where | null>(null);
 
   async function seeItWork(where: Where) {
-    setChecking(true);
+    setChecking(where);
     setOffline(null);
     const online = await liveDemoOnline();
-    setChecking(false);
+    setChecking(null);
     if (online) navigate("/login");
     else setOffline(where);
   }
+
+  const noteFor = (where: Where) =>
+    checking === where ? "Checking the live demo…" : offline === where ? "The live demo is offline. Try again later." : "";
 
   return (
     <main className="landing">
       <header className="landing-top nav">
         <span className="brand">FraudLens</span>
         <div className="top-action">
-          <p className="landing-note" role="status">{offline === "top" ? "The live demo is offline. Try again later." : ""}</p>
-          <button className="btn btn-primary" onClick={() => void seeItWork("top")} disabled={checking}>See it work</button>
+          <p className="landing-note" role="status">{noteFor("top")}</p>
+          <button className="btn btn-primary" onClick={() => void seeItWork("top")} disabled={checking !== null}>See it work</button>
         </div>
       </header>
       <ScrollStory
@@ -51,7 +54,7 @@ export default function Landing() {
       <Guardrails />
       <OnYourPhone />
       <Results />
-      <Close onSeeItWork={() => void seeItWork("close")} checking={checking} offline={offline === "close"} />
+      <Close onSeeItWork={() => void seeItWork("close")} checking={checking !== null} note={noteFor("close")} />
     </main>
   );
 }

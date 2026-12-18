@@ -191,3 +191,31 @@ test("liveDemoOnline is false when health never answers within the timeout", asy
   server.use(http.get("*/api/health", () => new Promise(() => {})));
   expect(await liveDemoOnline(50)).toBe(false);
 });
+
+test("while the live demo is being checked, the status region says so", async () => {
+  signedOut();
+  let answer: () => void = () => {};
+  server.use(
+    http.get("*/api/health", async () => {
+      await new Promise<void>((resolve) => { answer = resolve; });
+      return HttpResponse.json({ status: "ok" });
+    }),
+  );
+  renderAt("/");
+  const button = await topSeeItWork();
+  await userEvent.click(button);
+  const [topStatus] = screen.getAllByRole("status");
+  expect(topStatus).toHaveTextContent("Checking the live demo…");
+  expect(button).toBeDisabled();
+  answer();
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+});
+
+test("the sign-off on the page is labelled illustrative, at the decide beat and under the phone", async () => {
+  signedOut();
+  renderAt("/");
+  await screen.findByRole("heading", { level: 1, name: /AML investigation/ });
+  expect(screen.getAllByText(/sign-off is illustrative: case 1 has no recorded decision/i).length).toBeGreaterThan(0);
+  const phone = await screen.findByRole("region", { name: /STR sign-off on the reviewer's phone/ });
+  expect(within(phone).getByText(/Illustrative sign-off on case 1's figures/)).toBeInTheDocument();
+});

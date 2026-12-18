@@ -4,7 +4,7 @@ import investigateStill from "./stills/investigate.webp";
 import reportStill from "./stills/report.webp";
 import type { ReactNode } from "react";
 
-import { BEATS, money, STORY } from "./story";
+import { BEATS, ILLUSTRATIVE, money, STORY } from "./story";
 
 // Frames of the live scene at each beat (captured from `/about?still=N`, light theme). The text
 // beside them carries the content, so they are decorative to screen readers.
@@ -54,6 +54,9 @@ export function StoryStills({ intro }: { intro?: ReactNode }) {
               The agent recommends {STORY.recommendation === "escalate" ? "escalation" : "closing the case"}. You decide.
               <span className="mono"> {STORY.deciderInitials}</span>
             </p>
+          )}
+          {beat.id === "decide" && (
+            <p className="landing-caption">{ILLUSTRATIVE.decide}</p>
           )}
         </section>
       ))}

@@ -1,4 +1,4 @@
-import { money, STORY } from "../story";
+import { ILLUSTRATIVE, money, STORY } from "../story";
 
 // The STR's own disclaimer, as fraudlens/workflow/str_draft.py writes it on every draft.
 const DISCLAIMER =
@@ -18,6 +18,7 @@ export function OnYourPhone() {
             The four-eyes rule holds there too.
           </p>
         </div>
+        <div className="phone-col">
         <div className="ui phone" role="img"
           aria-label={`A draft STR for case ${STORY.caseNo} on a phone, with the reviewer's sign-off button`}>
           <header className="band">
@@ -53,6 +54,8 @@ export function OnYourPhone() {
               <span className="btn btn-primary">Sign off STR</span>
             </div>
           </footer>
+        </div>
+        <p className="landing-caption">{ILLUSTRATIVE.phone}</p>
         </div>
       </div>
     </section>

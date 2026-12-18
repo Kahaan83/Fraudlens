@@ -55,6 +55,7 @@ async def server_timing(request: Request, call_next):
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - start) * 1000:.1f}"
     return response
 
+
 def add_cors(app: FastAPI, origins: list[str]) -> None:
     """Let the deployed frontend (another origin) call this API from a browser. Nothing is added
     for an empty list, so a local run behind the Vite proxy is unchanged."""

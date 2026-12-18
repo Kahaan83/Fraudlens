@@ -91,7 +91,7 @@ From the Vercel address on a real phone:
 2. Add to Home Screen (iOS: Share, then Add to Home Screen; Android Chrome: menu, Install app). It
    opens full screen with the dark blue bar and the lens icon.
 3. Sign in as the reviewer, sign off an STR.
-4. Start an investigation on the laptop; its trace streams on the phone's case view.
+4. Start an investigation on the laptop: the trace streams in the laptop's browser at the Vercel address. (The phone's case view hides the evidence tabs, so the trace is not shown there.)
 5. Stop the tunnel: reload the landing page (still works) and press "See it work" (says the demo is
    offline). Start the tunnel again.
 
@@ -102,5 +102,7 @@ From the Vercel address on a real phone:
 | Every request fails with a CORS error in the console | Origin missing from `FRAUDLENS_CORS_ORIGINS`, API not restarted, or a trailing slash in it |
 | API calls 404 | `VITE_API_BASE` ends in `/api`; remove it and redeploy |
 | Calls still go to `/api/...` on the Vercel host | `VITE_API_BASE` unset at build time; set it and redeploy |
+| A request fails with "Failed to fetch" rather than an error message | An API 500 reaches the browser without a CORS header, so the browser blocks the body; read the API log, not the page |
+| Landing says online but case pages fail | `/health` answers ok even when the database is down. Before the demo, `curl https://<tunnel>/cases` or sign in and open a case |
 | Trace never streams | Tunnel dropped, or token expired (sign in again) |
 | "See it work" says offline though the laptop is up | The tunnel address changed since the build; update `VITE_API_BASE`, `FRAUDLENS_CORS_ORIGINS`, redeploy |

@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { beatAt, canRender3D, stepsLit, type Beat } from "./render3d";
-import { BEATS, money, STORY } from "./story";
+import { BEATS, ILLUSTRATIVE, money, STORY } from "./story";
 import { StoryStills } from "./StoryStills";
 
 // three.js loads only when the live scene will actually run.
@@ -47,6 +47,7 @@ function detect() {
 /** `?still=0..3` freezes the scene full-window at one beat: how the fallback stills are captured. */
 const STILL_AT = [0.2, 0.47, 0.7, 1];
 function stillBeat(): Beat | null {
+  if (!import.meta.env.DEV) return null; // a capture tool for development; production never freezes the scene
   const raw = new URLSearchParams(window.location.search).get("still");
   const n = Number(raw);
   return raw !== null && raw !== "" && Number.isInteger(n) && n >= 0 && n <= 3 ? (n as Beat) : null;
@@ -179,6 +180,9 @@ function LiveStory({ intro, phone, onLost }: { intro?: ReactNode; phone: boolean
               <p className="story-cite">
                 The agent recommends {STORY.recommendation === "escalate" ? "escalation" : "closing the case"}. You decide.
               </p>
+            )}
+            {beat === 3 && (
+              <p className="landing-caption">{ILLUSTRATIVE.decide}</p>
             )}
           </div>
         </div>

@@ -103,7 +103,11 @@
 /* On your phone: the STR sign-off at a phone's width. */
 .pitch-split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px 64px; align-items: start; }
 .pitch-split .pitch-head { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-.phone { justify-self: end; width: 390px; max-width: 100%; max-height: calc(100svh - 112px); display: flex;
+.phone-col { justify-self: end; width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.story-cite + .landing-caption { margin-top: 8px; }
+.landing-caption { margin: 0; color: var(--mute); font-size: 0.8rem; }
+.app-frame .btn, .phone .btn { cursor: default; pointer-events: none; }
+.phone { width: 100%; max-height: calc(100svh - 112px); display: flex;
   flex-direction: column; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 28px; }
 .phone .band { padding: 28px 20px 12px; }
 .phone .micr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
@@ -156,7 +160,9 @@
   .app-frame .lat i { width: calc(var(--w) * 40px); }
   .app-frame .decide-row { flex-wrap: wrap; }
   .app-frame .decide-row p { flex-basis: 100%; }
-  .phone { justify-self: stretch; width: auto; max-height: none; }
+  .phone-col { justify-self: stretch; width: auto; }
+  .phone { width: auto; max-height: none; }
+  .top-action .btn { min-height: 44px; }
   .close-action .btn { width: 100%; }
 }
 .top-action { display: flex; align-items: center; gap: 16px; }

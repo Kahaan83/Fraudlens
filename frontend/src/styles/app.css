@@ -309,6 +309,7 @@ tr.linked:hover td { background: var(--teal-tint); }
   .ac-score { font: 600 22px var(--mono); letter-spacing: -0.02em; }
   .ac-link { display: inline-flex; align-items: center; min-height: 44px; margin: -12px -14px -12px 0; padding: 0 14px; }
   .ac-link::after { content: ""; position: absolute; inset: 0; }
+  .alert-card:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
   .ac-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
   .row-error { flex-wrap: wrap; }
 
