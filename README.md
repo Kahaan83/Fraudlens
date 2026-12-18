@@ -63,3 +63,7 @@ docker compose run --rm -v ./data:/src api cp -r /src/processed /data/
 ```
 
 CI runs the same stack with `docker-compose.ci.yml`, which adds a local Postgres and uses test auth, a fake LLM and the fixture data in `tests/fixtures/small`.
+
+## Known limitations
+
+- **Detection only finds ACH laundering.** The selected model (`fl-xgb-graph-9b5806c1`) flags none of the 122 non-ACH laundering transactions on primary_test (Cheque 60, Credit Card 33, Cash 19, Bitcoin 10). Their mean score is 0.001-0.005, against 0.317 for ACH positives; at the threshold it raises 2 non-ACH alerts (both Bitcoin, both false). Rules R1-R3 fire on 7 primary_test positives in total, so they don't close the gap. Graph features raised overall AP but didn't change this. All 463 true positives at the threshold are ACH. Every alert the agent investigates, and so every evaluation number, comes from ACH-heavy detection. A non-ACH detector (for example per-format models or format-specific rules) is not built. Details: `docs/ml/model_card.md` (Phase 010 findings) and `docs/eval/results.md`.

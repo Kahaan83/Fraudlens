@@ -59,7 +59,8 @@ _Last updated: 16 Dec 2026 (Kahaan): P8 Frontend Tasks 8.1-8.6 (alert queue, cas
 **Open items**
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` has the secret and the Gemini/Groq keys; the Supabase URLs are still empty and `FRAUDLENS_DATABASE_URL` is still localhost.)_
-- Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/decisions/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
+- ~~Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/decisions/decisions.md` (search "Raw sha256").~~ _Done 18 Dec (Hitaksh): all three match exactly (Trans b19d39f5..., accounts 78680852..., Patterns 2c546b5c...), so both laptops have the identical download._
+- **Non-ACH detection (P1, limitation):** no detector catches non-ACH laundering (0 of 122 on primary_test). Not being built before 24 Dec; written up as a limitation in `README.md` ("Known limitations") and `docs/eval/results.md`, and added to Task 10.4's limitations list (18 Dec, Hitaksh).
 - **P1 open items:** register `fl-xgb-graph-9b5806c1`; rerun the model under the pinned Python 3.11 / scikit-learn 1.9.1 / XGBoost 3.2.0. (Done: Docker DB tests ran on Kahaan's laptop on 14 Dec, 275 passed with no DB skips; Faker fix is on `master`, CI green.)
 - Task 1.1: the real `HI-Small_Patterns.txt` has 370 attempts over 8 types. Its headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are zero-padded (`021174`). The fixture's patterns file is simpler, so test the parser on the real format.
 - Default models changed in P4 (`gemini-3.5-flash-lite`, `openai/gpt-oss-120b`) because the old ones were shut down. Confirm the rate limits in AI Studio and the Groq console.
@@ -1189,6 +1190,6 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 
 - Update `README.md` (architecture diagram, run instructions, data download, `.env` setup), `LOG.md`, and `docs/proposal-updates.md`, with the corrections from spec §7, including checking the two arXiv ids.
 - Record a full-flow screen capture as the fallback. Prepare slides: problem, architecture, live demo, results, limitations.
-- Limitations to state: synthetic data; IBM ≠ Indian UPI patterns; the free-tier provider may retain inputs; small timed study; mule-hold holidays not modelled.
+- Limitations to state: synthetic data; IBM ≠ Indian UPI patterns; the free-tier provider may retain inputs; small timed study; mule-hold holidays not modelled; detection catches no non-ACH laundering (0 of 122 on primary_test; README "Known limitations", `docs/eval/results.md`).
 - [ ] Expected: rehearsal on 23 Dec under 12 minutes; all CI jobs green on `master`.
 - [ ] **Commit** with message `docs: README, proposal updates, demo materials`.
