@@ -24,7 +24,7 @@ from fraudlens.api.schemas import (
     ToolCallOut,
     TransitionIn,
 )
-from fraudlens.workflow.cases import claim_rerun, get_case, transition
+from fraudlens.workflow.cases import CASE_COLUMNS, Case, claim_rerun, transition
 
 router = APIRouter(tags=["cases"])
 
@@ -72,30 +72,40 @@ def _clauses(conn, body: dict) -> dict[str, ClauseRef]:
 def case_detail(case_id: int, conn: Conn,
                 _: Annotated[User, Depends(require_role("analyst", "reviewer", "admin"))]
                 ) -> CaseDetail:
-    case = get_case(conn, case_id)
-    if case is None:
+    # Independent reads, sent as one pipeline: one round trip to a distant database, not eight.
+    with conn.pipeline():
+        q_case = conn.execute(f"SELECT {CASE_COLUMNS} FROM cases WHERE id = %s", [case_id])
+        q_alert = conn.execute("SELECT a.id, a.transaction_id, a.ts, a.score, a.rule_ids"
+                               " FROM alerts a JOIN cases c ON c.alert_id = a.id WHERE c.id = %s",
+                               [case_id])
+        # The report the status rests on (cases.report_id), not a later one from a discarded run.
+        q_report = conn.execute(
+            "SELECT r.id, r.body, r.valid, r.errors, r.prompt_version, r.provider, r.model,"
+            " r.created_at FROM cases c JOIN reports r ON r.case_id = c.id WHERE c.id = %s"
+            " AND (c.report_id IS NULL OR r.id = c.report_id)"
+            " ORDER BY r.created_at DESC, r.id DESC LIMIT 1", [case_id])
+        q_count = conn.execute("SELECT count(*) FROM reports WHERE case_id = %s", [case_id])
+        q_trace = conn.execute(
+            "SELECT step, tool, args, result_summary, latency_ms, provider, model, created_at"
+            " FROM tool_calls WHERE case_id = %s ORDER BY id", [case_id])
+        q_decisions = conn.execute(
+            "SELECT d.id, d.action, u.email, d.reason, d.created_at FROM decisions d"
+            " LEFT JOIN app_users u ON u.id = d.actor WHERE d.case_id = %s ORDER BY d.id",
+            [case_id])
+        q_str = conn.execute("SELECT id, status FROM strs WHERE case_id = %s", [case_id])
+        q_aliases = conn.execute("SELECT alias, account_key FROM pseudonyms WHERE case_id = %s"
+                                 " ORDER BY alias", [case_id])
+    case_row = q_case.fetchone()
+    if case_row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no such case")
-    alert = conn.execute("SELECT id, transaction_id, ts, score, rule_ids FROM alerts"
-                         " WHERE id = %s", [case.alert_id]).fetchone()
-    # The report the status rests on (cases.report_id), not a later one from a discarded run.
-    report_row = conn.execute(
-        "SELECT r.id, r.body, r.valid, r.errors, r.prompt_version, r.provider, r.model,"
-        " r.created_at FROM cases c JOIN reports r ON r.case_id = c.id WHERE c.id = %s"
-        " AND (c.report_id IS NULL OR r.id = c.report_id)"
-        " ORDER BY r.created_at DESC, r.id DESC LIMIT 1", [case_id]).fetchone()
-    (report_count,) = conn.execute("SELECT count(*) FROM reports WHERE case_id = %s",
-                                   [case_id]).fetchone()
-    trace = conn.execute(
-        "SELECT step, tool, args, result_summary, latency_ms, provider, model, created_at"
-        " FROM tool_calls WHERE case_id = %s ORDER BY id", [case_id]).fetchall()
-    decisions = conn.execute(
-        "SELECT d.id, d.action, u.email, d.reason, d.created_at FROM decisions d"
-        " LEFT JOIN app_users u ON u.id = d.actor WHERE d.case_id = %s ORDER BY d.id",
-        [case_id]).fetchall()
-    str_row = conn.execute("SELECT id, status FROM strs WHERE case_id = %s",
-                           [case_id]).fetchone()
-    aliases = dict(conn.execute("SELECT alias, account_key FROM pseudonyms WHERE case_id = %s"
-                                " ORDER BY alias", [case_id]).fetchall())
+    case = Case(*case_row)
+    alert = q_alert.fetchone()
+    report_row = q_report.fetchone()
+    (report_count,) = q_count.fetchone()
+    trace = q_trace.fetchall()
+    decisions = q_decisions.fetchall()
+    str_row = q_str.fetchone()
+    aliases = dict(q_aliases.fetchall())
     report = ReportOut(id=report_row[0], body=report_row[1], valid=report_row[2],
                        errors=report_row[3], prompt_version=report_row[4],
                        provider=report_row[5], model=report_row[6],

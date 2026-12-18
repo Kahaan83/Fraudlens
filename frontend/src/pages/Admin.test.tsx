@@ -21,7 +21,9 @@ const event = (id: number) => ({ id, ts: "2026-12-16T05:00:00Z", actor: ADMIN.id
   entity: "rule", entity_id: "R1", payload: { enabled: false }, hash: `h${id}` });
 
 function serve(over: Parameters<typeof server.use> = []) {
+  // Overrides first: within one server.use call the earlier handler wins.
   server.use(
+    ...over,
     http.get("*/api/users/me", () => HttpResponse.json(ADMIN)),
     http.get("*/api/users", () => HttpResponse.json([ADMIN, OTHER])),
     http.get("*/api/rules", () => HttpResponse.json([
@@ -34,7 +36,6 @@ function serve(over: Parameters<typeof server.use> = []) {
       return HttpResponse.json(cursor ? { items: [event(1)], next_cursor: null } : { items: [event(3), event(2)], next_cursor: 2 });
     }),
     http.get("*/api/demo/clock", () => HttpResponse.json({ offset_seconds: 0, now: "2026-12-16T05:00:00Z" })),
-    ...over,
   );
   return render(<MemoryRouter><AuthProvider><Admin /></AuthProvider></MemoryRouter>);
 }
@@ -97,4 +98,16 @@ test("audit log pages on the cursor", async () => {
   await within(log).findByRole("cell", { name: "1" });
   expect(within(log).getAllByRole("row")).toHaveLength(4);
   expect(within(log).queryByRole("button", { name: "Load more events" })).not.toBeInTheDocument();
+});
+
+test("large rule parameters and count metrics stay readable", async () => {
+  serve([
+    http.get("*/api/rules", () => HttpResponse.json([{ id: "R1", description: "Structuring", enabled: true,
+      params: { band: 0.1, thresholds: { Euro: 250, Yuan: 2000, Rupee: 100000 } } }])),
+    http.get("*/api/models", () => HttpResponse.json([{ id: "m1", created_at: "2026-12-15T06:24:00Z",
+      metrics: { k_per_day: 400, ap: 0.4498 }, params: {}, data_hash: null, active: true }])),
+  ]);
+  expect(await screen.findByText("band 0.1, thresholds (3 values)")).toBeInTheDocument();
+  expect(await screen.findByRole("cell", { name: "400" })).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: "0.450" })).toBeInTheDocument();
 });
