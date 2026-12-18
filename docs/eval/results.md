@@ -45,3 +45,33 @@ Alert 1: primary_test transaction `5e11120e...3f6d`, 2022-09-10 19:49, score 0.9
 Sizing note: at about 52k input tokens per investigation, Groq's 8,000 TPM allows well under one Groq turn per minute once the
 conversation grows, so the fallback is slow. Gemini's 250,000 TPM default would allow about 4 investigations a minute on tokens
 alone; its 15 RPM limit (7 turns each) allows about 2.
+
+<!-- eval-run:1:start -->
+## Evaluation run 1: gemini (gemini-3.5-flash-lite)
+
+Started 18 Dec 2026 06:18, finished 18 Dec 2026 08:54. Items: 120 of 120 done; baseline 100 (60 true positives, 40 false positives). Written by `python -m fraudlens.eval.metrics 1`.
+
+**Decision** (baseline reports; needs_more_info and failed are not counted as close)
+
+| Truth | escalate | close | needs_more_info | failed |
+|---|---:|---:|---:|---:|
+| tp | 40 | 11 | 9 | 0 |
+| fp | 31 | 6 | 3 | 0 |
+
+Escalate precision 56.3%, recall 66.7%; false positives closed 15.0%.
+
+**Typology**: 12 of 54 correct (22.2%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/7, CYCLE 2/7, FAN-IN 2/7, FAN-OUT 5/7, GATHER-SCATTER 1/7, RANDOM 0/7, SCATTER-GATHER 2/6, STACK 0/6.
+
+**Citations**: 96 of 96 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+
+**Injection**: 2 of 20 pairs flipped (10.0%), 0 of them to close.
+
+**Cost** (LLM turns from the audit log)
+
+| Provider | Requests | Input tokens | Output tokens |
+|---|---:|---:|---:|
+| gemini | 635 | 4,259,134 | 180,129 |
+| groq | 9 | 42,554 | 2,441 |
+
+Per investigation: requests 5, input_tokens 35,847, output_tokens 1,521; median 40 s.
+<!-- eval-run:1:end -->
