@@ -49,7 +49,7 @@ export function stepsLit(progress: number, seconds: number[]): number {
 
 type Vec = [number, number, number];
 /** The camera path: a wide tilted view, a dive toward the red flow, then top-down onto the case file,
- *  ending square-on and closer for the sign-off. */
+ *  ending square-on, a little closer, with the whole file in frame for the sign-off. */
 const CAMERA: { p: number; pos: Vec; look: Vec }[] = [
   { p: 0.0, pos: [0, -14, 12], look: [0, 0.6, 0] },
   { p: 0.18, pos: [0, -12.5, 10.5], look: [0, 0.4, 0] },
@@ -57,7 +57,7 @@ const CAMERA: { p: number; pos: Vec; look: Vec }[] = [
   { p: 0.5, pos: [0.6, -5.2, 9.5], look: [0, 0.3, 0] },
   { p: 0.66, pos: [0, -0.01, 12.6], look: [0, 0, 0] },
   { p: 0.82, pos: [0, -0.01, 12.6], look: [0, 0, 0] },
-  { p: 1.0, pos: [0, -1.4, 9.4], look: [0, -1.4, 0] },
+  { p: 1.0, pos: [0, 0, 12.4], look: [0, 0, 0] }, // the whole file: clearing band to sign-off
 ];
 
 export function cameraAt(progress: number): { pos: Vec; look: Vec } {

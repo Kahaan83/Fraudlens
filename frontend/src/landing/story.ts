@@ -1,5 +1,5 @@
 /** The demo case the landing page tells. Every value was read from case 1 of the Mumbai project
- *  (read-only), see `source`. Nothing here is invented; Task 11.3 writes the final beat copy. */
+ *  (read-only), see `source`. Nothing here is invented. */
 export type StoryCase = {
   caseNo: string;
   account: string;
@@ -40,10 +40,53 @@ export const STORY: StoryCase = {
     "Synthetic data (IBM AML HI-Small), pseudonymised account ids.",
 };
 
-/** Placeholder sentences; Task 11.3 writes the final copy. */
+/** The four beats of the scroll story. The scene and the still frames show the same words. */
 export const BEATS: { id: "catch" | "investigate" | "report" | "decide"; title: string; body: string }[] = [
-  { id: "catch", title: "The model flags a transaction", body: "A scored alert comes in and one flow stands out from the rest." },
-  { id: "investigate", title: "The agent investigates", body: "It works through a series of tool calls, each one recorded with its time." },
-  { id: "report", title: "It writes up a cited report", body: "Every claim in the report points to a tool call or a regulation clause." },
-  { id: "decide", title: "A person decides", body: "The agent recommends. A named analyst makes the decision." },
+  {
+    id: "catch",
+    title: "The model flags a transfer",
+    body: `A detection model scores every transaction with features of the account's network. This one, out of ${STORY.account}, scores ${STORY.score.toFixed(4)}.`,
+  },
+  {
+    id: "investigate",
+    title: "The agent investigates the alert",
+    body: "It pulls the account's transactions, maps its network two hops out, reads the KYC profile and searches the regulations. Six tool calls, each logged with its time.",
+  },
+  {
+    id: "report",
+    title: "It drafts a cited case report",
+    body: `Each claim points to the tool call that found it or to the clause that applies. The pattern is a ${STORY.typology.toLowerCase()}, cited to ${STORY.citations.join(", ")}.`,
+  },
+  {
+    id: "decide",
+    title: "An analyst decides",
+    body: "The agent recommends escalation. You decide, and the audit log records the decision under your name.",
+  },
 ];
+
+/** HI-Small writes currencies by name; the page shows the ISO code. */
+const CURRENCY_CODES: Record<string, string> = {
+  "US Dollar": "USD", Euro: "EUR", Rupee: "INR", "UK Pound": "GBP", Yuan: "CNY", Yen: "JPY",
+  "Swiss Franc": "CHF", "Australian Dollar": "AUD", "Canadian Dollar": "CAD", "Mexican Peso": "MXN",
+  "Brazil Real": "BRL", "Saudi Riyal": "SAR", Shekel: "ILS", Ruble: "RUB", Bitcoin: "BTC",
+};
+
+export function currencyCode(name: string): string {
+  return CURRENCY_CODES[name] ?? name;
+}
+
+/** An amount with its currency code: "15,362.86 USD". */
+export function money(value: number, currency: string): string {
+  return `${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currencyCode(currency)}`;
+}
+
+/** The figures the Results section may show. Detection AP is from docs/ml/model_card.md (primary_test,
+ *  fl-xgb-graph-9b5806c1). `evalRun` stays null until P9 commits evaluation-run numbers with their
+ *  denominators to docs/eval/results.md; alert 1's single recorded run is not one. */
+export const RESULTS: {
+  detectionAp: { value: number; split: string; model: string; source: string };
+  evalRun: null;
+} = {
+  detectionAp: { value: 0.45, split: "primary_test", model: "fl-xgb-graph-9b5806c1", source: "docs/ml/model_card.md" },
+  evalRun: null,
+};

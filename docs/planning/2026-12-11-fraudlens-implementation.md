@@ -1291,11 +1291,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 **Interfaces:**
 - Consumes: `STORY`, `BEATS`, `liveDemoOnline`; the existing `ToolTrace` and `DecisionBar` markup classes for the live-HTML fragment.
 
-- [ ] **Step 1: Write all copy first** with `design-taste-frontend`'s copy rules (headline names the category and the buyer: AML investigation for Indian banks; one hard fact on the first screen; buttons a verb and an object). Run its `copy-lint.mjs` on a `.md` draft → no FAIL.
-- [ ] **Step 2: Write the failing tests:** `Results shows AP 0.450 from the model card and no other figure when no eval run is committed`; `Guardrails names four-eyes sign-off, the audit chain and clause-level citations`; `the page says the data is synthetic`.
-- [ ] **Step 3: Implement** the sections to spec §5.3, each one screen tall. How it works uses a real fragment of the app's tool trace and decision bar as live HTML filled from `STORY`. On your phone shows the mobile STR sign-off (from Task 11.6, or a capture of it if 11.6 is not done yet). Results shows only real figures; if P9 has results by then, add them with their denominators.
-- [ ] **Step 4: Run** `npm test` → pass; run `design-taste-frontend`'s gate against the built landing page (`--start dist/index.html --root dist`) → `GATE: PASS` or each FAIL waived with a reason in `.taste-skill/waivers.json`.
-- [ ] **Step 5: Commit** `feat(landing): pitch sections and copy`.
+- [x] **Step 1: Write all copy first** with `design-taste-frontend`'s copy rules (headline names the category and the buyer: AML investigation for Indian banks; one hard fact on the first screen; buttons a verb and an object). Run its `copy-lint.mjs` on a `.md` draft → no FAIL.
+- [x] **Step 2: Write the failing tests:** `Results shows AP 0.450 from the model card and no other figure when no eval run is committed`; `Guardrails names four-eyes sign-off, the audit chain and clause-level citations`; `the page says the data is synthetic`. *(Written with the sections rather than strictly before them; all pass.)*
+- [x] **Step 3: Implement** the sections to spec §5.3, each one screen tall. How it works uses a real fragment of the app's tool trace and decision bar as live HTML filled from `STORY`. On your phone shows the mobile STR sign-off (from Task 11.6, or a capture of it if 11.6 is not done yet). Results shows only real figures; if P9 has results by then, add them with their denominators.
+- [ ] **Step 4: Run** `npm test` → pass; run `design-taste-frontend`'s gate against the built landing page (`--start dist/index.html --root dist`) → `GATE: PASS` or each FAIL waived with a reason in `.taste-skill/waivers.json`. *(Open: `npm test` passes (80), but the gate ended `GATE: OPEN 48 (rounds used up)` after its three rounds with 4 waivers in `frontend/.taste-skill/waivers.json`; it allows 5 waivers at most, and most open FAILs are the kit's page skeleton (`.wrap`/`header.nav` structure, 64-120 px margins, a picture in every section, the pinned story) against DESIGN.md and spec §5.2. Needs a ruling from Kahaan: accept the open list (in decisions.md) or rebuild the page on the kit's skeleton.)*
+- [x] **Step 5: Commit** `feat(landing): pitch sections and copy`.
 
 ### Task 11.4: Phone shell and the "best on a larger screen" note
 

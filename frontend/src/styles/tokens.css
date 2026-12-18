@@ -3,7 +3,7 @@
   --bg: #eef2ec; --paper: #fbfcf9; --sunk: #e4eae2; --ink: #15233b; --mute: #566275;
   --line: #d5ddd3; --line-soft: #e6ebe4;
   --rail: #15233b; --rail-ink: #c9d3e3; --rail-on: #24365a; --rail-count: #8fd0cb; --rail-line: #2b3d60;
-  --teal: #0f6e6a; --teal-ink: #e8f4f2; --teal-mute: #a9d6d2; --teal-rule: #3a8f8a; --teal-tint: #e2efec; --teal-mark: #2a9d96;
+  --teal: #0f6e6a; --teal-ink: #e8f4f2; --teal-mute: #cde9e6; --teal-rule: #3a8f8a; --teal-tint: #e2efec; --teal-mark: #2a9d96;
   --blue: #1c3faa; --blue-ink: #ffffff; --blue-tint: #e7ecfa;
   --red: #b42318; --red-tint: #fbe7e5; --amber: #9a5a00; --amber-tint: #fbefd9; --green: #1d7a4a;
   --guilloche: repeating-linear-gradient(90deg, var(--teal) 0 1px, transparent 1px 3px);

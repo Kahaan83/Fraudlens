@@ -8,7 +8,7 @@ import { getAccessToken } from "../lib/supabase";
 import { me } from "../test/fixtures";
 import { server } from "../test/server";
 import { liveDemoOnline } from "./liveDemo";
-import { BEATS, STORY } from "./story";
+import { BEATS, RESULTS, STORY } from "./story";
 
 vi.mock("../lib/supabase", () => ({
   getAccessToken: vi.fn(),
@@ -17,12 +17,23 @@ vi.mock("../lib/supabase", () => ({
   signOut: vi.fn(),
 }));
 
+// Load the lazy landing chunk once up front: a cold import under a full parallel run can outlast
+// findBy's one-second wait in the first test.
+beforeAll(async () => {
+  await import("./Landing");
+});
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AppRoutes />
     </MemoryRouter>,
   );
+}
+
+/** The header's button; the closing section has a second one with the same label. */
+async function topSeeItWork() {
+  return (await screen.findAllByRole("button", { name: "See it work" }))[0];
 }
 
 function signedOut() {
@@ -42,7 +53,7 @@ test("shows the landing page at / when signed out", async () => {
   signedOut();
   renderAt("/");
   expect(await screen.findByRole("heading", { name: BEATS[0].title })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "See it work" })).toBeInTheDocument();
+  expect(await topSeeItWork()).toBeInTheDocument();
 });
 
 test("has four beats, each with a title", async () => {
@@ -87,7 +98,7 @@ test("See it work goes to /login when the demo is online", async () => {
   signedOut();
   server.use(http.get("*/api/health", () => HttpResponse.json({ status: "ok" })));
   renderAt("/");
-  await userEvent.click(await screen.findByRole("button", { name: "See it work" }));
+  await userEvent.click(await topSeeItWork());
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 });
 
@@ -95,7 +106,7 @@ test("See it work says the live demo is offline when health fails", async () => 
   signedOut();
   server.use(http.get("*/api/health", () => HttpResponse.error()));
   renderAt("/");
-  await userEvent.click(await screen.findByRole("button", { name: "See it work" }));
+  await userEvent.click(await topSeeItWork());
   expect(await screen.findByText(/The live demo is offline/)).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: BEATS[0].title })).toBeInTheDocument();
@@ -113,10 +124,50 @@ test("every step in the story has a tool and seconds from STORY", async () => {
   });
 });
 
-test("says the data is synthetic", async () => {
+test("the page says the data is synthetic", async () => {
   signedOut();
   renderAt("/");
-  expect(await screen.findByText(/IBM AML HI-Small/)).toBeInTheDocument();
+  expect(await screen.findByText(/Synthetic data: IBM AML HI-Small/)).toBeInTheDocument();
+});
+
+test("the h1 names the category and the buyer", async () => {
+  signedOut();
+  renderAt("/");
+  expect(await screen.findByRole("heading", { level: 1, name: "AML investigation for Indian banks" })).toBeInTheDocument();
+});
+
+test("Results shows AP 0.450 from the model card and no other figure when no eval run is committed", async () => {
+  signedOut();
+  renderAt("/");
+  expect(RESULTS.evalRun).toBeNull();
+  const results = await screen.findByRole("region", { name: "Detection results on held-out data" });
+  expect(results.textContent?.match(/\d[\d.,]*/g)).toEqual(["0.450"]);
+});
+
+test("Guardrails names four-eyes sign-off, the audit chain and clause-level citations", async () => {
+  signedOut();
+  renderAt("/");
+  const guardrails = await screen.findByRole("region", { name: /Guardrails/ });
+  expect(within(guardrails).getByText("Four-eyes STR sign-off")).toBeInTheDocument();
+  expect(within(guardrails).getByText(/verify the audit chain/)).toBeInTheDocument();
+  expect(within(guardrails).getByText("Clause-level citations")).toBeInTheDocument();
+});
+
+test("amounts show a currency code, not the currency's name", async () => {
+  signedOut();
+  renderAt("/");
+  await screen.findByRole("heading", { level: 1, name: /AML investigation/ });
+  expect(screen.queryByText(/US Dollar/)).not.toBeInTheDocument();
+  expect(screen.getAllByText(/15,362\.86 USD/).length).toBeGreaterThan(0);
+});
+
+test("See it work in the closing section says offline beside it", async () => {
+  signedOut();
+  server.use(http.get("*/api/health", () => HttpResponse.error()));
+  renderAt("/");
+  const close = await screen.findByRole("region", { name: /in the live app/ });
+  await userEvent.click(within(close).getByRole("button", { name: "See it work" }));
+  expect(await within(close).findByText(/The live demo is offline/)).toBeInTheDocument();
 });
 
 test("an auth error at / goes to /login, not the landing page", async () => {
@@ -131,7 +182,7 @@ test("See it work says offline when health returns 500", async () => {
   signedOut();
   server.use(http.get("*/api/health", () => new HttpResponse(null, { status: 500 })));
   renderAt("/");
-  await userEvent.click(await screen.findByRole("button", { name: "See it work" }));
+  await userEvent.click(await topSeeItWork());
   expect(await screen.findByText(/The live demo is offline/)).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
 });

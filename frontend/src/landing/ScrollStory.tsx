@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { beatAt, canRender3D, stepsLit, type Beat } from "./render3d";
-import { BEATS, STORY } from "./story";
+import { BEATS, money, STORY } from "./story";
 import { StoryStills } from "./StoryStills";
 
 // three.js loads only when the live scene will actually run.
@@ -29,7 +29,10 @@ function detect() {
   if (typeof WebGLRenderingContext !== "undefined") {
     try {
       const c = document.createElement("canvas");
-      webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
+      const gl = c.getContext("webgl2") || c.getContext("webgl");
+      webgl = !!gl;
+      // Release the probe context at once: browsers cap live WebGL contexts per page.
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       webgl = false;
     }
@@ -49,17 +52,16 @@ function stillBeat(): Beat | null {
   return raw !== null && raw !== "" && Number.isInteger(n) && n >= 0 && n <= 3 ? (n as Beat) : null;
 }
 
-const money = (value: number, currency: string) =>
-  `${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 const SECONDS = STORY.steps.map((s) => s.seconds);
 
-export function ScrollStory() {
+/** `intro` is the page's headline: it opens the story's first screen, live or in stills. */
+export function ScrollStory({ intro }: { intro?: ReactNode }) {
   const [env] = useState(detect);
   const [lost, setLost] = useState(false);
   const [still] = useState(stillBeat);
-  if (!env.can3D || lost) return <StoryStills />;
+  if (!env.can3D || lost) return <StoryStills intro={intro} />;
   if (still !== null) return <StillFrame beat={still} phone={env.phone} onLost={() => setLost(true)} />;
-  return <LiveStory phone={env.phone} onLost={() => setLost(true)} />;
+  return <LiveStory intro={intro} phone={env.phone} onLost={() => setLost(true)} />;
 }
 
 function StillFrame({ beat, phone, onLost }: { beat: Beat; phone: boolean; onLost: () => void }) {
@@ -75,7 +77,7 @@ function StillFrame({ beat, phone, onLost }: { beat: Beat; phone: boolean; onLos
   );
 }
 
-function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
+function LiveStory({ intro, phone, onLost }: { intro?: ReactNode; phone: boolean; onLost: () => void }) {
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const [beat, setBeat] = useState<Beat>(0);
@@ -137,6 +139,8 @@ function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
           </SceneBoundary>
         </div>
         <div className="story-text">
+          {/* The headline opens the first beat; after it, it stays in the page for screen readers. */}
+          <div className={beat === 0 ? "story-intro" : "story-intro away"}>{intro}</div>
           <p className="story-count mono">{beat + 1} of {BEATS.length}</p>
           <ol className="story-beats">
             {BEATS.map((b, i) => (
@@ -148,7 +152,7 @@ function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
           </ol>
           <div className="story-detail">
             {beat === 0 && (
-              <dl className="band">
+              <dl className="story-band">
                 <div><dt>Amount</dt><dd>{money(STORY.amount.value, STORY.amount.currency)}</dd></div>
                 <div><dt>Hops</dt><dd>{STORY.hops}</dd></div>
                 <div><dt>Score</dt><dd className="mono">{STORY.score.toFixed(4)}</dd></div>

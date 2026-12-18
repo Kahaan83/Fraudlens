@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import * as THREE from "three";
 
 import { cameraAt, smooth, stepWindows } from "./render3d";
-import { STORY } from "./story";
+import { money, STORY } from "./story";
 
 /* The live scene: flat, unlit, matte, thin ink lines on the page's --bg (the canvas is transparent,
    so the stage's own background shows through and follows data-theme). No lights, no post-processing.
@@ -133,10 +133,6 @@ const FILE_W = 6.4;
 const FILE_H = 8.4;
 const PX = 160; // texture pixels per world unit
 const FIGURE_Y = 0.85; // where the pattern lands on the file
-
-function money(value: number, currency: string) {
-  return `${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
-}
 
 function drawFile(ctx: CanvasRenderingContext2D, t: Tokens) {
   const W = FILE_W * PX;
@@ -532,6 +528,8 @@ export default function Scene({ progress, active, phone, frozen = false, onConte
       camera={{ fov: 40, near: 0.1, far: 100, position: [0, -14, 12] }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
+        // A shader the GPU refuses would leave an empty canvas: show the stills instead.
+        gl.debug.onShaderError = () => lost.current();
         gl.domElement.addEventListener("webglcontextlost", (e) => {
           e.preventDefault();
           lost.current();
