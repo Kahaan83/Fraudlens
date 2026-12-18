@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FraudLens · Audit Working Papers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1efe8;--paper:#fbfaf7;--ink:#262626;--mute:#62605a;--line:#dedad0;--green:#1b7f4b;--red:#c8102e;--blue:#1d4ed8}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Libre Franklin",sans-serif;display:flex;flex-direction:column}
+.tn{font-variant-numeric:tabular-nums}
+header{height:56px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 28px;gap:32px}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em}
+header nav{display:flex;gap:2px}
+header nav a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:500}
+header nav a.on{color:var(--ink);background:var(--bg);font-weight:600}
+.meta{margin-left:auto;display:flex;gap:20px;font-size:13px;color:var(--mute)}.meta b{color:var(--ink)}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 520px;gap:20px;padding:20px 28px;min-height:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.top{padding:18px 20px 12px;display:flex;justify-content:space-between;align-items:flex-end}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.top p{font-size:13px;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg span{padding:6px 12px;font-size:13px;font-weight:500;color:var(--mute);border-right:1px solid var(--line)}.seg span:last-child{border:0}.seg .on{background:var(--ink);color:#fff}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:10px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td{height:48px;padding:0 12px;border-bottom:1px solid #ebe8df;white-space:nowrap}
+th:first-child,td:first-child{padding-left:20px}
+tr.sel td{background:#eef3fd}
+.r{text-align:right}
+.ticks{display:flex;gap:6px;align-items:center;font-size:12px}
+.ticks i{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:600}
+.g{color:var(--green)}.b{color:var(--blue)}.x{color:var(--red)}
+svg{width:12px;height:12px;flex:none}
+.st{font-size:13px;font-weight:500}.st.due{color:var(--red);font-weight:600}
+.rep{padding:20px 24px 0}
+.k{font-size:12px;font-weight:600;color:var(--mute)}
+.rep h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
+.rec{font-size:15px}.rec b{color:var(--red)}
+.legend{display:flex;gap:16px;font-size:12px;padding:12px 24px;border-bottom:1px solid var(--line);color:var(--mute)}
+.legend span{display:flex;gap:5px;align-items:center}
+.claims{flex:1}
+.cl{display:grid;grid-template-columns:44px 1fr;border-bottom:1px solid #ebe8df}
+.cl .m{display:flex;justify-content:center;padding-top:15px;border-right:1px solid var(--line)}
+.cl .m svg{width:16px;height:16px}
+.cl .t{padding:12px 24px 12px 16px;font-size:14px}
+.cl .t small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.act{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--line)}
+.btn{flex:1;text-align:center;padding:10px;border-radius:8px;font-weight:600;border:1px solid var(--line)}.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+</style></head><body>
+<svg style="display:none"><symbol id="tk" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="cl" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8M9 13.5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="qx" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 5v3.5M8 11h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol></svg>
+<header><div class="brand">FraudLens</div>
+<nav><a class="on" href="#">Alert queue</a><a href="#">Cases</a><a href="#">STR review</a><a href="#">Mule holds</a><a href="#">Evaluation</a><a href="#">Admin</a></nav>
+<div class="meta"><span>Demo time <b class="tn">09 Sep 2022, 00:48</b></span><span>Alerts today <b class="tn">59 / 400</b></span><span><b>K. Shah</b> · Analyst</span></div></header>
+<div class="wrap">
+<section class="card">
+<div class="top"><div><h1>Alert queue</h1><p>Ticks count the report's claims: backed by evidence, by regulation, or not yet verified.</p></div>
+<div class="seg"><span class="on">Open 23</span><span>Ready 6</span><span>Running 3</span><span>Closed</span></div></div>
+<table><thead><tr><th>Case</th><th>Time</th><th>Account</th><th class="r">Score</th><th class="r">Amount</th><th>Claims</th><th>Status</th></tr></thead><tbody>
+<tr class="sel"><td class="tn">FL-0909-0142</td><td class="tn">00:47</td><td>ACC-7F3A</td><td class="r tn">0.97</td><td class="r tn">9,850.00 USD</td><td><div class="ticks"><i class="g"><svg><use href="#tk"/></svg>5</i><i class="b"><svg><use href="#cl"/></svg>2</i><i class="x"><svg><use href="#qx"/></svg>1</i></div></td><td class="st">Report ready</td></tr>
+<tr><td class="tn">FL-0909-0139</td><td class="tn">00:46</td><td>ACC-21C8</td><td class="r tn">0.94</td><td class="r tn">48,200.00 EUR</td><td><div class="ticks"><i class="g"><svg><use href="#tk"/></svg>4</i><i class="b"><svg><use href="#cl"/></svg>1</i></div></td><td class="st">Report ready</td></tr>
+<tr><td class="tn">FL-0909-0131</td><td class="tn">00:44</td><td>ACC-9B07</td><td class="r tn">0.91</td><td class="r tn">7,40,000.00 INR</td><td class="k">Running</td><td class="st">Investigating</td></tr>
+<tr><td class="tn">FL-0909-0127</td><td class="tn">00:41</td><td>ACC-C412</td><td class="r tn">0.88</td><td class="r tn">9,990.00 USD</td><td class="k">Running</td><td class="st">Investigating</td></tr>
+<tr><td class="tn">FL-0909-0118</td><td class="tn">00:37</td><td>ACC-5D6E</td><td class="r tn">0.86</td><td class="r tn">12,400.00 GBP</td><td class="k">—</td><td class="st">New</td></tr>
+<tr><td class="tn">FL-0909-0104</td><td class="tn">00:33</td><td>ACC-8A19</td><td class="r tn">0.83</td><td class="r tn">2,15,000.00 INR</td><td class="k">—</td><td class="st">New</td></tr>
+<tr><td class="tn">FL-0909-0097</td><td class="tn">00:29</td><td>ACC-E03B</td><td class="r tn">0.81</td><td class="r tn">3,310.00 EUR</td><td><div class="ticks"><i class="g"><svg><use href="#tk"/></svg>6</i><i class="b"><svg><use href="#cl"/></svg>2</i></div></td><td class="st due">Hold due today</td></tr>
+<tr><td class="tn">FL-0909-0081</td><td class="tn">00:22</td><td>ACC-4F70</td><td class="r tn">0.79</td><td class="r tn">9,700.00 USD</td><td class="k">—</td><td class="st">New</td></tr>
+<tr><td class="tn">FL-0909-0066</td><td class="tn">00:15</td><td>ACC-2B9D</td><td class="r tn">0.77</td><td class="r tn">61,000.00 CNY</td><td class="k">—</td><td class="st">New</td></tr>
+<tr><td class="tn">FL-0909-0052</td><td class="tn">00:09</td><td>ACC-71AC</td><td class="r tn">0.74</td><td class="r tn">1,890.00 USD</td><td class="k">—</td><td class="st">New</td></tr>
+</tbody></table></section>
+<section class="card">
+<div class="rep"><div class="k">Case FL-0909-0142 · ACC-7F3A · trader, 3 yrs</div><h2>Fan-out just under the reporting threshold</h2>
+<p class="rec">The agent recommends <b>escalation</b>, high confidence.</p></div>
+<div class="legend"><span class="g"><svg><use href="#tk"/></svg>Backed by a tool call</span><span class="b"><svg><use href="#cl"/></svg>Backed by a clause</span><span class="x"><svg><use href="#qx"/></svg>Not verified</span></div>
+<div class="claims">
+<div class="cl"><div class="m g"><svg><use href="#tk"/></svg></div><div class="t">Three sends of 9,850 USD within six hours, each just under 10,000.<small>get_transactions · step 3 · 1.2 s</small></div></div>
+<div class="cl"><div class="m g"><svg><use href="#tk"/></svg></div><div class="t">All three receivers are counterparties first seen this week.<small>get_network · step 5 · 2.4 s</small></div></div>
+<div class="cl"><div class="m g"><svg><use href="#tk"/></svg></div><div class="t">One receiver sent 9,600 USD back within 24 hours.<small>get_transactions · step 6 · 0.9 s</small></div></div>
+<div class="cl"><div class="m b"><svg><use href="#cl"/></svg></div><div class="t">A suspicious transaction must be reported to FIU-IND promptly.<small>PML Rules 2005 · Rule 8(2)</small></div></div>
+<div class="cl"><div class="m x"><svg><use href="#qx"/></svg></div><div class="t">The account holder's trading business explains none of the transfers.<small>No tool call supports this claim. Check before you approve.</small></div></div>
+</div>
+<div class="act"><span class="btn p">Open case</span><span class="btn">Assign to me</span></div>
+</section></div>
+</body></html>

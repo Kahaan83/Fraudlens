@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FraudLens · Noting Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f0e6;--paper:#fffdf8;--ink:#1e2a24;--mute:#5d6a62;--rule:#d9d2bf;--green:#2f6b4f;--blue:#1f3f8f;--red:#b3261e;--amber:#9a6200}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Public Sans",sans-serif;display:flex;flex-direction:column}
+.tn{font-variant-numeric:tabular-nums}
+header{height:60px;background:var(--green);color:#f4f0e6;display:flex;align-items:center;padding:0 28px;gap:36px}
+.brand{font:600 21px Newsreader,serif;letter-spacing:-.01em}
+header nav{display:flex;gap:4px}
+header nav a{color:#cfe0d5;text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:500}
+header nav a.on{background:#24563f;color:#fff}
+.meta{margin-left:auto;display:flex;gap:24px;font-size:13px;color:#cfe0d5}.meta b{color:#fff;font-weight:600}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 420px;gap:24px;padding:24px 28px;min-height:0}
+.reg{background:var(--paper);border:1px solid var(--rule);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:flex-end;justify-content:space-between;padding:20px 24px 14px}
+h1{font:600 28px Newsreader,serif;letter-spacing:-.015em}
+.top p{color:var(--mute);font-size:13px;margin-top:2px}
+.tabs{display:flex;gap:6px}
+.tab{padding:7px 12px;border:1px solid var(--rule);border-radius:6px;font-size:13px;font-weight:500;color:var(--mute)}
+.tab.on{border-color:var(--blue);color:var(--blue);background:#eef2fb}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mute);padding:10px 14px;border-top:1px solid var(--rule);border-bottom:2px solid var(--ink)}
+th:first-child,td:first-child{padding-left:24px}
+td{height:50px;padding:0 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+tr.sel td{background:#eef2fb}
+.r{text-align:right}
+.no{font-weight:600}
+.st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.st.ready{background:#e3efe7;color:var(--green)}.st.inv{background:#e8edf8;color:var(--blue)}.st.new{background:#efeadc;color:var(--mute)}.st.due{background:#f8e1df;color:var(--red)}
+.rule{font-size:12px;font-weight:600;color:var(--mute);margin-right:6px}
+.acc small{color:var(--mute);font-size:12px;margin-left:6px}
+.file{background:var(--paper);border:1px solid var(--rule);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.file .hd{padding:20px 24px;border-bottom:1px solid var(--rule)}
+.k{font-size:12px;font-weight:600;color:var(--mute)}
+.file h2{font:600 26px Newsreader,serif;margin:2px 0 8px}
+.rec{font:500 17px/1.4 Newsreader,serif}.rec b{color:var(--red);font-weight:600}
+.minutes{flex:1;padding:6px 0}
+.m{display:grid;grid-template-columns:92px 1fr;border-bottom:1px solid var(--rule)}
+.m .d{border-right:2px solid #c7dccf;padding:14px 12px 14px 24px;font-size:12px;color:var(--mute)}
+.m .d b{display:block;color:var(--ink);font-size:13px}
+.m .t{padding:14px 24px 14px 16px;font:400 15px/1.5 Newsreader,serif}
+.m .t em{display:block;font:600 12px "Public Sans";font-style:normal;color:var(--green);margin-top:6px}
+.m .t .c{font:500 12px "Public Sans";color:var(--blue);display:block;margin-top:4px}
+.act{display:flex;gap:10px;padding:16px 24px;border-top:1px solid var(--rule)}
+.btn{flex:1;text-align:center;padding:10px;border-radius:8px;font-weight:600;border:1px solid var(--rule);color:var(--ink)}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+</style></head><body>
+<header><div class="brand">FraudLens</div>
+<nav><a class="on" href="#">Alert queue</a><a href="#">Cases</a><a href="#">STR review</a><a href="#">Mule holds</a><a href="#">Evaluation</a><a href="#">Admin</a></nav>
+<div class="meta"><span>Demo time <b class="tn">09 Sep 2022, 00:48</b></span><span>Budget <b class="tn">59 / 400</b></span><span><b>K. Shah</b> · Analyst</span></div></header>
+<div class="wrap">
+<section class="reg">
+<div class="top"><div><h1>Alert register</h1><p>23 open alerts, newest first. Report ready means the agent has finished and a human must decide.</p></div>
+<div class="tabs"><span class="tab on">Open</span><span class="tab">Report ready</span><span class="tab">Investigating</span><span class="tab">Closed</span></div></div>
+<table><thead><tr><th>File no.</th><th>Time</th><th>Account</th><th class="r">Score</th><th>Rules</th><th class="r">Amount</th><th>Status</th></tr></thead>
+<tbody>
+<tr class="sel"><td class="no tn">FL-0909-0142</td><td class="tn">00:47</td><td class="acc">ACC-7F3A<small>Trader</small></td><td class="r tn">0.97</td><td><span class="rule">R1</span><span class="rule">R3</span></td><td class="r tn">9,850.00 USD</td><td><span class="st ready">Report ready</span></td></tr>
+<tr><td class="no tn">FL-0909-0139</td><td class="tn">00:46</td><td class="acc">ACC-21C8<small>Salaried</small></td><td class="r tn">0.94</td><td><span class="rule">R2</span></td><td class="r tn">48,200.00 EUR</td><td><span class="st ready">Report ready</span></td></tr>
+<tr><td class="no tn">FL-0909-0131</td><td class="tn">00:44</td><td class="acc">ACC-9B07<small>Student</small></td><td class="r tn">0.91</td><td><span class="rule">Model</span></td><td class="r tn">7,40,000.00 INR</td><td><span class="st inv">Investigating</span></td></tr>
+<tr><td class="no tn">FL-0909-0127</td><td class="tn">00:41</td><td class="acc">ACC-C412<small>Shop owner</small></td><td class="r tn">0.88</td><td><span class="rule">R1</span></td><td class="r tn">9,990.00 USD</td><td><span class="st inv">Investigating</span></td></tr>
+<tr><td class="no tn">FL-0909-0118</td><td class="tn">00:37</td><td class="acc">ACC-5D6E<small>Retired</small></td><td class="r tn">0.86</td><td><span class="rule">R3</span></td><td class="r tn">12,400.00 GBP</td><td><span class="st new">New</span></td></tr>
+<tr><td class="no tn">FL-0909-0104</td><td class="tn">00:33</td><td class="acc">ACC-8A19<small>Company</small></td><td class="r tn">0.83</td><td><span class="rule">R2</span><span class="rule">Model</span></td><td class="r tn">2,15,000.00 INR</td><td><span class="st new">New</span></td></tr>
+<tr><td class="no tn">FL-0909-0097</td><td class="tn">00:29</td><td class="acc">ACC-E03B<small>Salaried</small></td><td class="r tn">0.81</td><td><span class="rule">Model</span></td><td class="r tn">3,310.00 EUR</td><td><span class="st due">Hold due today</span></td></tr>
+<tr><td class="no tn">FL-0909-0081</td><td class="tn">00:22</td><td class="acc">ACC-4F70<small>Freelancer</small></td><td class="r tn">0.79</td><td><span class="rule">R1</span></td><td class="r tn">9,700.00 USD</td><td><span class="st new">New</span></td></tr>
+<tr><td class="no tn">FL-0909-0066</td><td class="tn">00:15</td><td class="acc">ACC-2B9D<small>Trader</small></td><td class="r tn">0.77</td><td><span class="rule">R2</span></td><td class="r tn">61,000.00 CNY</td><td><span class="st new">New</span></td></tr>
+<tr><td class="no tn">FL-0909-0052</td><td class="tn">00:09</td><td class="acc">ACC-71AC<small>Salaried</small></td><td class="r tn">0.74</td><td><span class="rule">Model</span></td><td class="r tn">1,890.00 USD</td><td><span class="st new">New</span></td></tr>
+</tbody></table>
+</section>
+<section class="file">
+<div class="hd"><div class="k">File</div><h2 class="tn">FL-0909-0142</h2>
+<p class="rec">The agent recommends <b>escalation</b>: a fan-out of three sends just under the 10,000 USD threshold, high confidence.</p></div>
+<div class="minutes">
+<div class="m"><div class="d"><b class="tn">00:47</b>Agent</div><div class="t">Three sends of 9,850 USD in six hours to new counterparties; one receiver returned 9,600 USD within a day. KYC lists a trader with a 5–10 L income band.<span class="c">PML Rules 2005, Rule 8(2) · report promptly</span><em>Recommendation drafted, awaiting analyst</em></div></div>
+<div class="m"><div class="d"><b class="tn">00:44</b>Agent</div><div class="t">Pulled 31 transactions and a two-hop network for ACC-7F3A as of 00:47. No transactions in other currencies.<em>9 tool calls · 42 s</em></div></div>
+<div class="m"><div class="d"><b class="tn">00:43</b>System</div><div class="t">Alert raised by rules R1 and R3, model score 0.97.</div></div>
+</div>
+<div class="act"><span class="btn p">Open file</span><span class="btn">Assign to me</span></div>
+</section>
+</div>
+</body></html>

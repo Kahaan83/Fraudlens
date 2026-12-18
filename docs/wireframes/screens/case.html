@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>FraudLens · Case FL-0909-0142 (mock)</title>
+<link rel="stylesheet" href="cheque.css">
+<style>
+main{display:flex;flex-direction:column;min-width:0;height:900px}
+.band{padding:18px 32px 14px;display:flex;flex-direction:column;gap:12px}
+.band-top{display:flex;align-items:baseline;gap:16px}
+.band h1{font:600 26px "IBM Plex Mono",monospace;color:#fff;letter-spacing:-.02em}
+.band-top .back{color:var(--teal-mute);font-size:13px;margin-left:auto}
+.micr{grid-template-columns:repeat(6,1fr)}
+.cols{flex:1;display:grid;grid-template-columns:520px minmax(0,1fr);min-height:0}
+.report{padding:20px 28px 20px 32px;display:flex;flex-direction:column;gap:16px;overflow:hidden;border-right:1px solid var(--line)}
+.rec{display:flex;align-items:center;gap:12px}
+.rec strong{font-size:20px;color:var(--red)}
+.conf{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--red-tint);color:var(--red)}
+.sec p{font-size:14px}
+.typ b{font-weight:700;margin-right:8px}
+.kyc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:var(--amber-tint);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.kyc span{display:block;color:var(--mute);font-size:12px}.kyc .flag{color:var(--amber);font-weight:600}
+.cite{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.cite .id{color:var(--blue);font-size:12px;grid-row:span 2}
+.cite q{font-style:italic}.cite small{color:var(--mute)}
+.notes{border-top:1px solid var(--line);padding-top:12px}
+.min{display:grid;grid-template-columns:76px 1fr;font-size:13px}
+.min .d{border-right:2px solid var(--line);padding:8px 10px 8px 0;color:var(--mute)}
+.min .d b{display:block;color:var(--ink);font-weight:600}
+.min .d i{font-style:normal;font-weight:700;color:var(--ink);display:inline-block;padding-bottom:3px;background:var(--guilloche) bottom/100% 2px no-repeat}
+.min .t{padding:8px 0 8px 12px}
+.min.next .t{color:var(--mute)}
+.ev{display:flex;flex-direction:column;min-width:0}
+.tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--line);background:var(--paper)}
+.tab{padding:10px 14px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--teal)}
+.trace{padding:8px 24px;overflow:hidden}.trace table{table-layout:fixed}.trace td{overflow:hidden;text-overflow:ellipsis}.trace col.s{width:44px}.trace col.t{width:190px}.trace col.p{width:120px}.trace col.l{width:150px}
+.trace th:first-child,.trace td:first-child{padding-left:0}
+.lat{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.lat i{display:block;height:6px;border-radius:3px;background:var(--teal)}
+[data-theme=dark] .lat i{background:#3fa59f}
+.prov{font-size:12px;color:var(--mute)}
+.slow td{color:var(--amber)}
+.decide{display:flex;gap:8px;align-items:center;padding:12px 32px;border-top:1px solid var(--line);background:var(--paper)}
+.decide p{color:var(--mute);font-size:13px;margin-right:auto}
+</style></head><body>
+<div class="shell">
+<nav class="rail"><div class="brand">FraudLens<span></span></div>
+<a class="on" href="queue.html">Alert queue <b>23</b></a><a href="#">Cases</a><a href="#">STR review <b>4</b></a><a href="#">Mule holds <b>2</b></a><a href="#">Evaluation</a><a href="#">Admin</a>
+<div class="me"><strong>K. Shah</strong>Analyst
+<button class="toggle" onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Switch light / dark</button></div></nav>
+<main>
+<header class="band">
+<div class="band-top"><span class="k">Case</span><h1>FL-0909-0142</h1><a class="back" href="queue.html">Back to queue</a></div>
+<div class="micr"><div>Account<b class="id" style="color:#fff">ACC-7F3A</b></div><div>Alerted amount<b class="tn">9,850.00 USD</b></div><div>As of<b class="tn">09 Sep 2022 · 00:43</b></div><div>Score<b class="tn">0.97</b></div><div>Rules<b>R1 · R3</b></div><div>Status<b>Report ready</b></div></div>
+</header>
+<div class="cols">
+<section class="report">
+<div><div class="k">Agent recommends</div><div class="rec"><strong>Escalate</strong><span class="conf">High confidence</span></div></div>
+<div class="sec"><div class="k">Summary</div><p>Three sends of 9,850 USD within six hours to counterparties first seen this week, each just under the 10,000 USD threshold. One receiver sent 9,600 USD back within 24 hours.</p></div>
+<div class="sec"><div class="k">Typology</div><p class="typ"><b>Fan-out</b>One source pays several new accounts in a short window, amounts held just below the threshold.</p></div>
+<div class="kyc"><div><span>Declared occupation</span>Trader</div><div><span>Declared income</span>5–10 L a year</div><div><span>Mismatch</span><b class="flag">Volume is 6× declared</b></div></div>
+<div class="sec"><div class="k">Citations</div>
+<div class="cite"><span class="id">PMLR-2005-R8-2</span><q>…shall furnish… information… promptly…</q><small>PML Rules 2005, as amended by G.S.R. 745(E), 17 Oct 2023</small></div></div>
+<div class="notes"><div class="k">File notes</div>
+<div class="min"><div class="d"><b class="tn">00:43</b>System</div><div class="t">Alert raised by R1 and R3, model score 0.97.</div></div>
+<div class="min"><div class="d"><b class="tn">00:45</b><i>HT</i></div><div class="t">Sent back the first draft: it cited the withdrawn 2016 KYC Direction. Re-run requested.</div></div>
+<div class="min"><div class="d"><b class="tn">00:47</b>Agent</div><div class="t">Second draft: escalate, high confidence. 9 steps, 42 s.</div></div>
+<div class="min next"><div class="d"><b>Next</b></div><div class="t">Your decision is minuted here under your initials. STR sign-off must come from a different reviewer.</div></div>
+</div>
+</section>
+<section class="ev">
+<div class="tabs"><span class="tab">Transactions <span class="tn">31</span></span><span class="tab">Network</span><span class="tab">KYC</span><span class="tab on">Tool trace <span class="tn">9</span></span></div>
+<div class="trace"><table><colgroup><col class="s"><col class="t"><col><col class="p"><col class="l"></colgroup><thead><tr><th>Step</th><th>Tool</th><th>Arguments</th><th>Provider</th><th class="r">Latency</th></tr></thead><tbody>
+<tr><td class="tn">1</td><td class="id">get_account_profile</td><td class="id">ACC-7F3A</td><td class="prov">Gemini</td><td><div class="lat"><i style="width:14px"></i><span class="tn">0.6 s</span></div></td></tr>
+<tr><td class="tn">2</td><td class="id">get_transactions</td><td class="id">ACC-7F3A · 72 h</td><td class="prov">Gemini</td><td><div class="lat"><i style="width:26px"></i><span class="tn">1.2 s</span></div></td></tr>
+<tr><td class="tn">3</td><td class="id">get_transactions</td><td class="id">ACC-7F3A · 24 h · sends</td><td class="prov">Gemini</td><td><div class="lat"><i style="width:22px"></i><span class="tn">1.0 s</span></div></td></tr>
+<tr><td class="tn">4</td><td class="id">get_network</td><td class="id">ACC-7F3A · 2 hops</td><td class="prov">Gemini</td><td><div class="lat"><i style="width:52px"></i><span class="tn">2.4 s</span></div></td></tr>
+<tr class="slow"><td class="tn">5</td><td class="id">get_network</td><td class="id">ACC-91D2 · 1 hop</td><td class="prov">Groq (fallback)</td><td><div class="lat"><i style="width:96px;background:var(--amber)"></i><span class="tn">8.3 s</span></div></td></tr>
+<tr><td class="tn">6</td><td class="id">get_transactions</td><td class="id">ACC-91D2 · 24 h</td><td class="prov">Groq</td><td><div class="lat"><i style="width:20px"></i><span class="tn">0.9 s</span></div></td></tr>
+<tr><td class="tn">7</td><td class="id">search_regulations</td><td class="id">"suspicious transaction report timing"</td><td class="prov">Groq</td><td><div class="lat"><i style="width:34px"></i><span class="tn">1.6 s</span></div></td></tr>
+<tr><td class="tn">8</td><td class="id">search_regulations</td><td class="id">"structuring below threshold"</td><td class="prov">Groq</td><td><div class="lat"><i style="width:30px"></i><span class="tn">1.4 s</span></div></td></tr>
+<tr><td class="tn">9</td><td class="id">draft_report</td><td class="id">recommendation: escalate</td><td class="prov">Groq</td><td><div class="lat"><i style="width:40px"></i><span class="tn">1.9 s</span></div></td></tr>
+</tbody></table></div>
+</section>
+</div>
+<div class="decide"><p>The agent recommends. You decide, and the decision is recorded in the audit log.</p>
+<span class="btn">Edit report</span><span class="btn danger">Reject</span><span class="btn">Close with reason</span><span class="btn p">Approve escalation</span></div>
+</main></div>
+</body></html>

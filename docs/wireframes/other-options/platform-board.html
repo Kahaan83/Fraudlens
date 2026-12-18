@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>FraudLens · Platform Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1420;--panel:#161e2d;--line:#253047;--ink:#e8ecf2;--mute:#9aa6ba;--amber:#f2b233;--blue:#3b7ddd;--red:#e5484d;--green:#3db37a}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 Archivo,sans-serif;display:grid;grid-template-columns:216px 1fr 392px}
+.n{font-family:"Archivo Narrow",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+nav{background:#0a0f19;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{font:700 18px Archivo;padding:4px 10px 22px;display:flex;gap:10px;align-items:center}
+.brand i{width:22px;height:22px;border:2px solid var(--amber);border-radius:50%;display:block;position:relative}
+.brand i:after{content:"";position:absolute;width:8px;height:2px;background:var(--amber);right:-7px;bottom:-3px;transform:rotate(45deg)}
+nav a{color:var(--mute);text-decoration:none;padding:9px 10px;border-radius:6px;display:flex;justify-content:space-between;font-weight:500}
+nav a.on{background:var(--panel);color:var(--ink)}
+nav a b{font:600 12px "Archivo Narrow";color:var(--amber)}
+.me{margin-top:auto;border-top:1px solid var(--line);padding:14px 10px 0;color:var(--mute);font-size:13px}
+.me strong{display:block;color:var(--ink);font-weight:600}
+main{display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}
+h1{font:600 22px Archivo;letter-spacing:-.01em}
+.clock{display:flex;gap:18px;color:var(--mute);font-size:13px}
+.clock .n{color:var(--ink);font-size:20px;font-weight:600}
+.filters{display:flex;gap:8px;padding:14px 28px;border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);border-radius:6px;padding:6px 12px;color:var(--mute);font-weight:500;font-size:13px}
+.chip.on{border-color:var(--blue);color:var(--ink);background:#16284a}
+.chip.sp{margin-left:auto}
+table{width:100%;border-collapse:collapse}
+th{font:600 12px "Archivo Narrow";text-transform:uppercase;letter-spacing:.08em;color:var(--mute);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:28px}
+td{padding:0 14px;height:52px;border-bottom:1px solid #1c2537;white-space:nowrap}
+td.n{font-size:17px;font-weight:600}
+.r{text-align:right}
+tr.lit td{background:#2a2414}
+tr.sel td{background:#1a2438}
+.st{font:600 13px "Archivo Narrow";letter-spacing:.06em;text-transform:uppercase}
+.st.amber{color:var(--amber)}.st.blue{color:#7fb0ff}.st.mute{color:var(--mute)}.st.red{color:var(--red)}
+.rule{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:4px;font:600 12px "Archivo Narrow";color:var(--mute)}
+.acc{font-weight:600}.acc small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.score{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.bar{width:54px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}.bar span{display:block;height:100%;background:var(--ink)}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.case{font:700 30px "Archivo Narrow";letter-spacing:.01em}
+.k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
+.rec{display:flex;gap:10px;align-items:baseline}.rec strong{font-size:18px;color:var(--red)}
+.plate{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px;font-size:13px}
+.plate .h{grid-column:1/-1;font-weight:600;font-size:14px;margin-bottom:4px}.plate span{color:var(--mute)}
+.cite{border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--mute)}.cite b{color:var(--ink);font-weight:600}
+.btns{margin-top:auto;display:flex;gap:10px}
+.btn{flex:1;text-align:center;padding:11px;border-radius:6px;font-weight:600;border:1px solid var(--line)}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+</style></head><body>
+<nav>
+<div class="brand"><i></i>FraudLens</div>
+<a class="on" href="#">Alert queue <b class="n">23</b></a>
+<a href="#">Cases</a><a href="#">STR review <b class="n">4</b></a><a href="#">Mule holds <b class="n">2</b></a><a href="#">Evaluation</a><a href="#">Admin</a>
+<div class="me"><strong>K. Shah</strong>Analyst</div>
+</nav>
+<main>
+<header><h1>Alert queue</h1>
+<div class="clock"><div>Demo time<br><span class="n">09 Sep 2022 · 00:48</span></div><div>Budget today<br><span class="n">59 / 400</span></div></div></header>
+<div class="filters"><span class="chip on">Open · 23</span><span class="chip">Report ready · 6</span><span class="chip">Investigating · 3</span><span class="chip">Closed</span><span class="chip">Rule: any</span><span class="chip sp">Sort: score ↓</span></div>
+<table>
+<thead><tr><th>Time</th><th>Case</th><th>Account</th><th class="r">Score</th><th>Rules</th><th class="r">Amount</th><th>Status</th></tr></thead>
+<tbody>
+<tr class="lit sel"><td class="n">00:47</td><td class="n">FL-0909-0142</td><td class="acc">ACC-7F3A<small>Trader · 3 yrs</small></td><td><div class="score"><div class="bar"><span style="width:97%"></span></div><span class="n">0.97</span></div></td><td><span class="rule">R1</span><span class="rule">R3</span></td><td class="n r">9,850.00 USD</td><td><span class="st amber">Report ready</span></td></tr>
+<tr class="lit"><td class="n">00:46</td><td class="n">FL-0909-0139</td><td class="acc">ACC-21C8<small>Salaried · 8 mo</small></td><td><div class="score"><div class="bar"><span style="width:94%"></span></div><span class="n">0.94</span></div></td><td><span class="rule">R2</span></td><td class="n r">48,200.00 EUR</td><td><span class="st amber">Report ready</span></td></tr>
+<tr><td class="n">00:44</td><td class="n">FL-0909-0131</td><td class="acc">ACC-9B07<small>Student · 2 mo</small></td><td><div class="score"><div class="bar"><span style="width:91%"></span></div><span class="n">0.91</span></div></td><td><span class="rule">Model</span></td><td class="n r">7,40,000.00 INR</td><td><span class="st blue">Investigating</span></td></tr>
+<tr><td class="n">00:41</td><td class="n">FL-0909-0127</td><td class="acc">ACC-C412<small>Shop owner · 6 yrs</small></td><td><div class="score"><div class="bar"><span style="width:88%"></span></div><span class="n">0.88</span></div></td><td><span class="rule">R1</span></td><td class="n r">9,990.00 USD</td><td><span class="st blue">Investigating</span></td></tr>
+<tr><td class="n">00:37</td><td class="n">FL-0909-0118</td><td class="acc">ACC-5D6E<small>Retired · 11 yrs</small></td><td><div class="score"><div class="bar"><span style="width:86%"></span></div><span class="n">0.86</span></div></td><td><span class="rule">R3</span></td><td class="n r">12,400.00 GBP</td><td><span class="st mute">New</span></td></tr>
+<tr><td class="n">00:33</td><td class="n">FL-0909-0104</td><td class="acc">ACC-8A19<small>Company · 2 yrs</small></td><td><div class="score"><div class="bar"><span style="width:83%"></span></div><span class="n">0.83</span></div></td><td><span class="rule">R2</span><span class="rule">Model</span></td><td class="n r">2,15,000.00 INR</td><td><span class="st mute">New</span></td></tr>
+<tr><td class="n">00:29</td><td class="n">FL-0909-0097</td><td class="acc">ACC-E03B<small>Salaried · 4 yrs</small></td><td><div class="score"><div class="bar"><span style="width:81%"></span></div><span class="n">0.81</span></div></td><td><span class="rule">Model</span></td><td class="n r">3,310.00 EUR</td><td><span class="st red">Hold due today</span></td></tr>
+<tr><td class="n">00:22</td><td class="n">FL-0909-0081</td><td class="acc">ACC-4F70<small>Freelancer · 1 yr</small></td><td><div class="score"><div class="bar"><span style="width:79%"></span></div><span class="n">0.79</span></div></td><td><span class="rule">R1</span></td><td class="n r">9,700.00 USD</td><td><span class="st mute">New</span></td></tr>
+<tr><td class="n">00:15</td><td class="n">FL-0909-0066</td><td class="acc">ACC-2B9D<small>Trader · 5 yrs</small></td><td><div class="score"><div class="bar"><span style="width:77%"></span></div><span class="n">0.77</span></div></td><td><span class="rule">R2</span></td><td class="n r">61,000.00 CNY</td><td><span class="st mute">New</span></td></tr>
+<tr><td class="n">00:09</td><td class="n">FL-0909-0052</td><td class="acc">ACC-71AC<small>Salaried · 2 yrs</small></td><td><div class="score"><div class="bar"><span style="width:74%"></span></div><span class="n">0.74</span></div></td><td><span class="rule">Model</span></td><td class="n r">1,890.00 USD</td><td><span class="st mute">New</span></td></tr>
+</tbody></table>
+</main>
+<aside>
+<div><div class="k">Case</div><div class="case">FL-0909-0142</div></div>
+<div><div class="k">Agent recommends</div><div class="rec"><strong>Escalate</strong><span>Fan-out · high confidence</span></div></div>
+<div class="plate"><div class="h">ACC-7F3A</div><div><span>Occupation</span><br>Trader</div><div><span>Income band</span><br>5–10 L</div><div><span>Account age</span><br>3 yrs</div></div>
+<div><div class="k">Summary</div>Three sends of 9,850 USD within 6 hours to new counterparties, each just under the 10,000 threshold. One receiver sent 9,600 USD back within 24 hours.</div>
+<div class="cite"><b>PML Rules 2005 · Rule 8(2)</b><br>Report a suspicious transaction to FIU-IND promptly.</div>
+<div class="btns"><span class="btn p">Open case</span><span class="btn">Assign to me</span></div>
+</aside>
+</body></html>

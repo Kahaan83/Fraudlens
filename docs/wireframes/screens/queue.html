@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>FraudLens · Alert queue (mock)</title>
+<link rel="stylesheet" href="cheque.css">
+<style>
+main{display:grid;grid-template-columns:1fr 400px;min-width:0}
+.work{padding:24px 24px 0 32px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.head p{color:var(--mute);margin-top:2px}
+.facts{display:flex;gap:24px;font-size:12px;color:var(--mute)}.facts b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.filters{display:flex;gap:8px}.filters .end{margin-left:auto}
+.tbl{overflow:hidden}
+th:first-child,td:first-child{padding-left:20px}
+tr.sel td{background:var(--sel)}
+tr.chg td{background:var(--chg)}
+tr.open td{border-bottom:0}
+tr.more td{height:auto;padding:0 20px 14px;background:var(--sel)}
+.more-in{display:flex;gap:28px;font-size:13px;color:var(--mute)}.more-in b{color:var(--ink);font-weight:600}
+aside{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.band{padding:20px 24px 16px}
+.band h2{font:600 24px "IBM Plex Mono",monospace;color:#fff;margin:2px 0 14px;letter-spacing:-.02em}
+.micr{grid-template-columns:1fr 1fr 1fr}
+.body{padding:20px 24px;display:flex;flex-direction:column;gap:16px;flex:1}
+.rec{font-size:18px;font-weight:600}.rec em{font-style:normal;color:var(--red)}
+.plate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--sunk);border-radius:8px;padding:12px;font-size:13px}.plate span{display:block;color:var(--mute);font-size:12px}
+.cite{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}.cite b{display:block}
+.btns{margin-top:auto;display:flex;gap:8px}.btns .btn{flex:1}
+</style></head><body>
+<div class="shell">
+<nav class="rail"><div class="brand">FraudLens<span></span></div>
+<a class="on" href="case.html">Alert queue <b>23</b></a><a href="#">Cases</a><a href="#">STR review <b>4</b></a><a href="#">Mule holds <b>2</b></a><a href="#">Evaluation</a><a href="#">Admin</a>
+<div class="me"><strong>K. Shah</strong>Analyst
+<button class="toggle" onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'">Switch light / dark</button></div></nav>
+<main>
+<section class="work">
+<div class="head"><div><h1>Alert queue</h1><p>6 reports are ready for a decision.</p></div>
+<div class="facts"><div>Demo time<b class="tn">09 Sep 2022 · 00:48</b></div><div>Alerts today<b class="tn">59 of 400</b></div></div></div>
+<div class="filters"><span class="chip on">Open · 23</span><span class="chip">Report ready · 6</span><span class="chip">Investigating · 3</span><span class="chip">Closed</span><span class="chip">Any rule</span><span class="chip end">Highest score first</span></div>
+<div class="card tbl"><table><thead><tr><th>Case</th><th>Time</th><th>Account</th><th class="r">Score</th><th>Rules</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>
+<tr class="sel open"><td class="id">FL-0909-0142</td><td class="tn">00:47</td><td class="id">ACC-7F3A</td><td class="r tn">0.97</td><td><span class="rl">R1</span><span class="rl">R3</span></td><td class="r tn">9,850.00 USD</td><td class="s-ready"><span class="dot"></span>Report ready</td></tr>
+<tr class="more"><td colspan="7"><div class="more-in"><span>Typology <b>Fan-out</b></span><span>Recommends <b>Escalate</b>, high</span><span>Transactions in window <b class="tn">31</b></span><span>Investigation <b class="tn">9 steps · 42 s</b></span></div></td></tr>
+<tr class="chg"><td class="id">FL-0909-0139</td><td class="tn">00:46</td><td class="id">ACC-21C8</td><td class="r tn">0.94</td><td><span class="rl">R2</span></td><td class="r tn">48,200.00 EUR</td><td class="s-ready"><span class="dot"></span>Report ready</td></tr>
+<tr><td class="id">FL-0909-0131</td><td class="tn">00:44</td><td class="id">ACC-9B07</td><td class="r tn">0.91</td><td><span class="rl">Model</span></td><td class="r tn">7,40,000.00 INR</td><td class="s-inv"><span class="dot"></span>Investigating</td></tr>
+<tr><td class="id">FL-0909-0127</td><td class="tn">00:41</td><td class="id">ACC-C412</td><td class="r tn">0.88</td><td><span class="rl">R1</span></td><td class="r tn">9,990.00 USD</td><td class="s-inv"><span class="dot"></span>Investigating</td></tr>
+<tr><td class="id">FL-0909-0118</td><td class="tn">00:37</td><td class="id">ACC-5D6E</td><td class="r tn">0.86</td><td><span class="rl">R3</span></td><td class="r tn">12,400.00 GBP</td><td class="s-new"><span class="dot"></span>New</td></tr>
+<tr><td class="id">FL-0909-0104</td><td class="tn">00:33</td><td class="id">ACC-8A19</td><td class="r tn">0.83</td><td><span class="rl">R2</span><span class="rl">Model</span></td><td class="r tn">2,15,000.00 INR</td><td class="s-new"><span class="dot"></span>New</td></tr>
+<tr><td class="id">FL-0909-0097</td><td class="tn">00:29</td><td class="id">ACC-E03B</td><td class="r tn">0.81</td><td><span class="rl">Model</span></td><td class="r tn">3,310.00 EUR</td><td class="s-due"><span class="dot"></span>Hold due today</td></tr>
+<tr><td class="id">FL-0909-0081</td><td class="tn">00:22</td><td class="id">ACC-4F70</td><td class="r tn">0.79</td><td><span class="rl">R1</span></td><td class="r tn">9,700.00 USD</td><td class="s-new"><span class="dot"></span>New</td></tr>
+<tr><td class="id">FL-0909-0066</td><td class="tn">00:15</td><td class="id">ACC-2B9D</td><td class="r tn">0.77</td><td><span class="rl">R2</span></td><td class="r tn">61,000.00 CNY</td><td class="s-new"><span class="dot"></span>New</td></tr>
+</tbody></table></div>
+</section>
+<aside>
+<div class="band"><div class="k">Case</div><h2>FL-0909-0142</h2>
+<div class="micr"><div>Account<b class="id" style="color:#fff">ACC-7F3A</b></div><div>Amount<b class="tn">9,850.00 USD</b></div><div>Status<b>Report ready</b></div></div></div>
+<div class="body">
+<div><div class="k">Agent recommends</div><div class="rec"><em>Escalate</em> · fan-out, high confidence</div></div>
+<div class="plate"><div><span>Occupation</span>Trader</div><div><span>Income band</span>5–10 L</div><div><span>Account age</span>3 yrs</div></div>
+<div><div class="k">Summary</div>Three sends of 9,850 USD within six hours to new counterparties, each just under the 10,000 threshold. One receiver sent 9,600 USD back within a day.</div>
+<div class="cite"><b>PML Rules 2005 · Rule 8(2)</b>Report a suspicious transaction to FIU-IND promptly.</div>
+<div class="btns"><a class="btn p" href="case.html">Open case</a><span class="btn">Assign to me</span></div>
+</div></aside>
+</main></div>
+</body></html>
