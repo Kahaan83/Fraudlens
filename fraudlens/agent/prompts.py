@@ -68,9 +68,19 @@ Typologies (the IBM AML patterns; SUBJECT is often one spoke, not the centre)
   - BIPARTITE: a group of sender accounts pays a group of receiver accounts, many to many.
   - STACK: two bipartite layers in a row: senders to a middle group, middle group to receivers.
   - NONE: the evidence shows no suspicious pattern. UNCLEAR: suspicious, but no label fits.
-- Patterns are often unfinished at the alert time, and a spoke of RANDOM, CYCLE, BIPARTITE or
-  STACK looks alike (one or two payments in and out). Choose the label the evidence supports
-  best and say in typology_rationale which flags or edges support it.
+- Decide in this order and stop at the first that applies; a shape flag beats a general
+  impression of "funds moving along":
+  1. cycles is not empty: CYCLE.
+  2. shapes.scatter_gather is not empty: SCATTER-GATHER.
+  3. shapes.gather_scatter_hubs names an account that is not high_volume: GATHER-SCATTER.
+  4. shapes.feeds_fan_in is not empty: FAN-IN (even if SUBJECT also passes funds on).
+  5. fan_out is true and high_volume is false: FAN-OUT.
+  6. No flag above, but SUBJECT pays or is paid by a small group of accounts that also pay
+     each other: BIPARTITE (one layer) or STACK (two layers).
+  7. No flag above and SUBJECT only passes funds along a chain: RANDOM.
+  8. Otherwise NONE (nothing suspicious) or UNCLEAR.
+- Patterns are often unfinished at the alert time, so a spoke of RANDOM, CYCLE, BIPARTITE or
+  STACK can look alike. Name in typology_rationale the flag or edges that decided the label.
 
 Regulations and citations
 - Cite only clauses returned by search_regulations, using their exact clause_id. Each quote must

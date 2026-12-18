@@ -581,3 +581,47 @@ def test_build_provider_shares_rate_limiters_across_investigations():
     assert a.providers[0].limiter is b.providers[0].limiter
     assert a.providers[1].limiter is b.providers[1].limiter
     assert a.providers[0].limiter is not a.providers[1].limiter
+
+
+def test_gemini_retries_transient_server_errors_only():
+    from google.genai import errors
+
+    from fraudlens.agent.providers.gemini import GeminiProvider
+
+    class Models:
+        def __init__(self, outcomes):
+            self.outcomes, self.calls = list(outcomes), 0
+
+        def generate_content(self, **_):
+            self.calls += 1
+            out = self.outcomes.pop(0)
+            if isinstance(out, Exception):
+                raise out
+            return out
+
+    def provider(outcomes):
+        waits: list[float] = []
+        p = GeminiProvider("k", "m", sleep=waits.append)
+        p._client = type("C", (), {"models": Models(outcomes)})()
+        return p, waits
+
+    # two 503 spikes, then the call fails over: three tries, waits 5 s and 15 s
+    p, waits = provider([errors.ServerError(503, {"error": {}})] * 3)
+    with pytest.raises(ProviderUnavailable):
+        p.complete("s", [{"role": "user", "content": "hi"}], [])
+    assert p._client.models.calls == 3 and waits == [5.0, 15.0]
+    # a 429 is not retried here: the fallback provider owns rate limits
+    p, waits = provider([errors.ClientError(429, {"error": {}})])
+    with pytest.raises(ProviderRateLimited):
+        p.complete("s", [{"role": "user", "content": "hi"}], [])
+    assert p._client.models.calls == 1 and waits == []
+    # one spike, then a good answer: the turn is parsed as usual
+    p, waits = provider([errors.ServerError(503, {"error": {}}), "ok"])
+    import fraudlens.agent.providers.gemini as g
+    parsed = []
+    orig, g.parse_gemini_response = g.parse_gemini_response, lambda r, m: parsed.append(r) or r
+    try:
+        assert p.complete("s", [{"role": "user", "content": "hi"}], []) == "ok"
+    finally:
+        g.parse_gemini_response = orig
+    assert waits == [5.0] and parsed == ["ok"]
