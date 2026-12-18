@@ -214,3 +214,21 @@ def test_cost_by_provider(run, tmp_path):
         "groq": {"requests": 1, "input_tokens": 500, "output_tokens": 20}}
     assert m.cost["per_investigation"]["requests"] == pytest.approx(1.5)
     assert m.cost["median_seconds"] == 120
+
+
+def test_new_run_sample_keeps_other_runs_rows(tmp_path, monkeypatch):
+    """A second run's sample is added beside the first; the first run's marks survive."""
+    monkeypatch.setattr(metrics, "_clauses",
+                        lambda conn, ids: {i: ("current", "text") for i in ids})
+    sample = tmp_path / "citation_sample.csv"
+    with sample.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=metrics.SAMPLE_COLUMNS)
+        writer.writeheader()
+        writer.writerow({"run_id": "1", "report_id": "5", "index": "0", "clause_id": "D:1",
+                         "quote": "q", "supports": "s", "clause_text": "t", "supports_ok": "y"})
+    pool = [(9, 0, {"clause_id": "D:2", "quote": "another quote", "supports": "x"})]
+    out = metrics._citation_sample(None, 2, pool, sample, seed=7)
+    rows = list(csv.DictReader(sample.open(encoding="utf-8")))
+    assert [(r["run_id"], r["supports_ok"]) for r in rows] == [("1", "y"), ("2", "")]
+    assert (out["sample"], out["marked"]) == (1, 0)
+    assert metrics._citation_sample(None, 1, [], sample, seed=7)["supports"] == 1

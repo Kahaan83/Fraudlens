@@ -184,12 +184,16 @@ def citation_metrics(conn: psycopg.Connection, run_id: int, items: list[Item],
 
 
 def _citation_sample(conn, run_id: int, pool: list, path: Path, seed: int) -> dict:
-    """Write the sample unless a sample for this run is already there; read back any marks."""
+    """Add this run's sample unless the file already has one; read back any marks.
+
+    Other runs' rows (and their marks) are kept as they are.
+    """
     path = Path(path)
-    existing = []
+    others, existing = [], []
     if path.is_file():
         with path.open(newline="", encoding="utf-8") as f:
-            existing = [r for r in csv.DictReader(f) if r.get("run_id") == str(run_id)]
+            for r in csv.DictReader(f):
+                (existing if r.get("run_id") == str(run_id) else others).append(r)
     if not existing:
         pool = sorted(pool, key=lambda p: _sample_key(seed, run_id, p[0], p[1]))[:SAMPLE_SIZE]
         texts = _clauses(conn, sorted({str(c.get("clause_id")) for _, _, c in pool}))
@@ -202,6 +206,7 @@ def _citation_sample(conn, run_id: int, pool: list, path: Path, seed: int) -> di
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=SAMPLE_COLUMNS)
             writer.writeheader()
+            writer.writerows([{k: r.get(k, "") for k in SAMPLE_COLUMNS} for r in others])
             writer.writerows(existing)
     marks = [r["supports_ok"].strip().lower()[:1] for r in existing]
     marked = [m for m in marks if m in ("y", "n")]
