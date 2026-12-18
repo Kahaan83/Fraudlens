@@ -6,8 +6,9 @@ export type Me = Schemas["UserOut"];
 export type Role = Me["role"];
 
 /** Every API path is under this prefix; the dev server forwards it to FastAPI. The deployed build sets
- *  VITE_API_BASE to an absolute URL. */
-export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api";
+ *  VITE_API_BASE to the API's absolute URL with no
+ *  `/api` and no trailing slash (a trailing slash is dropped here anyway). */
+export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.trim().replace(/\/+$/, "") || "/api";
 
 /** A non-2xx answer. `error` is the workflow error name (VersionConflict, FourEyesViolation...). */
 export class ApiError extends Error {
