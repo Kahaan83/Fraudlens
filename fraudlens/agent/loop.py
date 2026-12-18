@@ -12,7 +12,7 @@ Guarantees:
 - Every tool step writes a tool_calls row and an audit event in one transaction; model turns
   and the start/end of the investigation are audited too.
 - It ends when draft_report succeeds (report_ready), or saves a needs_more_info report itself
-  after 2 invalid drafts, the tool-call cap, the time limit, a refusal, or a model that stops
+  after 3 invalid drafts, the tool-call cap, the time limit, a refusal, or a model that stops
   without drafting. It returns failed (no report) when every provider fails.
 """
 
@@ -47,7 +47,7 @@ AGENT_TOOLS = (
     "draft_report",
 )
 DRAFT_TOOL = "draft_report"
-MAX_INVALID_DRAFTS = 2
+MAX_INVALID_DRAFTS = 3
 MAX_NUDGES = 1
 MAX_CORRECTIONS = 3
 STORED_RESULT_CHARS = 20_000
@@ -56,6 +56,8 @@ CORRECTION = ("Your last function call was malformed and was not run ({detail}).
               "a valid call whose arguments are a JSON object matching the tool's schema.")
 FINAL_TURN = ("The tool call limit of {cap} has been reached; further evidence calls will not "
               "run. Call draft_report now with your best report from the evidence you have.")
+QUOTE_HINT = (" Each citation quote must be ONE contiguous excerpt of 15-300 characters, copied "
+              "exactly from the clause text: no '...', no joined fragments, no paraphrase.")
 NUDGE = ("You have not saved a report. Call draft_report now with your best report; use "
          "recommendation needs_more_info if the evidence is insufficient.")
 
@@ -152,7 +154,8 @@ class _Run:
         if problems:
             lines = [f"{'/'.join(map(str, e.absolute_path)) or '(arguments)'}: {e.message}"
                      for e in problems[:5]]
-            return None, f"invalid arguments for {call.name}: " + "; ".join(lines)
+            hint = QUOTE_HINT if any("quote" in line for line in lines) else ""
+            return None, f"invalid arguments for {call.name}: " + "; ".join(lines) + hint
         return {**args, "case_id": self.case_id}, None
 
     async def run_call(self, call: ToolCall) -> tuple[str, bool, dict]:

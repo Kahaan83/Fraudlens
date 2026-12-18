@@ -41,6 +41,14 @@ INSTRUCTIONS = (
 )
 
 
+CITATION_HINT = (
+    "quote_not_found: the quote must be ONE contiguous excerpt (15-300 characters) copied "
+    "exactly from that clause's text as search_regulations returned it: no '...', no joined "
+    "fragments, no paraphrase. unknown_clause or withdrawn: use a clause_id that "
+    "search_regulations returned. Fix only the listed citations, or drop them."
+)
+
+
 def _json(obj) -> str:
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
 
@@ -176,7 +184,9 @@ def build_server(
                 " RETURNING id",
                 [case_id, report.model_dump_json(), not errors, json.dumps(errors)],
             ).fetchone()
-        return _json({"errors": errors} if errors else {"report_id": report_id})
+        if not errors:
+            return _json({"report_id": report_id})
+        return _json({"errors": errors, "hint": CITATION_HINT})
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_: Request) -> PlainTextResponse:

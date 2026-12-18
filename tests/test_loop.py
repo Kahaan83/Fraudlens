@@ -209,7 +209,31 @@ def test_tool_cap_produces_needs_more_info(server, conn):
     assert any("tool call limit" in e["message"] for e in report[3])
 
 
-def test_two_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
+def test_three_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
+    case_id = make_case(conn)
+    bad_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)",
+                                         "quote": "within seven working days",
+                                         "supports": "timing"}])
+    long_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)", "quote": "x" * 301,
+                                          "supports": "timing"}])
+    provider = FakeProvider([
+        turn(call("draft_report", 1, report=bad_quote)),
+        turn(draft(2, typology="WIRE-FRAUD")),
+        turn(call("draft_report", 3, report=long_quote)),
+        turn(draft(4)),
+    ])
+    result = run(server, conn, case_id, provider)
+    assert result.status == "needs_more_info" and result.steps == 3
+    rows = reports(conn, case_id)
+    final = [r for r in rows if r[0] == result.report_id][0]
+    assert final[2] is False and final[1]["recommendation"] == "needs_more_info"
+    text = json.dumps(final[3])
+    assert "quote_not_found" in text and "typology" in text
+    assert len(provider.calls) == 3, "the loop stops after the third invalid draft"
+    assert "no '...'" in text, "a too-long quote gets the contiguous-excerpt hint"
+
+
+def test_third_draft_can_still_succeed(server, conn):
     case_id = make_case(conn)
     bad_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)",
                                          "quote": "within seven working days",
@@ -220,13 +244,7 @@ def test_two_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
         turn(draft(3)),
     ])
     result = run(server, conn, case_id, provider)
-    assert result.status == "needs_more_info" and result.steps == 2
-    rows = reports(conn, case_id)
-    final = [r for r in rows if r[0] == result.report_id][0]
-    assert final[2] is False and final[1]["recommendation"] == "needs_more_info"
-    text = json.dumps(final[3])
-    assert "quote_not_found" in text and "typology" in text
-    assert len(provider.calls) == 2, "the loop stops after the second invalid draft"
+    assert result.status == "report_ready" and result.steps == 3
 
 
 def test_every_step_audited(server, conn):

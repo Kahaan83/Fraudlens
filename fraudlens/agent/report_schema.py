@@ -7,9 +7,10 @@ regulation corpus before the report counts as valid.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from fraudlens.corpus.citations import Citation
 
@@ -26,10 +27,34 @@ class TimelineEvent(BaseModel):
     evidence_ref: str
 
 
+_ALIAS = re.compile(r"SUBJECT|ACC-[A-Z0-9]+")
+
+
 class NetworkView(BaseModel):
-    nodes: list[str]
-    edges: list[list[str]]
+    """Aliases and [src, dst, ...] edges. get_network's own shapes are accepted (nodes as
+    [alias, hop], edges with numeric count and total, an edge written as "A -> B") and stored
+    as strings."""
+
+    nodes: list[str | list[str | int]]
+    edges: list[list[str | int | float] | str]
     highlighted_patterns: list[str]
+
+    @field_validator("nodes")
+    @classmethod
+    def _node_aliases(cls, value: list) -> list[str]:
+        return [str(n[0]) if isinstance(n, list) and n else str(n) for n in value]
+
+    @field_validator("edges")
+    @classmethod
+    def _edge_strings(cls, value: list) -> list[list[str]]:
+        out = []
+        for e in value:
+            if isinstance(e, str):  # "ACC-1 -> SUBJECT (Euro, 3)": keep the two aliases
+                e = _ALIAS.findall(e)[:2]
+                if len(e) < 2:
+                    raise ValueError("an edge is [src, dst, ...] with two account aliases")
+            out.append([str(x) for x in e])
+        return out
 
 
 class KycMismatch(BaseModel):
