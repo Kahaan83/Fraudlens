@@ -211,3 +211,72 @@ def test_duplicate_memo_rows_do_not_duplicate_transactions(fixture_settings, tmp
         assert sum(e.count for e in graph.edges) == 11
     finally:
         s.close()
+
+
+# --- shape flags on synthetic graphs (no data) -------------------------------------------------
+
+def _shapes(subject, arcs, degrees=None, shown=None):
+    from fraudlens.tools.evidence import shape_flags
+
+    arcs = set(arcs)
+    shown = shown or {a for arc in arcs for a in arc}
+    return shape_flags(subject, arcs, degrees or {}, shown)
+
+
+def test_shapes_subject_as_feeder_of_fan_in():
+    # S is one of five senders into HUB: the pattern is FAN-IN, seen from a spoke.
+    arcs = [("S", "HUB"), *((f"P{i}", "HUB") for i in range(4))]
+    sh = _shapes("S", arcs)
+    assert sh.feeds_fan_in == ["HUB"] and sh.fed_by_fan_out == []
+    assert (sh.subject_in_degree, sh.subject_out_degree) == (0, 1) and not sh.pass_through
+
+
+def test_shapes_subject_fed_by_fan_out():
+    arcs = [("SRC", "S"), *(("SRC", f"R{i}") for i in range(4))]
+    sh = _shapes("S", arcs)
+    assert sh.fed_by_fan_out == ["SRC"] and sh.feeds_fan_in == []
+
+
+def test_shapes_exact_degrees_override_partial_arcs():
+    # Only one arc into HUB is visible, but its exact window degree says 7 senders.
+    sh = _shapes("S", [("S", "HUB")], degrees={"S": (0, 1), "HUB": (7, 0)})
+    assert sh.feeds_fan_in == ["HUB"]
+
+
+def test_shapes_gather_scatter_hub():
+    arcs = [*((f"I{i}", "S") for i in range(5)), *(("S", f"O{i}") for i in range(5))]
+    sh = _shapes("S", arcs)
+    assert sh.gather_scatter_hubs == ["S"] and sh.pass_through and not sh.high_volume
+
+
+def test_shapes_scatter_gather_in_each_role():
+    mids = ["M1", "M2", "M3"]
+    arcs = [*(("A", m) for m in mids), *((m, "B") for m in mids)]
+    assert _shapes("A", arcs).scatter_gather == [["A", "B", 3]]
+    assert _shapes("B", arcs).scatter_gather == [["A", "B", 3]]
+    assert _shapes("M2", arcs).scatter_gather == [["A", "B", 3]]
+    # two intermediates are not enough
+    two = [*(("A", m) for m in mids[:2]), *((m, "B") for m in mids[:2])]
+    assert _shapes("A", two).scatter_gather == []
+
+
+def test_shapes_chain_is_only_pass_through():
+    sh = _shapes("S", [("A", "S"), ("S", "B"), ("B", "C")])
+    assert sh.pass_through
+    assert not (sh.feeds_fan_in or sh.fed_by_fan_out or sh.gather_scatter_hubs
+                or sh.scatter_gather)
+
+
+def test_shapes_high_volume_and_hidden_accounts_not_named():
+    arcs = {("S", f"O{i}") for i in range(60)}
+    sh = _shapes("S", arcs, shown={"S"} | {f"O{i}" for i in range(10)})
+    assert sh.high_volume and sh.subject_out_degree == 60
+    hub = _shapes("S", [("S", "HUB"), *((f"P{i}", "HUB") for i in range(4))], shown={"S"})
+    assert hub.feeds_fan_in == [], "an account not among the returned nodes is never named"
+
+
+def test_network_returns_shapes(store):
+    mule = store.network(MULE, MULE_AS_OF, hops=1, window_hours=24)
+    assert mule.shapes.gather_scatter_hubs == [MULE] and mule.shapes.pass_through
+    fanin = store.network(FANIN, datetime(2022, 9, 11), hops=1, window_hours=48)
+    assert fanin.shapes.subject_in_degree >= 5 and fanin.shapes.subject_out_degree == 0
