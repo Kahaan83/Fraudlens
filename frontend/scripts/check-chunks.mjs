@@ -11,8 +11,8 @@ import { gzipSync } from "node:zlib";
 // (build/p11-landing-mobile, before the 3D deps were added): index-CIt7pjA_.js, 326972 B raw.
 const ENTRY_GZIP_BASELINE = 98917;
 const ALLOWED_GROWTH = 5 * 1024;
-const HEAVY = /[\\/]node_modules[\\/](three|@react-three[\\/][^\\/]+|gsap)[\\/]/;
-const HEAVY_IMPORT = /from\s+["'](three|@react-three\/[^"']+|gsap)(\/[^"']*)?["']|import\(\s*["'](three|@react-three\/[^"']+|gsap)(\/[^"']*)?["']\s*\)/;
+const HEAVY = /(^|[\\/])node_modules[\\/](three|@react-three[\\/][^\\/]+|gsap)[\\/]/;
+const HEAVY_IMPORT = /(?:from\s+|import\s*\(?\s*)["'](?:three|@react-three\/[^"']+|gsap)(?:\/[^"']*)?["']/;
 
 const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const dist = join(root, "dist");
@@ -20,9 +20,9 @@ const failures = [];
 
 let chunks;
 try {
-  chunks = JSON.parse(readFileSync(join(dist, "chunk-modules.json"), "utf8"));
+  chunks = JSON.parse(readFileSync(join(root, ".cache", "chunk-modules.json"), "utf8"));
 } catch {
-  console.error("check-chunks: dist/chunk-modules.json is missing; run `npm run build` first.");
+  console.error("check-chunks: .cache/chunk-modules.json is missing; run `npm run build` first.");
   process.exit(1);
 }
 const byFile = new Map(chunks.map((c) => [c.file, c]));

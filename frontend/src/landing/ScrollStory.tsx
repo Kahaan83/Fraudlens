@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { beatAt, canRender3D, stepsLit, type Beat } from "./render3d";
 import { BEATS, STORY } from "./story";
@@ -6,6 +6,21 @@ import { StoryStills } from "./StoryStills";
 
 // three.js loads only when the live scene will actually run.
 const Scene = lazy(() => import("./Scene"));
+
+/** A scene that fails to load or to start (a lost chunk, a WebGL error) falls back to the stills,
+ *  never to a blank page. */
+class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 /** What this browser can do. Safe in jsdom: no WebGL there, so the stills show. */
 function detect() {
@@ -51,9 +66,11 @@ function StillFrame({ beat, phone, onLost }: { beat: Beat; phone: boolean; onLos
   const progress = useRef(STILL_AT[beat]);
   return (
     <div className="story-still-capture" data-still={beat}>
-      <Suspense fallback={null}>
-        <Scene progress={progress} active phone={phone} frozen onContextLost={onLost} />
-      </Suspense>
+      <SceneBoundary onError={onLost}>
+        <Suspense fallback={null}>
+          <Scene progress={progress} active phone={phone} frozen onContextLost={onLost} />
+        </Suspense>
+      </SceneBoundary>
     </div>
   );
 }
@@ -64,6 +81,10 @@ function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
   const [beat, setBeat] = useState<Beat>(0);
   const [lit, setLit] = useState(0);
   const [active, setActive] = useState(false);
+  const failed = useRef(onLost);
+  useEffect(() => {
+    failed.current = onLost;
+  }, [onLost]);
 
   // ScrollTrigger only reads how far the section has scrolled; the stage stays put with CSS sticky,
   // so the page scrolls natively and nothing outside this section is touched.
@@ -78,18 +99,23 @@ function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
     let kill = () => {};
     let live = true;
     // gsap, like three, loads only on the live path.
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ gsap }, { ScrollTrigger }]) => {
-      if (!live) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const trigger = ScrollTrigger.create({
-        trigger: el,
-        start: "top top",
-        end: "bottom bottom",
-        onUpdate: (self) => update(self.progress),
-        onRefresh: (self) => update(self.progress),
+    // If it cannot load, the story could not follow the scroll: show the stills instead.
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+      .then(([{ gsap }, { ScrollTrigger }]) => {
+        if (!live) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const trigger = ScrollTrigger.create({
+          trigger: el,
+          start: "top top",
+          end: "bottom bottom",
+          onUpdate: (self) => update(self.progress),
+          onRefresh: (self) => update(self.progress),
+        });
+        kill = () => trigger.kill();
+      })
+      .catch(() => {
+        if (live) failed.current();
       });
-      kill = () => trigger.kill();
-    });
     const seen = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting));
     seen.observe(el);
     return () => {
@@ -104,9 +130,11 @@ function LiveStory({ phone, onLost }: { phone: boolean; onLost: () => void }) {
     <section ref={section} className="story" aria-label="How a case goes through FraudLens">
       <div className="story-stage">
         <div className="story-canvas" aria-hidden="true">
-          <Suspense fallback={null}>
-            <Scene progress={progress} active={active} phone={phone} onContextLost={onLost} />
-          </Suspense>
+          <SceneBoundary onError={onLost}>
+            <Suspense fallback={null}>
+              <Scene progress={progress} active={active} phone={phone} onContextLost={onLost} />
+            </Suspense>
+          </SceneBoundary>
         </div>
         <div className="story-text">
           <p className="story-count mono">{beat + 1} of {BEATS.length}</p>
