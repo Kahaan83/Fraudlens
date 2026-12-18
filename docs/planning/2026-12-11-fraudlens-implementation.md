@@ -1245,18 +1245,18 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api"` in `api.ts` (absolute URL on the deployed build, `/api` everywhere else).
   - `Landing` (default export, lazy-loaded) renders the beats through `StoryStills` for now; Task 11.2 adds the scene in front of it.
 
-- [ ] **Step 1: Fill the fixture.** On Kahaan's laptop with Compose up, read the demo case (`GET /cases/1` as admin) and copy into `STORY` its score, amount and currency, hop count, typology, recommendation, citations' clause ids and each tool call's name and seconds, in order. If the case cannot be read, use alert 1's recorded run in `docs/eval/results.md` and say so in `source`. No other values.
-- [ ] **Step 2: Write the failing tests** in `Landing.test.tsx`:
+- [x] **Step 1: Fill the fixture.** On Kahaan's laptop with Compose up, read the demo case (`GET /cases/1` as admin) and copy into `STORY` its score, amount and currency, hop count, typology, recommendation, citations' clause ids and each tool call's name and seconds, in order. If the case cannot be read, use alert 1's recorded run in `docs/eval/results.md` and say so in `source`. No other values. Done 18 Dec: read case 1 read-only from the Mumbai database (SELECT only), not via GET /cases/1; see decisions log.
+- [x] **Step 2: Write the failing tests** in `Landing.test.tsx`:
   - `shows the landing page at / when signed out`: render `AppRoutes` at `/` with the auth mock signed out; expect the heading of beat 1 and a "See it work" control.
   - `sends a signed-in user from / to their role home`: signed in as analyst at `/`, expect `/alerts`; as reviewer, expect `/str`.
   - `shows the landing page at /about when signed in`.
   - `See it work goes to /login when the demo is online`: MSW `GET /api/health` 200; click; expect the login page.
   - `See it work says the live demo is offline when health fails`: MSW `GET /api/health` network error; click; expect text "The live demo is offline" and no navigation.
   - `every step in the story has a tool and seconds from STORY`: the stills list one entry per `STORY.steps` item, showing `tool` and `seconds` with one decimal.
-- [ ] **Step 3: Run** `npm test -- Landing` → the new tests fail.
-- [ ] **Step 4: Implement.** `Home` renders `<Landing />` (inside `Suspense` with a plain "Loading" fallback) when `state.status` is signed-out, and keeps the existing redirect when signed in. `/about` renders the same. Imports of `Landing` go through `React.lazy` only.
-- [ ] **Step 5: Run** `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` → all pass; the build lists a separate landing chunk.
-- [ ] **Step 6: Commit** `feat(landing): public landing route with the demo-case story`.
+- [x] **Step 3: Run** `npm test -- Landing` → the new tests fail.
+- [x] **Step 4: Implement.** `Home` renders `<Landing />` (inside `Suspense` with a plain "Loading" fallback) when `state.status` is signed-out, and keeps the existing redirect when signed in. `/about` renders the same. Imports of `Landing` go through `React.lazy` only.
+- [x] **Step 5: Run** `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` → all pass; the build lists a separate landing chunk.
+- [x] **Step 6: Commit** `feat(landing): public landing route with the demo-case story`.
 
 ### Task 11.2: The 3D scroll scene and its fallbacks
 
