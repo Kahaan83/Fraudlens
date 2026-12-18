@@ -77,6 +77,12 @@ export function StrDetail() {
   const canAct = me.role === "reviewer" && str.status === "draft";
   const ownEscalation = str.prepared_by !== null && str.prepared_by === me.email;
 
+  let fourEyesLine = "Sign-off is recorded under your name in the audit log.";
+  if (ownEscalation) fourEyesLine = "You approved this escalation, so another reviewer must sign it off (four-eyes rule).";
+  else if (phone) fourEyesLine = str.prepared_by
+    ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
+    : "A second reviewer signs this off (four-eyes rule).";
+
   async function decide(payload: Record<string, unknown>) {
     setBusy(true);
     setProblem(null);
@@ -196,13 +202,7 @@ export function StrDetail() {
               {!canAct && (str.status === "draft"
                 ? "A reviewer signs off drafts."
                 : str.status === "signed_off" ? "Signed off." : "Returned to the analyst.")}
-              {canAct && (ownEscalation
-                ? "You approved this escalation, so another reviewer must sign it off (four-eyes rule)."
-                : phone
-                  ? (str.prepared_by
-                    ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
-                    : "A second reviewer signs this off (four-eyes rule).")
-                  : "Sign-off is recorded under your name in the audit log.")}
+              {canAct && fourEyesLine}
             </p>
             <button type="button" className="btn" onClick={() => void printable()}>Open printable copy</button>
             {canAct && <button type="button" className="btn" onClick={() => { setReturning(true); setProblem(null); }}>Return to analyst</button>}

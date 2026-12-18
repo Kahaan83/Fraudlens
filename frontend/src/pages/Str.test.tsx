@@ -190,6 +190,9 @@ test("each transaction cell carries a label for the phone layout", async () => {
   renderAt("/str/5", "reviewer");
   const cell = (await screen.findByText("TX-0007")).closest("td")!;
   expect(cell).toHaveAttribute("data-label", "Reference");
+  const row = cell.closest("tr")!;
+  expect(within(row).getByText("2022-09-09 10:15")).toHaveAttribute("data-label", "Time");
+  expect(within(row).getByText("9,800 USD to 8000XYZ20")).toHaveAttribute("data-label", "Description");
 });
 
 test("on a phone a 409 on sign-off shows the reload banner above the pinned bar", async () => {

@@ -146,7 +146,7 @@ tr.linked:hover td { background: var(--teal-tint); }
 .minutes .what { padding: 8px 0 8px 12px; }
 
 .evidence { display: flex; flex-direction: column; min-width: 0; }
-.tabs { display: flex; gap: 4px; padding: 12px 24px 0; border-bottom: 1px solid var(--line); background: var(--paper); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 12px 24px 0; border-bottom: 1px solid var(--line); background: var(--paper); }
 .tab { padding: 10px 14px; font: 600 14px var(--sans); color: var(--mute); background: none; border: 0;
   border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
 .tab:hover { color: var(--ink); }
@@ -313,7 +313,6 @@ tr.linked:hover td { background: var(--teal-tint); }
   .band-top { flex-wrap: wrap; gap: 4px 16px; }
   .band h1 { font-size: 22px; }
   .band .back, .band-link { display: inline-flex; align-items: center; min-height: 44px; }
-  .ac-case { min-width: 44px; }
   .micr, .micr.micr-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
   .case-cols { grid-template-columns: minmax(0, 1fr); }
   .report { padding: 16px; border-right: 0; }
@@ -330,7 +329,7 @@ tr.linked:hover td { background: var(--teal-tint); }
   .banner .btn { min-height: 44px; }
 
   /* Phone STR review: cards in the queue; the sign-off bar follows the case view's pinned pattern. */
-  .ac-case { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
+  .ac-case { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .str-doc { max-width: none; padding: 16px; gap: 16px; }
   .str-tx thead { display: none; }
   .str-tx, .str-tx tbody { display: block; }
