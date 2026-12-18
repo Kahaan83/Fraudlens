@@ -292,4 +292,39 @@ tr.linked:hover td { background: var(--teal-tint); }
   .tabbar a[aria-current="page"] { background: var(--rail-on); color: #fff; border-top-color: var(--teal-mark); font-weight: 600; }
   .page { padding: 16px; }
   .page h1 { font-size: 22px; }
+
+  /* Phone alert queue: each alert a card (score, rules, status, then the identifiers); filters behind a toggle. */
+  .filter-toggle { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .filter-toggle .btn { min-height: 44px; }
+  .chip { min-height: 44px; padding: 0 14px; }
+  .alert-cards { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .alert-card { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-height: 44px; }
+  .ac-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .ac-score { font: 600 22px var(--mono); letter-spacing: -0.02em; }
+  .ac-link { display: inline-flex; align-items: center; min-height: 44px; margin: -12px -14px -12px 0; padding: 0 14px; }
+  .ac-link::after { content: ""; position: absolute; inset: 0; }
+  .ac-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+  .row-error { flex-wrap: wrap; }
+
+  /* Phone case view: two columns of fixed fields, report first, decision bar pinned above the tab bar. */
+  .case { min-height: 0; padding-bottom: var(--decide-h, 150px); }
+  .band { padding: 14px 16px 12px; }
+  .band-top { flex-wrap: wrap; gap: 4px 16px; }
+  .band h1 { font-size: 22px; }
+  .band .back { display: inline-flex; align-items: center; min-height: 44px; }
+  .micr, .micr.micr-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .case-cols { grid-template-columns: minmax(0, 1fr); }
+  .report { padding: 16px; border-right: 0; }
+  .kyc { grid-template-columns: minmax(0, 1fr); }
+  .case .desktop-only-note { margin: 0 16px 16px; }
+  .decide { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 19;
+    padding: 10px 16px; max-height: 60vh; overflow-y: auto; }
+  .decide-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .decide-row p { grid-column: 1 / -1; margin-right: 0; font-size: 12px; }
+  .decide .btn { min-height: 44px; }
+  .decide-actions { justify-content: stretch; }
+  .decide-actions .btn { flex: 1 1 0; }
+  .banner { flex-wrap: wrap; margin: 0 16px 16px; scroll-margin-bottom: calc(var(--decide-h, 150px) + 56px + env(safe-area-inset-bottom)); }
+  .banner .btn { min-height: 44px; }
 }

@@ -52,7 +52,14 @@ beforeEach(() => {
   FakeEventSource.last = null;
   vi.stubGlobal("EventSource", FakeEventSource);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); Reflect.deleteProperty(window, "matchMedia"); });
+
+function mockMedia(matches: boolean) {
+  window.matchMedia = ((q: string) => ({
+    matches, media: q, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
 
 test("renders citations with clause ids", async () => {
   renderCase("analyst");
@@ -151,4 +158,33 @@ test("reloads when the run finished before the stream opened", async () => {
 test("back link returns to the queue with its filter", async () => {
   renderCase("analyst", caseDetail(), "/alerts?status=closed");
   expect(await screen.findByRole("link", { name: "Back to the queue" })).toHaveAttribute("href", "/alerts?status=closed");
+});
+
+test("on a phone the case shows the report before the evidence, and the evidence tabs show the DesktopOnly note", async () => {
+  mockMedia(true);
+  renderCase("analyst");
+  const report = await screen.findByRole("region", { name: "Agent report" });
+  const note = screen.getByText(/Best on a larger screen: .*transactions.*network.*KYC.*tool trace/);
+  expect(report.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole("tablist")).toBeNull();
+});
+
+test("on a phone a 409 shows the case-changed banner above the pinned decision bar", async () => {
+  mockMedia(true);
+  server.use(http.post("*/api/cases/42/transition", () =>
+    HttpResponse.json({ detail: "case 42 is at version 4, not 3", error: "VersionConflict" }, { status: 409 })));
+  const { container } = renderCase("analyst");
+  await userEvent.click(await screen.findByRole("button", { name: "Approve escalation" }));
+  const banner = await screen.findByRole("alert");
+  const bar = container.querySelector(".decide")!;
+  expect(banner).toHaveTextContent("This case changed since you opened it");
+  expect(bar.contains(banner)).toBe(false);
+  expect(container.contains(banner)).toBe(true);
+  expect(banner.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("the agent-recommends line is visible on a phone", async () => {
+  mockMedia(true);
+  renderCase("analyst");
+  expect(await screen.findByText(/The agent recommends\. You decide/)).toBeVisible();
 });

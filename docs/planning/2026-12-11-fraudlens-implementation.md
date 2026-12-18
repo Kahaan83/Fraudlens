@@ -1322,11 +1322,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 **Interfaces:**
 - Consumes: `useIsPhone`, `DesktopOnly` (Task 11.4).
 
-- [ ] **Step 1: Write the failing tests:** `on a phone each alert is a card with score, rule ids and status word in that order`; `on a phone the case shows the report before the evidence, and the evidence tabs show the DesktopOnly note`; `on a phone a 409 shows the case-changed banner above the pinned decision bar` (the banner is in the document and not inside the fixed bar); `the agent-recommends line is visible on a phone`.
-- [ ] **Step 2: Run** → fail.
-- [ ] **Step 3: Implement** to spec §5.4: queue rows as cards and filters in a sheet; the clearing band in two columns of fixed fields; the report first; the decision bar fixed to the bottom with the page padded by its height so the last line of the report and the banner stay visible; evidence tabs wrapped in `DesktopOnly`.
-- [ ] **Step 4: Run** `npm test` → pass. In the browser at 390 and 320 (signed in on the laptop): no sideways scroll, decide and reload work.
-- [ ] **Step 5: Commit** `feat(mobile): alert queue and case view on a phone`.
+- [x] **Step 1: Write the failing tests:** `on a phone each alert is a card with score, rule ids and status word in that order`; `on a phone the case shows the report before the evidence, and the evidence tabs show the DesktopOnly note`; `on a phone a 409 shows the case-changed banner above the pinned decision bar` (the banner is in the document and not inside the fixed bar); `the agent-recommends line is visible on a phone`.
+- [x] **Step 2: Run** → fail.
+- [x] **Step 3: Implement** to spec §5.4: queue rows as cards and filters in a sheet; the clearing band in two columns of fixed fields; the report first; the decision bar fixed to the bottom with the page padded by its height so the last line of the report and the banner stay visible; evidence tabs wrapped in `DesktopOnly`.
+- [ ] **Step 4: Run** `npm test` → pass. In the browser at 390 and 320 (signed in on the laptop): no sideways scroll, decide and reload work. `npm test` passes; the browser sub-check is unticked (checked in the combined pass after 11.6).
+- [x] **Step 5: Commit** `feat(mobile): alert queue and case view on a phone`.
 
 ### Task 11.6: Phone STR review and mule holds board
 

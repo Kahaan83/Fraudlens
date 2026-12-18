@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -27,6 +27,19 @@ function mockMedia(matches: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
+/** A matchMedia whose answer can change, so a test can resize the window. */
+function liveMedia(start: boolean) {
+  let matches = start;
+  const listeners = new Set<() => void>();
+  window.matchMedia = ((q: string) => ({
+    get matches() { return matches; }, media: q, onchange: null,
+    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  return (next: boolean) => { matches = next; act(() => listeners.forEach((fn) => fn())); };
+}
+
 beforeEach(() => vi.mocked(getAccessToken).mockResolvedValue("token"));
 afterEach(() => { Reflect.deleteProperty(window, "matchMedia"); });
 
@@ -34,7 +47,7 @@ function renderShell(role: "analyst" | "reviewer" | "admin") {
   server.use(http.get("*/api/users/me", () => HttpResponse.json(me(role))));
   return render(
     <MemoryRouter initialEntries={["/holds"]}><AuthProvider>
-      <Routes><Route element={<Shell />}><Route path="/holds" element={<main>holds</main>} /></Route></Routes>
+      <Routes><Route element={<Shell />}><Route path="/holds" element={<main>holds</main>} /><Route path="/str" element={<main>str page</main>} /></Route></Routes>
     </AuthProvider></MemoryRouter>,
   );
 }
@@ -107,4 +120,44 @@ test("Admin and Evaluation show the note on a phone", () => {
 test("useIsPhone is false without matchMedia", () => {
   render(<DesktopOnly what="x"><p>kids</p></DesktopOnly>);
   expect(screen.getByText("kids")).toBeInTheDocument();
+});
+
+test("the phone menu closes on a route change", async () => {
+  mockMedia(true);
+  renderShell("reviewer");
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "STR review" }));
+  expect(screen.getByText("str page")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the phone menu closes on a pointerdown outside it, not inside it", async () => {
+  mockMedia(true);
+  renderShell("analyst");
+  const btn = await screen.findByRole("button", { name: "Menu" });
+  await userEvent.click(btn);
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Sign out" }));
+  expect(btn).toHaveAttribute("aria-expanded", "true");
+  fireEvent.pointerDown(screen.getByText("holds"));
+  expect(btn).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the phone menu closes after the theme toggle", async () => {
+  mockMedia(true);
+  renderShell("analyst");
+  const btn = await screen.findByRole("button", { name: "Menu" });
+  await userEvent.click(btn);
+  await userEvent.click(screen.getByRole("button", { name: /theme/ }));
+  expect(btn).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the phone menu is closed again when the width leaves phone and returns", async () => {
+  const resize = liveMedia(true);
+  renderShell("analyst");
+  await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
+  resize(false);
+  expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
+  resize(true);
+  expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
 });
