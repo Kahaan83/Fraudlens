@@ -18,7 +18,7 @@
 ## Opening: the landing page (about 45 s)
 
 Say up front: "The data is synthetic (IBM AML HI-Small, pseudonymised). The sign-off you will see
-is illustrative: case 1 has no recorded decision." The page says the same under the last beat.
+is illustrative: case 1 has no recorded decision." The page shows that line under the decide beat, and the synthetic-data line at the bottom.
 
 Open `/about` on the Vercel address (the bare address sends a signed-in laptop to its queue). Scroll
 slowly, one beat per screen. Say, in your own words:
