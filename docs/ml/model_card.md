@@ -192,7 +192,7 @@ The budget is chosen on validation only; primary_test is reported, not used to t
 
 ### Limitations
 - Trained on train only; validation was used for early stopping and model choice, and there is no refit on train+validation.
-- The environment is Python 3.13.17, scikit-learn 1.10.0, NumPy 2.5.5, XGBoost 3.4.1, not the pyproject pins (3.11, 1.9.1, 2.4.6, 3.2.0). Models should be rerun under the pins before the final report.
+- The environment is Python 3.13.17, scikit-learn 1.10.0, NumPy 2.5.5, XGBoost 3.4.1, not the pyproject pins (3.11, 1.9.1, 2.4.6, 3.2.0). Rerun under the pins on 18 Dec: same model chosen, results within noise (see "Reproduction under the pinned versions" below). The live model stays the original run.
 - Validation is a single day, so model choice among close XGBoost settings is noisy.
 - No calibration: scores are not probabilities at 0.1% prevalence.
 - The saved model `models/fl-xgb-graph-9b5806c1.json` and its `.meta.json` are git-ignored.
@@ -204,4 +204,24 @@ The budget is chosen on validation only; primary_test is reported, not used to t
 .venv\Scripts\python.exe ml\training\train_models.py final
 ```
 then `fraudlens.detection.score.score_split("validation"|"primary_test", "fl-xgb-graph-9b5806c1")`.
+
+### Reproduction under the pinned versions (18 Dec 2026)
+A reproduction check of `select` and `final` under the pyproject pins: Python 3.11.9, scikit-learn 1.9.1, NumPy 2.4.6, XGBoost 3.2.0, 2 threads, seed 0. It used the same matrices (`features_graph` sha256 9b5806c1...) on the same i3-8130U laptop, and `select` took 10,365 s. Outputs went to a separate folder and model directory, and nothing live was replaced. The metrics are in `docs/ml/phase010_pinned/`. The held-out splits were scored a second time only to check this, and no choice was made from those numbers.
+
+- **Deterministic parts are identical.** The format prior, all 8 linear candidates and all 4 HistGB candidates give the same validation AP (to 4 decimals) and the same iteration counts. So the data and pipeline reproduce exactly.
+- **XGBoost differs between 3.4.1 and 3.2.0.** Validation AP moves by up to 0.012 and the early-stopping round counts change, which is consistent with a change in XGBoost's row and column sampling. This flipped one close screening call: base_nocal (0.437) beat base (0.425), so the base-group grid ran on base_nocal, and the best base model is now `xgb_base_nocal_d6_spw1`.
+- **The same model is selected**: `xgb_graph_d4_spw1`, with validation AP 0.4928 (original 0.4981) and threshold 0.162 (original 0.133).
+
+| primary_test | Original (3.13 / XGB 3.4.1) | Pinned (3.11 / XGB 3.2.0) |
+|---|---:|---:|
+| Selected model AP | 0.4498 | 0.4388 |
+| Recall @0.1% / 0.5% / 1% | 0.446 / 0.603 / 0.668 | 0.441 / 0.592 / 0.660 |
+| At threshold: alerts / TP / precision / recall | 1,264 / 463 / 0.366 / 0.484 | 1,167 / 455 / 0.390 / 0.476 |
+| Best base-feature model AP | 0.3958 (`xgb_base_d4_spw1`) | 0.3521 (`xgb_base_nocal_d6_spw1`) |
+| Graph minus base AP | +0.054 | +0.087 |
+| Non-ACH positives caught at threshold | 0 of 122 | 0 of 122 (4 false alerts: Bitcoin 3, Cheque 1) |
+
+tail_stress: selected model AP 0.959 (original 0.958), recall 0.785 at the threshold (original 0.792).
+
+**Conclusion.** The findings hold under the pins: graph features help, the selected configuration is the same, and non-ACH laundering is still missed. The headline AP moves by about 0.01, which is within the noise of library-level randomness. The registered model `fl-xgb-graph-9b5806c1` (original run), its score files and its Supabase row are unchanged. Reported numbers stay those of the original run, and this section gives their spread.
 
