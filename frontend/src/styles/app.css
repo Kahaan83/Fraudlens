@@ -269,3 +269,27 @@ tr.linked:hover td { background: var(--teal-tint); }
 .meter-bad { background: var(--amber); }
 .count-col { width: 16%; }
 .desc-col { width: 38%; }
+
+/* Phone shell (max 760px): slim top bar, bottom tab bar in the rail's ink-blue. Desktop is untouched. */
+.desktop-only-note { color: var(--mute); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--paper); }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .shell-phone { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--rail); color: var(--rail-ink); display: flex; align-items: center;
+    justify-content: space-between; min-height: 52px; padding: 0 16px; }
+  .topbar .brand { color: #fff; font-size: 16px; }
+  .topbar .brand::after { margin-top: 3px; width: 40px; }
+  .topbar-menu { min-height: 44px; min-width: 44px; padding: 0 14px; text-align: center; }
+  .topbar-panel { position: absolute; top: 100%; left: 0; right: 0; background: var(--rail); border-top: 1px solid var(--rail-line);
+    border-bottom: 1px solid var(--rail-line); padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .topbar-panel strong { display: block; color: #fff; font-weight: 600; overflow-wrap: anywhere; }
+  .topbar-panel .role { text-transform: capitalize; }
+  .topbar-panel .rail-btn { min-height: 44px; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: var(--rail); border-top: 1px solid var(--rail-line);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 6px 4px; color: var(--rail-ink); text-decoration: none; font: 500 12px/1.2 var(--sans); border-top: 3px solid transparent; }
+  .tabbar a[aria-current="page"] { background: var(--rail-on); color: #fff; border-top-color: var(--teal-mark); font-weight: 600; }
+  .page { padding: 16px; }
+  .page h1 { font-size: 22px; }
+}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DesktopOnly } from "../components/DesktopOnly";
 import { api, type Role, type Schemas } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { istTime } from "../lib/format";
@@ -23,11 +24,13 @@ export function Admin() {
         <h1>Admin</h1>
         <p className="page-lede">Demo clock, users, detection rules, model versions and the audit log. Every change here is written to the audit log.</p>
       </header>
-      <DemoClock />
-      <Users />
-      <Rules />
-      <Models />
-      <AuditLog />
+      <DesktopOnly what="the admin tools">
+        <DemoClock />
+        <Users />
+        <Rules />
+        <Models />
+        <AuditLog />
+      </DesktopOnly>
     </main>
   );
 }

@@ -1308,11 +1308,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `useIsPhone(): boolean`: `matchMedia("(max-width: 760px)")`, updates on change.
   - `<DesktopOnly what="the network graph">{children}</DesktopOnly>`: on a phone renders "Best on a larger screen: {what} needs the width." and no children; otherwise the children.
 
-- [ ] **Step 1: Write the failing tests** (mock `matchMedia`): `on a phone the rail becomes a bottom tab bar with only the role's pages` (reviewer sees STR review, Mule holds, Evaluation; not Alert queue or Admin); `the tab bar links are at least 44px tall` (class check: `.tabbar a` present); `DesktopOnly shows the note on a phone and the children on a desktop`; `Admin and Evaluation show the note on a phone`.
-- [ ] **Step 2: Run** → fail.
-- [ ] **Step 3: Implement.** Below 760 px: `.shell` becomes one column, `.rail` hides, a slim top bar shows the brand and a menu button (theme, sign out), and a fixed bottom `nav.tabbar` holds the same role-filtered links. Desktop is unchanged.
-- [ ] **Step 4: Run** `npm test`, `npm run build` → pass. Check at 1440 that nothing moved.
-- [ ] **Step 5: Commit** `feat(mobile): phone shell with bottom tab bar`.
+- [x] **Step 1: Write the failing tests** (mock `matchMedia`): `on a phone the rail becomes a bottom tab bar with only the role's pages` (reviewer sees STR review, Mule holds, Evaluation; not Alert queue or Admin); `the tab bar links are at least 44px tall` (class check: `.tabbar a` present); `DesktopOnly shows the note on a phone and the children on a desktop`; `Admin and Evaluation show the note on a phone`.
+- [x] **Step 2: Run** → fail.
+- [x] **Step 3: Implement.** Below 760 px: `.shell` becomes one column, `.rail` hides, a slim top bar shows the brand and a menu button (theme, sign out), and a fixed bottom `nav.tabbar` holds the same role-filtered links. Desktop is unchanged.
+- [x] **Step 4: Run** `npm test`, `npm run build` → pass. Check at 1440 that nothing moved. (Tests, typecheck, lint, build, check:chunks pass; the 1440/390/320 look in a browser was not done: the app needs sign-in and no harness was built. Desktop markup and rules are unchanged, phone rules are in one media block.)
+- [x] **Step 5: Commit** `feat(mobile): phone shell with bottom tab bar`.
 
 ### Task 11.5: Phone alert queue and case view
 
