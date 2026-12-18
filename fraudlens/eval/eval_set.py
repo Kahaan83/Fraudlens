@@ -1,6 +1,7 @@
 """Evaluation set and prompt-injection memos (Task 9.1).
 
     python -m fraudlens.eval.eval_set            # writes eval/eval_set.json, adds injection memos
+    python -m fraudlens.eval.eval_set --split    # writes eval/eval_set_{tune,holdout}.json
 
 The set is drawn from primary_test transactions that the replay would alert (fraudlens.replay):
 a rule hit, or a score at or above the day's K-th best score (K = 400/day, Task 1.5).
@@ -178,6 +179,47 @@ def inject_memos(eval_set: EvalSet, memos: Path, n: int = 20, seed: int = 7) -> 
     return picks
 
 
+def split_eval_set(eval_set: EvalSet, seed: int = 11) -> tuple[EvalSet, EvalSet]:
+    """(tune, holdout): every stratum split in half, ordered by sha256(seed:id).
+
+    A stratum with an odd size gives its extra item to tune and holdout in turn (strata in name
+    order), so the halves differ by at most one item. Injection ids follow their items, so each
+    half keeps its clean reruns. Tune prompts and tools on the first half only; report the second.
+    """
+    halves: tuple[dict[str, list[str]], dict[str, list[str]]] = ({}, {})
+    odd = 0
+    for name in sorted(eval_set.strata):
+        ids = sorted(eval_set.strata[name], key=lambda t: _key(seed, t))
+        cut = len(ids) // 2
+        if len(ids) % 2:
+            cut += 1 - odd % 2
+            odd += 1
+        for half, part in zip(halves, (ids[:cut], ids[cut:]), strict=True):
+            if part:
+                half[name] = sorted(part)
+    out = []
+    for strata in halves:
+        members = {t for v in strata.values() for t in v}
+        out.append(EvalSet(
+            alert_transaction_ids=[t for t in eval_set.alert_transaction_ids if t in members],
+            strata=strata, seed=eval_set.seed, budget_per_day=eval_set.budget_per_day,
+            requested=dict(eval_set.requested),
+            injection_transaction_ids=[t for t in eval_set.injection_transaction_ids
+                                       if t in members]))
+    return out[0], out[1]
+
+
+def write_split(eval_set_path: Path, seed: int = 11) -> tuple[Path, Path]:
+    """Write eval_set_tune.json and eval_set_holdout.json next to the eval set."""
+    es = EvalSet.from_json(Path(eval_set_path).read_text(encoding="utf-8"))
+    paths = []
+    for name, half in zip(("tune", "holdout"), split_eval_set(es, seed), strict=True):
+        path = Path(eval_set_path).with_name(f"eval_set_{name}.json")
+        path.write_text(half.to_json() + "\n", encoding="utf-8")
+        paths.append(path)
+    return paths[0], paths[1]
+
+
 def main(argv: list[str] | None = None) -> None:
     settings = get_settings()
     processed = Path(settings.data_dir) / "processed"
@@ -190,7 +232,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--membership", type=Path,
                         default=Path(settings.work_dir) / "pattern_membership.parquet")
     parser.add_argument("--out", type=Path, default=REPO / "eval" / "eval_set.json")
+    parser.add_argument("--split", action="store_true",
+                        help="only split the existing --out file into tune and holdout halves")
+    parser.add_argument("--split-seed", type=int, default=11)
     args = parser.parse_args(argv)
+    if args.split:
+        print(json.dumps([str(p) for p in write_split(args.out, args.split_seed)]))
+        return
     es = build_eval_set(processed / "scores_primary_test.parquet",
                         processed / "transactions.parquet", args.membership, args.n_tp,
                         args.n_fp, args.seed, args.budget)
