@@ -1,7 +1,22 @@
 [
-  { "check": "pinned", "target": "section.story > div.story-stage", "reason": "the spec's scroll story (landing-and-mobile-design 5.2): one pinned section about four screens long, decided by Kahaan; the 1440 finding" },
-  { "check": "section-height", "target": "section.story", "reason": "the scroll story is four screens by design (spec 5.2): its stage sticks while the four beats play; the pitch sections after it are one screen each" },
-  { "check": "hero-screen", "target": "section.story", "reason": "the story's first beat is the hero: its sticky stage is exactly one screen (100svh) and holds the h1; the checker reads the whole 400svh scroll track" },
-  { "check": "moment-none", "target": "(the page)", "reason": "the live 3D scroll story (Tasks 11.1-11.2) is the page's moment; a second dealt kit moment would break DESIGN.md (no decoration) and the 45 s demo" },
-  { "check": "one-heading", "target": "h2#beat-catch", "reason": "the story's four beats are its own h2 steps in one ordered list, kept so screen readers read every beat (P11 review focus: nothing stays hidden)" }
+  {
+    "check": "section-height",
+    "target": "section.story",
+    "reason": "the scroll story is four screens by design (spec 5.2): its stage sticks while the four beats play; the pitch sections after it are one screen each"
+  },
+  {
+    "check": "hero-screen",
+    "target": "section.story",
+    "reason": "the story's first beat is the hero: its sticky stage is exactly one screen (100svh) and holds the h1; the checker reads the whole 400svh scroll track"
+  },
+  {
+    "check": "moment-none",
+    "target": "(the page)",
+    "reason": "the live 3D scroll story (Tasks 11.1-11.2) is the page's moment; a second dealt kit moment would break DESIGN.md (no decoration) and the 45 s demo"
+  },
+  {
+    "check": "one-heading",
+    "target": "h2#beat-catch",
+    "reason": "the story's four beats are its own h2 steps in one ordered list, kept so screen readers read every beat (P11 review focus: nothing stays hidden)"
+  }
 ]

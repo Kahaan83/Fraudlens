@@ -18,7 +18,7 @@ export function OnYourPhone() {
             The four-eyes rule holds there too.
           </p>
         </div>
-        <div className="ui phone" role="img" inert
+        <div className="ui phone" role="img"
           aria-label={`A draft STR for case ${STORY.caseNo} on a phone, with the reviewer's sign-off button`}>
           <header className="band">
             <div className="band-top"><p className="band-title">Draft STR</p></div>

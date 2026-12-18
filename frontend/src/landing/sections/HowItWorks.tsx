@@ -23,7 +23,7 @@ export function HowItWorks() {
           <li><b>Investigation</b> six tool calls, each with its time</li>
           <li><b>Decision</b> an analyst approves, edits, rejects or closes</li>
         </ol>
-        <div className="ui app-frame" role="img" inert
+        <div className="ui app-frame" role="img"
           aria-label={`The FraudLens case view for case ${STORY.caseNo}: the agent's ${STORY.steps.length} tool calls and the analyst's decision bar`}>
           <header className="band">
             <div className="band-top"><p className="band-title">Case {STORY.caseNo}</p></div>

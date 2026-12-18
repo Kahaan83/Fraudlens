@@ -17,7 +17,7 @@ const RULES: { term: string; text: string }[] = [
   },
   {
     term: "Pseudonymised account ids",
-    text: "The model sees case-scoped ids such as ACC-BRLW, never the bank's account numbers.",
+    text: "The agent sees case-scoped ids such as ACC-BRLW, never the bank's account numbers.",
   },
 ];
 
