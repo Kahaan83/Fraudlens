@@ -1,18 +1,28 @@
+import catchStill from "./stills/catch.webp";
+import decideStill from "./stills/decide.webp";
+import investigateStill from "./stills/investigate.webp";
+import reportStill from "./stills/report.webp";
 import { BEATS, STORY } from "./story";
+
+// Frames of the live scene at each beat (captured from `/about?still=N`, light theme). The text
+// beside them carries the content, so they are decorative to screen readers.
+const STILLS = { catch: catchStill, investigate: investigateStill, report: reportStill, decide: decideStill };
 
 const money = (value: number, currency: string) =>
   `${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 
-/** The four beats as stacked still frames: the fallback for reduced motion and no WebGL. */
+/** The four beats as stacked still frames: the fallback for reduced motion, no WebGL, a weak device
+ *  or a lost WebGL context. */
 export function StoryStills() {
   const longest = Math.max(...STORY.steps.map((s) => s.seconds));
   return (
-    <div className="stills">
+    <div className="stills" data-testid="story-stills">
       {BEATS.map((beat, i) => (
         <section key={beat.id} className="still" aria-labelledby={`beat-${beat.id}`}>
           <p className="still-no">{i + 1} of {BEATS.length}</p>
           <h2 id={`beat-${beat.id}`}>{beat.title}</h2>
           <p>{beat.body}</p>
+          <img className="still-frame" src={STILLS[beat.id]} alt="" width={960} height={600} loading="lazy" decoding="async" />
           {beat.id === "catch" && (
             <dl className="band">
               <div><dt>Amount</dt><dd>{money(STORY.amount.value, STORY.amount.currency)}</dd></div>

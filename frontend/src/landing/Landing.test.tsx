@@ -55,6 +55,16 @@ test("has four beats, each with a title", async () => {
   }
 });
 
+test("shows the four stills in jsdom", async () => {
+  // jsdom has no WebGL, so the scroll story falls back to the still frames, text and all.
+  signedOut();
+  renderAt("/");
+  expect(await screen.findByTestId("story-stills")).toBeInTheDocument();
+  for (const beat of BEATS) {
+    expect(screen.getByRole("heading", { name: beat.title })).toBeVisible();
+  }
+});
+
 test("sends a signed-in user from / to their role home", async () => {
   signedIn("analyst");
   const first = renderAt("/");

@@ -1271,16 +1271,16 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
   - `beatAt(progress: number): 0 | 1 | 2 | 3`: scroll progress 0–1 split into four equal beats, clamped.
   - `ScrollStory` pins one section about four screens tall, maps ScrollTrigger progress to `beatAt` and to the camera path, and renders `Scene` when `canRender3D` is true, else `StoryStills`. On `webglcontextlost` it switches to `StoryStills`.
 
-- [ ] **Step 1: Write the failing tests** in `render3d.test.ts`:
+- [x] **Step 1: Write the failing tests** in `render3d.test.ts`:
   - `canRender3D is false without WebGL`, `... with reduced motion`, `... under 4 GB device memory`, and `true with WebGL, no reduced motion and memory unknown`.
   - `beatAt maps 0 → 0, 0.24 → 0, 0.25 → 1, 0.6 → 2, 0.99 → 3, 1.4 → 3, -0.2 → 0`.
   - In `Landing.test.tsx`: `shows the four stills in jsdom` (no WebGL there): all four beat titles visible.
-- [ ] **Step 2: Run** `npm test -- render3d Landing` → fail.
-- [ ] **Step 3: Implement the scene** to spec §5.2: flat, ink-line materials on `--bg` (read the CSS variables at mount, follow `data-theme`); beat 1 a field of drawn accounts with money dots moving along lines and one flow in `--red`; beat 2 the steps from `STORY.steps` lighting in order beside a graph that rearranges into `STORY.typology`'s shape; beat 3 the evidence flattening onto a case file with the teal clearing band and the clause ids; beat 4 square-on, the decider's initials with the guilloche stripe. No bloom or post-processing. Device pixel ratio capped at 1.5 at phone widths, and fewer drawn accounts there.
-- [ ] **Step 4: Make the stills** by capturing the scene at each beat (or SVG drawn to match), saved as WebP under 120 KB each, and use them in `StoryStills`.
-- [ ] **Step 5: Add `check-chunks.mjs`**: after `vite build`, fail if any non-landing chunk contains `three`, `@react-three` or `gsap`, or the entry chunk's gzip size is more than 5 KB above the size recorded in the script (record today's master size first).
-- [ ] **Step 6: Run** `npm test`, `npm run build`, `npm run check:chunks` → pass. In the browser at 1440 and 390: all four beats read; with reduced motion emulated, stills show. On the demo laptop: 60 fps through the scroll (Performance panel).
-- [ ] **Step 7: Commit** `feat(landing): 3D scroll story with still fallbacks`.
+- [x] **Step 2: Run** `npm test -- render3d Landing` → fail.
+- [x] **Step 3: Implement the scene** to spec §5.2: flat, ink-line materials on `--bg` (read the CSS variables at mount, follow `data-theme`); beat 1 a field of drawn accounts with money dots moving along lines and one flow in `--red`; beat 2 the steps from `STORY.steps` lighting in order beside a graph that rearranges into `STORY.typology`'s shape; beat 3 the evidence flattening onto a case file with the teal clearing band and the clause ids; beat 4 square-on, the decider's initials with the guilloche stripe. No bloom or post-processing. Device pixel ratio capped at 1.5 at phone widths, and fewer drawn accounts there.
+- [x] **Step 4: Make the stills** by capturing the scene at each beat (or SVG drawn to match), saved as WebP under 120 KB each, and use them in `StoryStills`.
+- [x] **Step 5: Add `check-chunks.mjs`**: after `vite build`, fail if any non-landing chunk contains `three`, `@react-three` or `gsap`, or the entry chunk's gzip size is more than 5 KB above the size recorded in the script (record today's master size first).
+- [ ] **Step 6: Run** `npm test`, `npm run build`, `npm run check:chunks` → pass. In the browser at 1440 and 390: all four beats read; with reduced motion emulated, stills show. On the demo laptop: 60 fps through the scroll (Performance panel). *(Left unticked: tests, build, chunk check, 1440/390 and reduced motion are done; the 60 fps check was only measured in headless Chrome on this laptop's GPU (mean 140 fps, p95 7.1 ms, 3–5 one-off stalls of 60–140 ms). Kahaan to verify: 60 fps on the demo laptop in a real browser.)*
+- [x] **Step 7: Commit** `feat(landing): 3D scroll story with still fallbacks`.
 
 ### Task 11.3: Pitch sections and copy
 

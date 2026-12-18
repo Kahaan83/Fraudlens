@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import "./landing.css";
 import { liveDemoOnline } from "./liveDemo";
-import { StoryStills } from "./StoryStills";
+import { ScrollStory } from "./ScrollStory";
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ export default function Landing() {
       <p className="landing-note" role="status">
         {offline ? "The live demo is offline. Try again later." : ""}
       </p>
-      <StoryStills />
+      <ScrollStory />
       <p className="landing-data">Synthetic data: IBM AML HI-Small, pseudonymised.</p>
     </main>
   );
