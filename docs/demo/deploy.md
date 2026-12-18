@@ -23,11 +23,13 @@ In development the frontend calls `/api/...` and Vite's proxy strips `/api` befo
 
 Install `cloudflared`, start the stack (`docker compose up -d`), then one of:
 
-- **Quick tunnel** (no account or domain; the address changes each time it starts):
+- **Quick tunnel** (no account or domain; the address changes each time it starts). Cloudflare
+  offers these for testing, with no uptime guarantee, and a new address means a new
+  `VITE_API_BASE` and a Vercel rebuild. Use it for a trial run only:
   `cloudflared tunnel --url http://localhost:8000`. It prints a `https://....trycloudflare.com`
   address. Anything that depends on it (steps 3 and 4) must be redone if it changes, so start it
   once and leave it running through the rehearsal and the demo.
-- **Named tunnel** (a stable address, needs a domain on Cloudflare): `cloudflared tunnel login`,
+- **Named tunnel (recommended for the 24 Dec demo)** (a stable address, needs a domain on Cloudflare): `cloudflared tunnel login`,
   `cloudflared tunnel create fraudlens`, route a hostname to it, and run it with ingress
   `service: http://localhost:8000`.
 
@@ -38,15 +40,21 @@ buffers responses in front.
 
 ## 3. CORS on the API
 
-The browser sends the Vercel origin, so the API must allow it. In the laptop's `.env` (never
-committed), a JSON list, origin only (scheme + host, no path, no trailing slash):
+The browser sends the Vercel origin, so the API must allow it. Put this in the repo-root `.env`
+on the laptop (never committed); `docker-compose.yml`'s shared `x-app` block loads it into the api
+container through `env_file`. It is a JSON list, origins only (scheme + host, no path, no trailing
+slash); `https://your-app.vercel.app` is a placeholder for your production address:
 
 ```
 FRAUDLENS_CORS_ORIGINS=["https://your-app.vercel.app"]
 ```
 
-Add a custom domain or `http://localhost:5173` to the list if used. Then restart so it is read:
-`docker compose up -d --force-recreate api`. Check from the laptop:
+Add a custom domain or `http://localhost:5173` to the list if used. Then
+`docker compose up -d --force-recreate api` picks it up.
+
+Only the production Vercel origin is listed. Vercel preview URLs (`*-git-*.vercel.app` and the
+like) will get CORS errors, and the landing page will show the demo as offline. Test on the
+production URL, or add the preview origin to the JSON list and restart the api. Check from the laptop:
 
 ```
 curl -i -X OPTIONS https://<tunnel>/health -H "Origin: https://your-app.vercel.app" -H "Access-Control-Request-Method: GET"
