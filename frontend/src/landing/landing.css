@@ -1,0 +1,169 @@
+.landing { background: var(--bg); color: var(--ink); min-height: 100vh; font-family: var(--sans); }
+.landing-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 80px;
+  border-bottom: 1px solid var(--line); }
+.landing .brand { font-weight: 700; }
+.landing-note { margin: 0; color: var(--mute); }
+.stills { max-width: 880px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+.still { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.still-no { margin: 0 0 8px; color: var(--mute); font-size: 0.8rem; }
+.still h2 { margin: 0 0 8px; }
+.landing .mono { font-family: var(--mono); }
+.story-band { display: flex; flex-wrap: wrap; gap: 24px; margin: 16px 0 0; padding: 12px 16px;
+  background: var(--teal); color: var(--teal-ink); border-radius: var(--radius); }
+.story-band dt { color: var(--teal-mute); font-size: 0.75rem; }
+.story-band dd { margin: 0; }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.steps li { display: grid; grid-template-columns: 12rem 1fr 5rem; align-items: center; gap: 12px; }
+.steps .bar { height: 6px; background: var(--teal-mark); }
+.decision { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.landing-data { max-width: 880px; margin: 0 auto; padding: 0 24px 24px; color: var(--mute); font-size: 0.85rem; }
+
+/* The scroll story: one section four screens tall; its stage sticks while the page scrolls natively. */
+.story { position: relative; height: 400svh; }
+.story-stage { position: sticky; top: 0; height: 100svh; display: grid; overflow: hidden;
+  grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); background: var(--bg); }
+.story-canvas { grid-column: 2; grid-row: 1; position: relative; min-height: 0; }
+.story-canvas canvas { display: block; }
+.story-text { grid-column: 1; grid-row: 1; padding: 15svh 8px 48px 80px; display: flex; flex-direction: column;
+  gap: 28px; min-width: 0; }
+.story-count { margin: 0; color: var(--mute); font-size: 0.8rem; }
+.story-beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.story-beats li { color: var(--mute); }
+.story-beats h2 { margin: 0; font-size: 1rem; font-weight: 500; line-height: 1.3; transition: color 200ms ease-out; }
+.story-beats li.on { color: var(--ink); }
+.story-beats li.on h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+.story-beats li.on p { margin: 10px 0 0; max-width: 34ch; line-height: 1.5; }
+/* Bodies of the other beats stay in the page for screen readers, out of sight. */
+.story-beats li:not(.on) p { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+.story-detail { min-height: 220px; }
+.story-detail .story-band { margin: 0; }
+.story-cite { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+.trace-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 0.85rem; }
+.trace-steps li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 3.5rem; align-items: center; gap: 10px;
+  color: var(--mute); transition: color 200ms ease-out; }
+.trace-steps li.lit { color: var(--ink); }
+.trace-steps li > span:last-child { text-align: right; }
+.trace-steps .bar { display: block; height: 6px; }
+.trace-steps .bar i { display: block; height: 100%; border-radius: 3px; background: var(--teal-mark);
+  transform: scaleX(0); transform-origin: left; transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+.trace-steps li.lit .bar i { transform: scaleX(1); }
+.story-still-capture { position: fixed; inset: 0; z-index: 10; background: var(--bg); }
+
+@media (max-width: 760px) {
+  .story-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .story-canvas { grid-column: 1; grid-row: 1; }
+  .story-text { grid-column: 1; grid-row: 2; padding: 12px 16px 20px; gap: 10px; }
+  .story-beats li:not(.on) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .story-beats li.on h2 { font-size: 1.35rem; }
+  .story-detail { min-height: 150px; }
+  .trace-steps { font-size: 0.75rem; gap: 6px; }
+  .trace-steps li { grid-template-columns: 9.5rem minmax(0, 1fr) 3rem; }
+}
+.story-detail .story-band { flex-wrap: wrap; gap: 12px 28px; padding: 12px 16px; }
+.still-frame { display: block; width: 100%; height: auto; margin-top: 16px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--bg); }
+
+/* The headline opens the story's first beat, then steps aside (still read by screen readers). */
+@media (min-width: 761px) { .story-text { padding-top: 9svh; } }
+.story-intro h1, .stills-intro h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.08;
+  text-wrap: balance; }
+.intro-sub { margin: 12px 0 0; max-width: 38ch; color: var(--mute); font-size: 1rem; line-height: 1.5; }
+.story-intro.away { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stills-intro { padding: 32px 0 8px; }
+.stills-intro h1 { font-size: 2.5rem; }
+
+/* After the story: the bank-pitch sections, one screen each, paper and 1px lines. */
+.pitch { min-height: 100svh; display: flex; align-items: center; border-top: 1px solid var(--line); }
+.pitch-paper { background: var(--paper); }
+.pitch-wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 56px 80px; display: flex; flex-direction: column;
+  gap: 32px; }
+.pitch-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px 64px; align-items: end; }
+.pitch-head h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1;
+  text-wrap: balance; }
+.pitch-head p { color: var(--ink); font-size: 1.05rem; line-height: 1.55; max-width: 52ch; }
+
+/* How it works: the three hands a case passes through, then the app's own case view. */
+.flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;
+  color: var(--mute); line-height: 1.45; }
+.flow li { border-top: 1px solid var(--ink); padding-top: 10px; }
+.flow b { display: block; color: var(--ink); font-weight: 600; }
+.app-frame { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.app-frame .band, .phone .band { padding: 16px 24px 12px; gap: 10px; }
+.band-title { font: 600 20px var(--mono); color: #fff; letter-spacing: -0.02em; }
+.micr.micr-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.app-frame .trace .c-step { width: 72px; }
+.app-frame .trace .c-tool { width: 240px; }
+.app-frame .trace td { height: 38px; }
+.app-frame .trace th:first-child, .app-frame .trace td:first-child { padding-left: 24px; }
+.app-frame .trace th:last-child, .app-frame .trace td:last-child { padding-right: 24px; }
+.app-frame .lat i { width: calc(var(--w) * 120px); min-width: 4px; }
+.app-frame .decide, .phone .decide { position: static; padding: 12px 24px; }
+
+/* On your phone: the STR sign-off at a phone's width. */
+.pitch-split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 32px 64px; align-items: start; }
+.pitch-split .pitch-head { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.phone-col { justify-self: end; width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.story-cite + .landing-caption { margin-top: 8px; }
+.landing-caption { margin: 0; color: var(--mute); font-size: 0.8rem; }
+.app-frame .btn, .phone .btn { cursor: default; pointer-events: none; }
+.phone { width: 100%; max-height: calc(100svh - 112px); display: flex;
+  flex-direction: column; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 28px; }
+.phone .band { padding: 28px 20px 12px; }
+.phone .micr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.phone .str-doc { flex: 1 1 auto; min-height: 0; overflow: hidden; max-width: none; padding: 16px 20px; gap: 14px; }
+.phone .decide { padding: 12px 20px 24px; }
+.phone .decide-row .btn { flex: 1; min-height: 44px; }
+
+/* Guardrails: a ruled list on the same two columns as the heading above it. */
+.rules > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 4px 64px; padding: 18px 0;
+  border-bottom: 1px solid var(--line); }
+.rules dt { font-size: 1.1rem; font-weight: 600; }
+.rules dd { color: var(--mute); font-size: 1.05rem; line-height: 1.5; max-width: 52ch; }
+
+/* Results: the one real figure, set large, with what it means beside it. */
+.results { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px 64px; align-items: start; }
+.results h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+.figure-note { margin-top: 20px; max-width: 46ch; color: var(--ink); font-size: 1.05rem; line-height: 1.55; }
+.figures { border-top: 1px solid var(--ink); padding-top: 12px; }
+.figures dt { font-size: 1.05rem; font-weight: 600; }
+.figures dd { font-size: clamp(5rem, 14vw, 12rem); font-weight: 600; letter-spacing: -0.04em; line-height: 0.9; margin-top: 24px; }
+
+/* The close. */
+.pitch-close h2 { font-size: clamp(2.25rem, 5vw, 4.5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02;
+  max-width: 18ch; text-wrap: balance; }
+.close-line { color: var(--ink); font-size: 1.15rem; line-height: 1.5; max-width: 48ch; }
+.close-action { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.close-action .btn { min-height: 48px; padding: 12px 22px; font-size: 15px; }
+.close-action .landing-note { padding: 0; }
+.pitch-close .landing-data { max-width: none; margin: 0; padding: 0; }
+
+@media (max-width: 1023px) {
+  .micr.micr-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .story-intro h1 { font-size: 1.5rem; }
+  .story-intro .intro-sub { display: none; }
+  .stills-intro h1 { font-size: 1.9rem; }
+  .landing-top { padding: 12px 16px; }
+  .top-action { flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; text-align: right; }
+  .pitch-wrap { padding: 48px 16px; gap: 24px; }
+  .pitch-head, .pitch-split, .rules > div, .results { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .micr.micr-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-frame .band, .app-frame .decide { padding-left: 16px; padding-right: 16px; }
+  .app-frame .trace .c-step { width: 36px; }
+  .app-frame .trace td.id { font-size: 12px; }
+  .app-frame .trace .c-tool { width: auto; }
+  .app-frame .trace th:first-child, .app-frame .trace td:first-child { padding-left: 16px; }
+  .app-frame .trace th:last-child, .app-frame .trace td:last-child { padding-right: 16px; }
+  .app-frame .lat i { width: calc(var(--w) * 40px); }
+  .app-frame .decide-row { flex-wrap: wrap; }
+  .app-frame .decide-row p { flex-basis: 100%; }
+  .phone-col { justify-self: stretch; width: auto; }
+  .phone { width: auto; max-height: none; }
+  .top-action .btn { min-height: 44px; }
+  .close-action .btn { width: 100%; }
+}
+.top-action { display: flex; align-items: center; gap: 16px; }
+.rules > div:first-child { padding-top: 0; }

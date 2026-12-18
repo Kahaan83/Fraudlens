@@ -8,6 +8,7 @@ import time
 
 import redis
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from fraudlens.api.deps import _pool
@@ -53,6 +54,23 @@ async def server_timing(request: Request, call_next):
     response = await call_next(request)
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - start) * 1000:.1f}"
     return response
+
+
+def add_cors(app: FastAPI, origins: list[str]) -> None:
+    """Let the deployed frontend (another origin) call this API from a browser. Nothing is added
+    for an empty list, so a local run behind the Vite proxy is unchanged."""
+    if not origins:
+        return
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Server-Timing"],
+    )
+
+
+add_cors(app, get_settings().cors_origins)
 
 for module in (alerts, cases, events, str_router, admin, eval, demo, holds):
     app.include_router(module.router)

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { api, ApiError, type Schemas } from "../lib/api";
 import { istTime, sentenceCase } from "../lib/format";
 import { STATUS_LABELS } from "../lib/status";
+import { useIsPhone } from "../lib/useIsPhone";
 
 type Alert = Schemas["AlertOut"];
 type AlertPage = Schemas["AlertPage"];
@@ -23,6 +24,8 @@ function alertsPath(status: string | null, cursor?: string) {
 type Loaded = { key: string; items: Alert[]; next: string | null; error: string | null };
 
 export function AlertQueue() {
+  const phone = useIsPhone();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const status = params.get("status");
   const navigate = useNavigate();
@@ -72,15 +75,63 @@ export function AlertQueue() {
         <p className="page-lede">Highest score first. Open a case to read the agent&rsquo;s report and decide.</p>
       </header>
 
-      <div className="chips" role="group" aria-label="Filter by status">
+      {phone && (
+        <div className="filter-toggle">
+          <button type="button" className="btn" aria-expanded={filtersOpen} aria-controls="queue-filters"
+            onClick={() => setFiltersOpen((o) => !o)}>Filters</button>
+          <span className="muted">{status ? STATUS_LABELS[status] ?? status : "All statuses"}</span>
+        </div>
+      )}
+      {(!phone || filtersOpen) && (
+        <div id="queue-filters" className="chips" role="group" aria-label="Filter by status">
         <button type="button" className="chip" aria-pressed={status === null} onClick={() => pickStatus(null)}>All</button>
         {Object.entries(STATUS_LABELS).map(([value, label]) => (
           <button key={value} type="button" className="chip" aria-pressed={status === value} onClick={() => pickStatus(value)}>
             {label}
           </button>
         ))}
-      </div>
+        </div>
+      )}
 
+      {phone ? (
+        <div className="card-list" aria-busy={current === null}>
+          {current === null && <p className="muted">Loading alerts&hellip;</p>}
+          {current?.error && (
+            <div className="row-error" role="alert">
+              <span>Alerts did not load: {current.error}</span>
+              <button type="button" className="btn" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+            </div>
+          )}
+          {current && !current.error && current.items.length === 0 && (
+            <p className="muted">{status ? "No alerts with this status." : "No alerts yet."}</p>
+          )}
+          <ul aria-label="Alerts" className="alert-cards">
+            {current?.items.map((a) => (
+              <li key={a.id} className="alert-card">
+                <div className="ac-top">
+                  <span className="ac-score tn">{a.score === null ? <span className="muted">&ndash;</span> : a.score.toFixed(2)}</span>
+                  {a.case_id === null
+                    ? <span className="muted">No case yet</span>
+                    : <Link className="id ac-link" to={`/cases/${a.case_id}`} state={back}>Case {a.case_id}</Link>}
+                </div>
+                <div className="ac-rules">
+                  {a.rule_ids.map((r) => <span key={r} className="pill">{r}</span>)}
+                  {a.rule_ids.length === 0 && a.model_version && <span className="pill">Model</span>}
+                </div>
+                <div className={`status s-${a.case_status}`}>
+                  <span className="dot" aria-hidden="true" />
+                  {STATUS_LABELS[a.case_status] ?? a.case_status}
+                </div>
+                <div className="ac-meta muted">
+                  <span className="id">{a.transaction_id}</span>
+                  <span className="tn">{istTime(a.ts)}</span>
+                  {a.typology && <span>{sentenceCase(a.typology)}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
       <div className="table-card">
         <table className="queue" aria-label="Alerts" aria-busy={current === null}>
           <thead>
@@ -141,6 +192,7 @@ export function AlertQueue() {
           </tbody>
         </table>
       </div>
+      )}
 
       {current?.next && (
         <div className="more">

@@ -38,7 +38,15 @@ function renderQueue(path = "/alerts") {
   );
 }
 
+function mockMedia(matches: boolean) {
+  window.matchMedia = ((q: string) => ({
+    matches, media: q, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => vi.mocked(getAccessToken).mockResolvedValue("token"));
+afterEach(() => { Reflect.deleteProperty(window, "matchMedia"); });
 
 test("shows alerts from API", async () => {
   server.use(http.get("*/api/alerts", () => HttpResponse.json({ items: [READY, FRESH], next_cursor: null })));
@@ -118,4 +126,33 @@ test("shows the error and retries", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("database down");
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("TX-0007")).toBeInTheDocument();
+});
+
+test("on a phone each alert is a card with score, rule ids and status word in that order", async () => {
+  mockMedia(true);
+  server.use(http.get("*/api/alerts", () => HttpResponse.json({ items: [READY, FRESH], next_cursor: null })));
+  const { container } = renderQueue();
+  await screen.findByText("TX-0007");
+  expect(container.querySelector("table")).toBeNull();
+  const card = screen.getByText("TX-0007").closest("li")!;
+  const score = within(card).getByText("0.97");
+  const rule = within(card).getByText("R1");
+  const status = within(card).getByText("Report ready");
+  const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(before(score, rule)).toBe(true);
+  expect(before(rule, status)).toBe(true);
+  expect(within(card).getByRole("link", { name: "Case 42" })).toBeInTheDocument();
+});
+
+test("on a phone the filters sit behind a Filters button", async () => {
+  mockMedia(true);
+  server.use(http.get("*/api/alerts", () => HttpResponse.json({ items: [READY], next_cursor: null })));
+  renderQueue();
+  await screen.findByText("TX-0007");
+  const toggle = screen.getByRole("button", { name: "Filters" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("group", { name: "Filter by status" })).toBeNull();
+  await userEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("group", { name: "Filter by status" })).toBeInTheDocument();
 });

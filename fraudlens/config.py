@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     supabase_url: str | None = None
     supabase_jwks_url: str | None = None
 
+    # Browser origins allowed to call the API from another site (the deployed frontend), as a JSON
+    # list: FRAUDLENS_CORS_ORIGINS='["https://your-app.vercel.app"]'. Empty means no CORS headers.
+    cors_origins: list[str] = []
+
     # Auth.
     auth_mode: Literal["supabase", "test"] = "supabase"
     test_jwt_secret: str | None = None
