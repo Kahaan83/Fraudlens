@@ -312,7 +312,8 @@ tr.linked:hover td { background: var(--teal-tint); }
   .band { padding: 14px 16px 12px; }
   .band-top { flex-wrap: wrap; gap: 4px 16px; }
   .band h1 { font-size: 22px; }
-  .band .back { display: inline-flex; align-items: center; min-height: 44px; }
+  .band .back, .band-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .ac-case { min-width: 44px; }
   .micr, .micr.micr-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
   .case-cols { grid-template-columns: minmax(0, 1fr); }
   .report { padding: 16px; border-right: 0; }
@@ -337,6 +338,7 @@ tr.linked:hover td { background: var(--teal-tint); }
   .str-tx tr:last-child { border-bottom: 0; }
   .str-tx td { height: auto; padding: 0; border: 0; }
   .str-tx td:last-child { flex-basis: 100%; }
+  .str-tx td::before { content: attr(data-label); display: block; font: 500 11px/1.4 var(--sans); color: var(--mute); text-transform: uppercase; letter-spacing: 0.04em; }
   .cite { grid-template-columns: minmax(0, 1fr); }
   .cite .id { grid-row: auto; overflow-wrap: anywhere; }
   .decide-form textarea { font-size: 16px; min-height: 88px; width: 100%; }

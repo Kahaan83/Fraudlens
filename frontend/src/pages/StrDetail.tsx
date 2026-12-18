@@ -151,7 +151,7 @@ export function StrDetail() {
             <thead><tr><th scope="col">Reference</th><th scope="col">Time</th><th scope="col">Description</th></tr></thead>
             <tbody>
               {body.transactions.map((t) => (
-                <tr key={t.reference}><td className="id">{t.reference}</td><td className="tn">{t.ts.replace("T", " ").slice(0, 16)}</td><td>{t.description}</td></tr>
+                <tr key={t.reference}><td className="id" data-label="Reference">{t.reference}</td><td className="tn" data-label="Time">{t.ts.replace("T", " ").slice(0, 16)}</td><td data-label="Description">{t.description}</td></tr>
               ))}
             </tbody>
           </table>
@@ -198,8 +198,10 @@ export function StrDetail() {
                 : str.status === "signed_off" ? "Signed off." : "Returned to the analyst.")}
               {canAct && (ownEscalation
                 ? "You approved this escalation, so another reviewer must sign it off (four-eyes rule)."
-                : phone && str.prepared_by
-                  ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
+                : phone
+                  ? (str.prepared_by
+                    ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
+                    : "A second reviewer signs this off (four-eyes rule).")
                   : "Sign-off is recorded under your name in the audit log.")}
             </p>
             <button type="button" className="btn" onClick={() => void printable()}>Open printable copy</button>
