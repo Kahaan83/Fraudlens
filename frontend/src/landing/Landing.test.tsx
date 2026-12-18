@@ -7,6 +7,7 @@ import { AppRoutes } from "../App";
 import { getAccessToken } from "../lib/supabase";
 import { me } from "../test/fixtures";
 import { server } from "../test/server";
+import { liveDemoOnline } from "./liveDemo";
 import { BEATS, STORY } from "./story";
 
 vi.mock("../lib/supabase", () => ({
@@ -100,4 +101,32 @@ test("every step in the story has a tool and seconds from STORY", async () => {
     expect(within(items[i]).getByText(step.tool)).toBeInTheDocument();
     expect(within(items[i]).getByText(`${step.seconds.toFixed(1)} s`)).toBeInTheDocument();
   });
+});
+
+test("says the data is synthetic", async () => {
+  signedOut();
+  renderAt("/");
+  expect(await screen.findByText(/IBM AML HI-Small/)).toBeInTheDocument();
+});
+
+test("an auth error at / goes to /login, not the landing page", async () => {
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+  server.use(http.get("*/api/users/me", () => HttpResponse.json({ detail: "boom" }, { status: 500 })));
+  renderAt("/");
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: BEATS[0].title })).not.toBeInTheDocument();
+});
+
+test("See it work says offline when health returns 500", async () => {
+  signedOut();
+  server.use(http.get("*/api/health", () => new HttpResponse(null, { status: 500 })));
+  renderAt("/");
+  await userEvent.click(await screen.findByRole("button", { name: "See it work" }));
+  expect(await screen.findByText(/The live demo is offline/)).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
+});
+
+test("liveDemoOnline is false when health never answers within the timeout", async () => {
+  server.use(http.get("*/api/health", () => new Promise(() => {})));
+  expect(await liveDemoOnline(50)).toBe(false);
 });

@@ -28,7 +28,8 @@ function LandingPage() {
 function Home() {
   const { state } = useAuth();
   if (state.status === "loading") return <StatusScreen title="Loading" />;
-  if (state.status !== "ready") return <LandingPage />;
+  if (state.status === "signed-out") return <LandingPage />;
+  if (state.status !== "ready") return <Navigate to="/login" replace />;
   return <Navigate to={roleHome(state.me.role)} replace />;
 }
 

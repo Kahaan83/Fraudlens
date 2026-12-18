@@ -31,6 +31,8 @@ export const STORY: StoryCase = {
     { tool: "draft_report", seconds: 0.613 },
   ],
   citations: ["PMLR2005:R8(2)"],
+  // The demo decider's initials, illustrating the human sign-off (spec 5.2). Not a value from case 1:
+  // no decision is recorded on it.
   deciderInitials: "KS",
   source:
     "case 1 (alert 25), investigated 16 Dec 2026, read from the Mumbai project on 18 Dec 2026. " +

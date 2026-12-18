@@ -29,6 +29,7 @@ export default function Landing() {
         {offline ? "The live demo is offline. Try again later." : ""}
       </p>
       <StoryStills />
+      <p className="landing-data">Synthetic data: IBM AML HI-Small, pseudonymised.</p>
     </main>
   );
 }
