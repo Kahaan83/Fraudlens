@@ -198,7 +198,7 @@ Each one screen tall, in `DESIGN.md` style (paper cards, 1px lines, no decoratio
 | 18 Dec | This design approved; plan written; decisions log updated |
 | 19–20 Dec | Landing: route, fixture, scene beats 1–4, fallbacks |
 | 21 Dec | Landing: pitch sections, copy, taste checks; mobile shell + alert queue |
-| 22 Dec | Mobile: case view, STR, holds; PWA manifest; tests; Vercel deploy, tunnel, CORS and Supabase redirect; merge |
+| 22 Dec | Mobile: case view, STR, holds; PWA manifest; tests; Vercel deploy, tunnel, and CORS (no Supabase redirect: email and password sign-in needs none); merge |
 | 23 Dec | Rehearsal on the laptop and a phone, opening with the landing page |
 
 **The landing page opens the 24 Dec demo** (Kahaan, 18 Dec): about 45 seconds scrolling the four
