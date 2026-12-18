@@ -1,0 +1,508 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T06:34:29+00:00",
+  "title": "Design System: FraudLens",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "dark": "#e6ebf2",
+        "tonalRamp": [
+          "#060b15",
+          "#1c2535",
+          "#364257",
+          "#52627c",
+          "#73839f",
+          "#97a6be",
+          "#becadf",
+          "#e6effe"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "dark": "#9aa7bb",
+        "tonalRamp": [
+          "#070b12",
+          "#1f2530",
+          "#3a4251",
+          "#576274",
+          "#778396",
+          "#9ba6b7",
+          "#c1cad8",
+          "#e8eff9"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Cheque Tint",
+        "dark": "#0f1626",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#242623",
+          "#40433f",
+          "#5f625e",
+          "#80837e",
+          "#a3a6a2",
+          "#c7cac6",
+          "#edefec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "dark": "#152036",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#424240",
+          "#61615f",
+          "#828380",
+          "#a4a5a3",
+          "#c9c9c7",
+          "#eeefed"
+        ]
+      },
+      "sunk": {
+        "role": "neutral",
+        "displayName": "Sunk",
+        "dark": "#1b2842",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232622",
+          "#3f433e",
+          "#5e635c",
+          "#7f847d",
+          "#a2a7a1",
+          "#c7cac5",
+          "#edefec"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "dark": "#26334d",
+        "tonalRamp": [
+          "#0a0c09",
+          "#232622",
+          "#3f443d",
+          "#5d635b",
+          "#7e857c",
+          "#a1a79f",
+          "#c6cbc4",
+          "#ecf0eb"
+        ]
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "dark": "#1f2b44",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232623",
+          "#40433f",
+          "#5f635d",
+          "#80847e",
+          "#a3a6a1",
+          "#c7cac6",
+          "#edefec"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail Ink-Blue",
+        "dark": "#0a101d",
+        "tonalRamp": [
+          "#060b15",
+          "#1c2535",
+          "#364257",
+          "#52627c",
+          "#73839f",
+          "#97a6be",
+          "#becadf",
+          "#e6effe"
+        ]
+      },
+      "rail-ink": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "dark": "#aeb9cc",
+        "tonalRamp": [
+          "#080b10",
+          "#21252d",
+          "#3c424d",
+          "#5a626f",
+          "#7a8391",
+          "#9ea6b2",
+          "#c3cad4",
+          "#eaeff6"
+        ]
+      },
+      "rail-on": {
+        "role": "neutral",
+        "displayName": "Rail Current",
+        "dark": "#1d2b47",
+        "tonalRamp": [
+          "#050b18",
+          "#1a253a",
+          "#33425f",
+          "#4e6186",
+          "#6e83a9",
+          "#93a6c8",
+          "#bacae7",
+          "#e4efff"
+        ]
+      },
+      "teal": {
+        "role": "secondary",
+        "displayName": "Clearing Band Teal",
+        "dark": "#0d4f4c",
+        "tonalRamp": [
+          "#00100f",
+          "#002d2b",
+          "#034d4a",
+          "#1e6f6b",
+          "#45918c",
+          "#74b2ae",
+          "#a3d5d1",
+          "#d4f7f4"
+        ]
+      },
+      "teal-ink": {
+        "role": "secondary",
+        "displayName": "Band Text",
+        "dark": "#e3f2f0",
+        "tonalRamp": [
+          "#090c0b",
+          "#212626",
+          "#3c4443",
+          "#5a6462",
+          "#7b8583",
+          "#9ea7a6",
+          "#c3cbca",
+          "#eaf0ef"
+        ]
+      },
+      "teal-mute": {
+        "role": "secondary",
+        "displayName": "Band Label",
+        "dark": "#93cbc6",
+        "tonalRamp": [
+          "#020e0d",
+          "#122a28",
+          "#294946",
+          "#436a67",
+          "#638b88",
+          "#8badaa",
+          "#b4d0cd",
+          "#dff3f1"
+        ]
+      },
+      "teal-tint": {
+        "role": "secondary",
+        "displayName": "Teal Tint",
+        "dark": "#123a3c",
+        "tonalRamp": [
+          "#080c0b",
+          "#202725",
+          "#3c4442",
+          "#596461",
+          "#7a8583",
+          "#9ea7a5",
+          "#c3cbc9",
+          "#eaf0ef"
+        ]
+      },
+      "teal-mark": {
+        "role": "secondary",
+        "displayName": "Teal Mark",
+        "dark": "#3fa59f",
+        "tonalRamp": [
+          "#00110f",
+          "#002e2b",
+          "#004f4a",
+          "#00726c",
+          "#2c948d",
+          "#66b5af",
+          "#99d7d1",
+          "#cdf9f5"
+        ]
+      },
+      "blue": {
+        "role": "primary",
+        "displayName": "Clearing Blue",
+        "dark": "#7b98ff",
+        "tonalRamp": [
+          "#01052c",
+          "#091d5b",
+          "#1c3a8b",
+          "#3258bd",
+          "#517ce4",
+          "#7aa2fd",
+          "#a5c8ff",
+          "#d4eeff"
+        ]
+      },
+      "blue-ink": {
+        "role": "primary",
+        "displayName": "On Blue",
+        "dark": "#0b1220",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Escalation Red",
+        "dark": "#f07068",
+        "tonalRamp": [
+          "#250000",
+          "#500000",
+          "#7e0d07",
+          "#ad291e",
+          "#d55041",
+          "#f27e6e",
+          "#ffac9c",
+          "#ffdace"
+        ]
+      },
+      "red-tint": {
+        "role": "tertiary",
+        "displayName": "Red Tint",
+        "dark": "#3a1d22",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2c2222",
+          "#4b3f3d",
+          "#6d5d5b",
+          "#8e7e7c",
+          "#b0a1a0",
+          "#d2c6c5",
+          "#f5eceb"
+        ]
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Warning Amber",
+        "dark": "#e0a24a",
+        "tonalRamp": [
+          "#1a0500",
+          "#3e1a00",
+          "#643400",
+          "#8c5100",
+          "#b07331",
+          "#cf9863",
+          "#edbf95",
+          "#ffe8c9"
+        ]
+      },
+      "amber-tint": {
+        "role": "tertiary",
+        "displayName": "Amber Tint",
+        "dark": "#33281a",
+        "tonalRamp": [
+          "#0e0b05",
+          "#2a241a",
+          "#494133",
+          "#6a604e",
+          "#8b816f",
+          "#ada494",
+          "#d0c8bb",
+          "#f3eee4"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Signed Green",
+        "dark": "#5cc28c",
+        "tonalRamp": [
+          "#001103",
+          "#002f14",
+          "#03502c",
+          "#1e7346",
+          "#469566",
+          "#75b68d",
+          "#a3d8b5",
+          "#d4fae0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "case-number": {
+        "displayName": "Case Number",
+        "purpose": "The case number in the clearing band."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Login and status headings, the agent's recommendation."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else, tables included."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Section labels and table headers, in mute."
+      },
+      "identifier": {
+        "displayName": "Identifier",
+        "purpose": "Case numbers, pseudonyms, tool names, clause ids."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 1px var(--blue)",
+        "purpose": "Added to the blue border on a focused input. The only shadow in the system."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "transform: translateY(1px)",
+        "purpose": "Buttons and chips while pressed."
+      },
+      {
+        "name": "switch",
+        "value": "120ms ease-out",
+        "purpose": "Admin switch track and knob."
+      }
+    ],
+    "guilloche": "repeating-linear-gradient(90deg, var(--teal) 0 1px, transparent 1px 3px)"
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action colour: the main action on a screen.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Approve escalation</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:var(--radius); border:1px solid var(--line); background:var(--paper); color:var(--ink); font:600 14px var(--sans); cursor:pointer; } .ds-btn:hover { border-color:var(--mute); } .ds-btn:active { transform:translateY(1px); } .ds-btn:focus-visible { outline:2px solid var(--blue); outline-offset:2px; } .ds-btn-primary { background:var(--blue); border-color:var(--blue); color:var(--blue-ink); } .ds-btn-primary:hover { filter:brightness(1.08); border-color:var(--blue); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action: paper with a 1px rule.",
+      "html": "<button class=\"ds-btn2\">Request more info</button>",
+      "css": ".ds-btn2 { display:inline-flex; align-items:center; padding:10px 16px; border-radius:var(--radius); border:1px solid var(--line); background:var(--paper); color:var(--ink); font:600 14px var(--sans); cursor:pointer; } .ds-btn2:hover { border-color:var(--mute); } .ds-btn2:active { transform:translateY(1px); } .ds-btn2:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Queue filters; the pressed one takes the teal tint.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Report ready</button><button class=\"ds-chip\" aria-pressed=\"false\">Investigating</button></div>",
+      "css": ".ds-chips { display:flex; gap:8px; } .ds-chip { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:7px 12px; font:500 13px var(--sans); color:var(--mute); cursor:pointer; } .ds-chip:hover { color:var(--ink); border-color:var(--mute); } .ds-chip:focus-visible { outline:2px solid var(--blue); outline-offset:2px; } .ds-chip[aria-pressed=\"true\"] { background:var(--teal-tint); border-color:var(--teal); color:var(--ink); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field; focus turns the border blue.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input placeholder=\"analyst@bank.in\"></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; font:600 12px var(--sans); color:var(--mute); } .ds-field input { font:14px var(--sans); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; } .ds-field input:focus { border-color:var(--blue); outline:none; box-shadow:0 0 0 1px var(--blue); }"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "The 224px ink-blue rail; current page gets the rail-on fill.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#\" aria-current=\"page\">Alert queue</a><a href=\"#\">STR review</a><a href=\"#\">Mule holds</a></nav>",
+      "css": ".ds-rail { background:var(--rail); padding:16px; width:224px; display:flex; flex-direction:column; gap:4px; font-family:var(--sans); } .ds-rail a { color:var(--rail-ink); text-decoration:none; padding:9px 8px; border-radius:6px; font-weight:500; } .ds-rail a:hover { color:#fff; } .ds-rail a[aria-current=\"page\"] { background:var(--rail-on); color:#fff; } .ds-rail a:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }"
+    },
+    {
+      "name": "Clearing Band",
+      "kind": "custom",
+      "refersTo": "clearing-band",
+      "description": "Case header: case number in mono, then fixed fields in a fixed order.",
+      "html": "<header class=\"ds-band\"><h1>FL-0909-0142</h1><dl class=\"ds-micr\"><div><dt>Account</dt><dd>ACC-7F3A</dd></div><div><dt>Amount</dt><dd>₹4,80,000</dd></div><div><dt>Score</dt><dd>0.91</dd></div><div><dt>Status</dt><dd>Report ready</dd></div></dl></header>",
+      "css": ".ds-band { background:var(--teal); color:var(--teal-ink); padding:18px 32px 14px; display:flex; flex-direction:column; gap:12px; } .ds-band h1 { font:600 26px var(--mono); color:#fff; letter-spacing:-0.02em; margin:0; } .ds-micr { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; border-top:1px solid var(--teal-rule); padding-top:12px; margin:0; font:12px var(--sans); color:var(--teal-mute); } .ds-micr dd { margin:0; color:#fff; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Status",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Dot plus word; hollow = still moving, filled = settled.",
+      "html": "<span class=\"ds-status\"><i class=\"hollow\"></i>Investigating</span> <span class=\"ds-status\"><i class=\"filled\"></i>Report ready</span>",
+      "css": ".ds-status { font:600 14px var(--sans); color:var(--ink); margin-right:16px; } .ds-status i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px; border:1.5px solid var(--ink); } .ds-status i.filled { background:var(--teal-mark); border-color:var(--teal-mark); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "table-card",
+      "description": "Paper card with a 1px rule and 12px corners; no shadow.",
+      "html": "<div class=\"ds-card\"><b>ACC-7F3A</b><span>Hold deadline in 3 h</span></div>",
+      "css": ".ds-card { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-lg); padding:14px 16px; display:flex; flex-direction:column; gap:10px; font:13px var(--sans); color:var(--ink); } .ds-card b { font:600 14px var(--mono); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Clearing Cheque",
+    "overview": "FraudLens borrows from Indian bank paper and turns it into a working screen. The CTS-2010 cheque supplies the palette (a pale green security tint and blue-black ink) and one structure: fixed fields that never move, like the MICR band along a cheque's bottom edge. The case-file noting sheet supplies the other: case history is a list of dated entries, each with the author's initials, so the four-eyes rule shows up as two different sets of initials.\n\nThe screens are dense and calm. Analysts work a queue all day, so nothing shifts, glows or animates for its own sake. Colour says what state something is in. Security print marks what a person has signed.",
+    "keyCharacteristics": [
+      "Pale cheque-tint ground, near-white paper panels, blue-black ink.",
+      "A teal clearing band of fixed fields heads every case.",
+      "One action colour (blue). Red, amber and teal carry state.",
+      "Flat surfaces separated by 1px rules, no shadows.",
+      "Mono type only for identifiers."
+    ],
+    "rules": [
+      {
+        "name": "The State-Not-Decoration Rule",
+        "body": "Colour always means a state. Blue goes only on things you can press. Red only means escalation, overdue or an error. Amber only means a warning or a change.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dot-Plus-Word Rule",
+        "body": "A status is always a dot and a word, never colour alone. A filled dot means settled; a hollow dot means still moving.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-Means-Identifier Rule",
+        "body": "Plex Mono is only for identifiers, never for headings or emphasis.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number uses `font-variant-numeric: tabular-nums`, so columns line up.",
+        "section": "typography"
+      },
+      {
+        "name": "The One-Pixel Rule",
+        "body": "Nothing stands out more than a 1px border would. No drop shadows, glows or glass.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Signature Rule",
+        "body": "Security print marks only something a person has signed. It is never decoration.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do change colours only in `frontend/src/styles/tokens.css`, and define every token for both light and dark.",
+      "Do show a status as a dot plus a word.",
+      "Do keep table columns fixed so only values change when data updates.",
+      "Do put the agent's recommendation on every decision screen, in view, with \"The agent recommends. You decide.\"",
+      "Do use Plex Mono for identifiers and tabular figures for numbers."
+    ],
+    "donts": [
+      "Don't use gradients, glass, glow, or any shadow heavier than a 1px border.",
+      "Don't show a status by colour alone, or use a button that is only an icon.",
+      "Don't put blue on anything that can't be pressed, or red and amber on anything that isn't a state.",
+      "Don't use security print as decoration.",
+      "Don't hide the agent's recommendation behind a click, or put reading content in a modal."
+    ]
+  }
+}

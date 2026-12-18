@@ -1,0 +1,60 @@
+{
+  "title": "Choose the look for the FraudLens frontend",
+  "question": "A fresh hand: two new directions shown on the alert queue, plus the category standard. Each ships in light and dark; the sketch shows its default.",
+  "options": [
+    {
+      "id": "assigned-r1",
+      "kind": "assigned",
+      "label": "Clearing Cheque",
+      "kicker": "THE ROLL",
+      "lineage": "Indian CTS-2010 cheques: pale security tint, blue-black ink, the fixed MICR band along the bottom",
+      "thesis": "Banking paper made into a working screen: a pale security-tint ground, blue-black ink, and fixed fields that always sit in the same place, like a cheque's MICR band.",
+      "palette": ["#eef2ec", "#fbfcf9", "#15233b", "#0f6e6a", "#1c3faa", "#b42318"],
+      "materials": ["grotesque sans with tabular figures, mono only for case and account ids", "security-tint ground (light default)", "night-ink navy (dark variant)"],
+      "viewport": "Left rail, a filter bar, the alert table, and a case preview whose header is a fixed clearing band: case no., account, amount, status.",
+      "risk": "The security pattern must stay a thin band on signed things; spread wider it becomes wallpaper.",
+      "raised": [
+        {"from": "challenger-split-flap", "raise": "Queue columns never move or resize when data updates; only the values change."},
+        {"from": "challenger-metro", "raise": "One accent colour owns every live state (selected, changed, running); nothing else uses it."},
+        {"from": "challenger-labanotation", "raise": "In the tool trace each step's bar length is its real latency, so a slow call is visibly long."},
+        {"from": "challenger-crouwel", "raise": "Everything snaps to one 8px grid and panels reflow by whole grid columns."},
+        {"from": "challenger-streaming", "raise": "Focusing a queue row expands its key facts inline, no modal."},
+        {"from": "challenger-zoo-map", "raise": "An account's role colour is the same in the network graph, the chips and the tables."}
+      ],
+      "html": ".impeccable/mocks/decision/assigned-r1.html"
+    },
+    {
+      "id": "model-pick-r1",
+      "kind": "pick",
+      "label": "Audit Working Papers",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "a chartered accountant's working papers: ruled sheets, red and green tick marks, a tick-mark legend in the margin",
+      "thesis": "Every claim in the agent's report carries a tick mark: green means backed by a tool call, blue means backed by a regulation clause, red means not yet verified. The analyst checks the ticks, not the prose.",
+      "palette": ["#fbfaf7", "#f1efe8", "#262626", "#1b7f4b", "#c8102e", "#1d4ed8"],
+      "materials": ["one sans family with tabular figures", "white ledger ground (light default)", "graphite (dark variant)"],
+      "viewport": "Top bar, the queue with a per-case count of ticked claims, and the selected report with tick marks in a margin and a legend.",
+      "risk": "Familiar to anyone who has seen audit software; the ticks must be drawn icons, never text characters.",
+      "html": ".impeccable/mocks/decision/model-pick-r1.html"
+    },
+    {"id": "challenger-split-flap", "kind": "challenger", "catalogId": "signals-instruments-split-flap-concourse", "label": "Split-flap concourse", "verdict": "declined", "lineage": "rail concourse split-flap boards", "thesis": "Rows ranked by time, letters cascade on change.", "palette": ["#111111", "#f5f5f5", "#f2a900"], "materials": ["flap cells", "steel frame"], "viewport": "A departure board.", "case": "Too close to the board you just passed on.", "risk": "Repeats the rejected direction.", "kept": "Columns never move when data updates."},
+    {"id": "challenger-metro", "kind": "challenger", "catalogId": "digital-design-canon-metro-typographic-tiles", "label": "Metro tiles", "verdict": "declined", "lineage": "flat-tile phone interfaces", "thesis": "Giant cropped lowercase and colour tiles as the interface.", "palette": ["#000000", "#00aba9", "#ffffff"], "materials": ["flat tiles", "panorama"], "viewport": "A sliding panorama of tiles.", "case": "Cropped headlines and tile doors hide a dense queue.", "risk": "Slow to scan.", "kept": "One accent owns every live state."},
+    {"id": "challenger-labanotation", "kind": "challenger", "catalogId": "notation-diagram-systems-labanotation", "label": "Dance notation score", "verdict": "declined", "lineage": "Labanotation scores", "thesis": "Shape is direction, length is duration.", "palette": ["#ffffff", "#111111", "#d9d9d9"], "materials": ["score paper", "shaded blocks"], "viewport": "A vertical staff read upward.", "case": "Nobody in AML reads time bottom to top.", "risk": "Illegible to analysts.", "kept": "A trace step's length is its real latency."},
+    {"id": "challenger-crouwel", "kind": "challenger", "catalogId": "crouwel-grid-specimen", "label": "Grid type specimen", "verdict": "declined", "lineage": "Wim Crouwel grid posters", "thesis": "Letters built on a visible grid.", "palette": ["#ffffff", "#1f4fd8", "#111111"], "materials": ["construction grid", "monumental letters"], "viewport": "A poster of grid letters.", "case": "Monumental type has no job in a queue.", "risk": "Poster, not tool.", "kept": "One grid, whole-column reflow."},
+    {"id": "challenger-streaming", "kind": "challenger", "catalogId": "pop-culture-shelf-streaming-title-card-wall", "label": "Streaming title wall", "verdict": "declined", "lineage": "streaming catalog rows", "thesis": "Poster rows; the focused tile grows.", "palette": ["#141414", "#e50914", "#ffffff"], "materials": ["poster tiles", "dimmed rows"], "viewport": "Rows of artwork.", "case": "Cases have no artwork and need a table.", "risk": "Wrong container.", "kept": "Focus expands facts inline."},
+    {"id": "challenger-zoo-map", "kind": "challenger", "catalogId": "aww2-zoo-gardens-guide-map", "label": "Zoo guide map", "verdict": "declined", "lineage": "illustrated park maps", "thesis": "Flat colour lobes with capsules for controls.", "palette": ["#8ed462", "#f5f1e4", "#ff705d"], "materials": ["flat lobes", "capsules"], "viewport": "A coastline of colour areas.", "case": "Playful tone and overshoot motion fight compliance work.", "risk": "Trivialises cases.", "kept": "One colour per role, everywhere."}
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "A clean analyst SaaS: white ground, slate text, one blue, a neat table. What most AML tools ship, done well.",
+    "palette": ["#ffffff", "#f6f7f9", "#0f172a", "#2563eb", "#dc2626"],
+    "materials": ["clean grid", "one sans family", "light default with a dark variant"],
+    "viewport": "Side nav, filter chips, a sortable alerts table, a detail drawer.",
+    "risk": "Looks like every other compliance dashboard by design.",
+    "html": ".impeccable/mocks/decision/canon.html"
+  },
+  "steer": true,
+  "buildPath": {"value": "code"}
+}
