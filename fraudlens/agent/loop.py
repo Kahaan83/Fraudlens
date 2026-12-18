@@ -62,6 +62,14 @@ NUDGE = ("You have not saved a report. Call draft_report now with your best repo
          "recommendation needs_more_info if the evidence is insufficient.")
 
 
+def score_text(score: float | None) -> str:
+    """The score with its band, as the system prompt defines the bands."""
+    if score is None:
+        return "n/a"
+    band = "very low" if score < 0.05 else "moderate" if score < 0.5 else "high"
+    return f"{score:.4f} ({band})"
+
+
 @dataclass(frozen=True)
 class InvestigationResult:
     status: Literal["report_ready", "needs_more_info", "failed"]
@@ -251,7 +259,7 @@ class _Run:
         if row is not None:
             ts, score, rules = row
             alert = (f" The alert was raised at {ts.isoformat() if ts else 'unknown time'}"
-                     f" with model score {score if score is not None else 'n/a'}"
+                     f" with model score {score_text(score)}"
                      f" and rule hits {', '.join(rules or []) or 'none'}.")
         return (f"Investigate the alerted account SUBJECT.{alert} Gather the evidence you need, "
                 "then call draft_report.")

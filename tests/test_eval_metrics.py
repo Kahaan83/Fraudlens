@@ -232,3 +232,16 @@ def test_new_run_sample_keeps_other_runs_rows(tmp_path, monkeypatch):
     assert [(r["run_id"], r["supports_ok"]) for r in rows] == [("1", "y"), ("2", "")]
     assert (out["sample"], out["marked"]) == (1, 0)
     assert metrics._citation_sample(None, 1, [], sample, seed=7)["supports"] == 1
+
+
+def test_score_only_baseline():
+    def item(aid, stratum):
+        return metrics.Item(alert_id=aid, transaction_id=f"t{aid}", variant="normal",
+                            stratum=stratum, injected=False, status="report_ready",
+                            report_id=None, case_id=None, body=None, seconds=None)
+
+    items = [item(1, "tp:FAN-IN"), item(2, "tp:CYCLE"), item(3, "fp:decile01"),
+             item(4, "fp:decile10")]
+    d = metrics.score_only(items, {1: 0.9, 2: 0.1, 3: 0.001, 4: 0.5})
+    assert d["matrix"]["tp"]["escalate"] == 1 and d["matrix"]["fp"]["escalate"] == 1
+    assert d["escalate_precision"] == 0.5 and d["fp_closed"] == 0.5

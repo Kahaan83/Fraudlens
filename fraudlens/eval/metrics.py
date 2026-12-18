@@ -342,12 +342,71 @@ def write_results(path: Path, m: EvalMetrics, **run) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+SCORE_ONLY_THRESHOLD = 0.1815  # the first eval day's alert threshold (K = 400)
+
+
+def score_only(items: list[Item], scores: dict[int, float],
+               threshold: float = SCORE_ONLY_THRESHOLD) -> dict:
+    """The baseline that escalates when the alert's score is at or above `threshold`."""
+    as_agent = [Item(**{**asdict(i), "body": {"recommendation": "escalate"
+                                               if scores.get(i.alert_id, 0) >= threshold
+                                               else "close"}}) for i in items]
+    return decision_metrics(as_agent)
+
+
+def compare(conn: psycopg.Connection, run_ids: list[int], transaction_ids: set[str]) -> dict:
+    """Decision and typology numbers of each run on the same items, plus score-only."""
+    out: dict = {}
+    for run_id in run_ids:
+        base = [i for i in baseline(load_items(conn, run_id))
+                if i.transaction_id in transaction_ids]
+        conf = Counter((i.body or {}).get("confidence") for i in base)
+        out[f"run {run_id}"] = {"items": len(base), "decision": decision_metrics(base),
+                                "typology": typology_metrics(base),
+                                "confidence": {k: conf[k] for k in ("high", "medium", "low")}}
+        if "score-only" not in out:
+            scores = dict(conn.execute(
+                "SELECT i.alert_id, a.score FROM eval_items i JOIN alerts a ON a.id = i.alert_id"
+                " WHERE i.run_id = %s", [run_id]).fetchall())
+            out["score-only"] = {"items": len(base), "decision": score_only(base, scores)}
+    return out
+
+
+def render_compare(result: dict) -> str:
+    lines = ["| | items | TP escalated | FP escalated | escalate precision | recall |"
+             " FP closed | needs_more_info | typology |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for name, r in result.items():
+        d, mx = r["decision"], r["decision"]["matrix"]
+        n_tp, n_fp = sum(mx["tp"].values()), sum(mx["fp"].values())
+        t = r.get("typology")
+        lines.append(
+            f"| {name} | {r['items']} | {mx['tp']['escalate']}/{n_tp} | {mx['fp']['escalate']}/"
+            f"{n_fp} | {_pct(d['escalate_precision'])} | {_pct(d['escalate_recall'])} |"
+            f" {_pct(d['fp_closed'])} | {d['needs_more_info']} |"
+            + (f" {t['correct']}/{t['denominator']} |" if t else " n/a |"))
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m fraudlens.eval.metrics")
     parser.add_argument("run_id", type=int)
+    parser.add_argument("--compare", type=int, nargs="*", default=None, metavar="RUN",
+                        help="print a table of these runs and score-only on --items instead")
+    parser.add_argument("--items", type=Path, default=None,
+                        help="an eval-set JSON whose items the comparison is limited to")
     args = parser.parse_args(argv)
     settings = get_settings()
     with db.connect(settings.database_url, autocommit=True) as conn:
+        if args.compare is not None:
+            from fraudlens.eval.eval_set import EvalSet
+
+            runs = [args.run_id, *args.compare]
+            ids = (set(EvalSet.from_json(args.items.read_text(encoding="utf-8"))
+                       .alert_transaction_ids) if args.items
+                   else {i.transaction_id for i in load_items(conn, args.run_id)})
+            print(render_compare(compare(conn, runs, ids)))
+            return
         m = compute_metrics(conn, args.run_id)
     print(json.dumps(asdict(m), default=str, indent=1))
 
