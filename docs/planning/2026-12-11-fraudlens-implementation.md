@@ -27,7 +27,7 @@ Redis/Celery run replay and investigations; FastAPI serves a React frontend. The
 
 **Rule for everyone (people and Claude sessions):** when a task is done, tick its steps below, update this table and the open items, add any decisions to `docs/decisions/decisions.md`, and commit that with the task. Pull before you start; this section is how we know what is done.
 
-_Last updated: 16 Dec 2026 (Kahaan): Supabase moved to Mumbai (ap-south-1) and rebuilt: migrations 0001-0008 and 9001, model registered, corpus re-indexed (1,625 clauses), one simulated hour replayed (59 alerts), case 1 re-investigated, roles set; API latency fixes (case view 3-6 s to about 1.1 s before the move). Before that: frontend checked live against Supabase (all pages, light and dark; four display fixes, Compose `api` now mounts `./data`); migrations 0004 and 0008 applied to Supabase; roles set (Kahaan admin, Hitaksh reviewer, a third account analyst). P8 Frontend Tasks 8.1-8.6 merged to `master` via PR #24. Next for Kahaan: Task 9.4 (run `python -m fraudlens.eval.eval_set`, then the evaluation run). Earlier (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
+_Last updated: 18 Dec 2026 (Kahaan): P11 Landing page and mobile decision screens designed and planned (`build/p11-landing-mobile`; spec `docs/architecture/2026-12-18-landing-and-mobile-design.md`); the extra-feature gate was changed so P11 is built before 24 Dec (see decisions log). Before that, 16 Dec (Kahaan): Supabase moved to Mumbai (ap-south-1) and rebuilt: migrations 0001-0008 and 9001, model registered, corpus re-indexed (1,625 clauses), one simulated hour replayed (59 alerts), case 1 re-investigated, roles set; API latency fixes (case view 3-6 s to about 1.1 s before the move). Before that: frontend checked live against Supabase (all pages, light and dark; four display fixes, Compose `api` now mounts `./data`); migrations 0004 and 0008 applied to Supabase; roles set (Kahaan admin, Hitaksh reviewer, a third account analyst). P8 Frontend Tasks 8.1-8.6 merged to `master` via PR #24. Next for Kahaan: Task 9.4 (run `python -m fraudlens.eval.eval_set`, then the evaluation run). Earlier (Hitaksh): P7 Tasks 7.1-7.2 (mule debit-hold state machine, NCRP pack, hold API, deadline ticker) merged to `master` (PR #23, d7c306e), CI green (514 passed); Kahaan applies migration 0004 to Supabase. Before that (Hitaksh): P9 Tasks 9.1-9.3 merged to `master` (PR #22), CI green; Task 9.4 run is next (Kahaan). Earlier (Kahaan): two rounds of audit fixes merged to `master` and pushed. Next for Kahaan: P8 Frontend._
 
 | Phase | Owner | Status | Where / notes |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ _Last updated: 16 Dec 2026 (Kahaan): Supabase moved to Mumbai (ap-south-1) and r
 | P8 Frontend | Kahaan | **Done** (merged to `master` 16 Dec) | Tasks 8.1-8.6: scaffold, auth, API client, `GET /users/me`, CI job `frontend`; alert queue; case view; STR review; mule holds board; admin and evaluation pages. Merged via PR #24; CI run 49756290314 green (python 523 passed, frontend 50). Left: live check with the Supabase anon key (see Phase log). Look: `DESIGN.md`. |
 | P9 Evaluation | Hitaksh | **Build done, run pending** (merged to `master` 16 Dec) | Tasks 9.1-9.3 done and merged to `master` (PR #22, 3a5031f; CI green, 487 passed). Left: Task 9.4, the free-tier run (Kahaan, Compose) and the timed study (see Phase log). |
 | P10 Ship | both | Not started | |
+| P11 Landing + mobile | Kahaan | **Planned** (18 Dec) | `build/p11-landing-mobile`. Design and plan only; Tasks 11.1-11.8 not started. Target: merged 22 Dec; the landing page opens the 24 Dec demo. |
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 - **P0 Foundation**: merged 130a71e, Kahaan + Hitaksh. Nothing left.
@@ -57,6 +58,7 @@ _Last updated: 16 Dec 2026 (Kahaan): Supabase moved to Mumbai (ap-south-1) and r
 - **P3 Regulatory corpus**: Hitaksh, 14 Dec 2026. Tasks 3.1-3.2 merged via PR #3 (b89f249); 3.3-3.5 merged 7639914 (`build/p3-corpus`, CI green on f47690a). Task 3.3 Step 3's live part (indexing the real corpus into Supabase) done by Kahaan on 15 Dec: 1,625 clauses. Hand-off: re-run the same command after any change to `corpus/sources/`; it only re-embeds clauses that changed.
 
 **Open items**
+- **Gate change (18 Dec, Kahaan):** P11 goes in before the review. Hitaksh to be told (the plan is shared). Risk: Kahaan's time on P11 (19-22 Dec) overlaps the Task 9.4 run and P10; the P11 cut order is in the spec §5.5. Who: Kahaan.
 - **History was rewritten on 12 Dec 2026** to remove a Claude co-author line from commit "Add FraudLens data pipeline". Every commit from that one onward has a new hash. Hitaksh: re-clone, or `git fetch` then `git reset --hard origin/master` (and the same for `fraudlens-data-ml-pipeline`), before pushing anything. Otherwise the old commits come back.
 - Put `FRAUDLENS_PSEUDONYM_SECRET` (and the Gemini/Groq keys for P4's live check) in `.env`. The toolserver refuses to start with the dev default. _(14 Dec: Kahaan's `.env` has the secret and the Gemini/Groq keys; the Supabase URLs are still empty and `FRAUDLENS_DATABASE_URL` is still localhost.)_
 - Hitaksh: run `sha256sum` on your three HI-Small files and compare with Kahaan's in `docs/decisions/decisions.md` (search "Raw sha256"). If they match, you both have the identical download.
@@ -150,6 +152,8 @@ Until Task 1.5 lands, P2–P4 use the fixture dataset from Task 0.5.
 2. A cached end-to-end click path (alert, investigate from cache, four-eyes, STR) runs on Kahaan's laptop.
 3. The demo script names the screen where the P7 debit hold appears, and P7 is on track to merge by 22 Dec.
 4. The demo investigation is cached or under 120 s.
+
+**Changed 18 Dec (Kahaan):** P11 (landing page and mobile decision screens) is built before 24 Dec in full, outside this gate; see `decisions.md` "Gate change". The rest of this rule still applies to any other extra.
 
 If it passes, the extra is capped at 3 hours, read-only, behind a flag, one owner, with nothing on the main demo path changed. Cut it at the cap, and delete it if it is not done by 22 Dec. The candidate is a mule-ring view that shows the P7 hold on screen; it adds no new capability. Polish is not a separate track: it is a named cached-run rehearsal in P10 on 23 Dec (under 5 minutes, Kahaan owns the fallback).
 
@@ -1192,3 +1196,174 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 - Limitations to state: synthetic data; IBM ≠ Indian UPI patterns; the free-tier provider may retain inputs; small timed study; mule-hold holidays not modelled.
 - [ ] Expected: rehearsal on 23 Dec under 12 minutes; all CI jobs green on `master`.
 - [ ] **Commit** with message `docs: README, proposal updates, demo materials`.
+
+---
+
+## P11 Landing page and mobile decision screens (Kahaan, 18–22 Dec)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this phase task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A public landing page whose live 3D scroll story shows the agent catching fraud, investigating step by step, and a person deciding; plus phone layouts for the four decision screens, deployed so a phone can use them.
+
+**Architecture:** The landing page is a lazy-loaded route inside the existing SPA (react-three-fiber scene driven by GSAP ScrollTrigger, still frames as the fallback), reading a small committed fixture taken from the demo case. The mobile work is CSS breakpoints plus two small components in the same pages. The build is deployed to Vercel; the API stays on Kahaan's laptop behind a Cloudflare tunnel, with an API base URL set at build time and CORS on FastAPI.
+
+**Tech Stack:** Vite + React 19 + TypeScript, `three`, `@react-three/fiber`, `@react-three/drei`, `gsap` (ScrollTrigger), Vitest + Testing Library + MSW; FastAPI `CORSMiddleware`; Vercel; `cloudflared`.
+
+**Spec:** `docs/architecture/2026-12-18-landing-and-mobile-design.md`. The extra-feature gate was changed for this phase on 18 Dec (Kahaan); see `decisions.md`.
+
+### P11 Global Constraints
+
+- Deadline: merged by **22 Dec**; the landing page opens the **24 Dec** demo (about 45 s), checked in the 23 Dec rehearsal (Task 10.4), which must still fit 12 minutes.
+- **Signed-in users are never shown the landing page at `/`**: they still go to `roleHome(role)`. The existing click path must not change.
+- `DESIGN.md` applies to the landing page: no gradients, glass, glow, bloom or shadows heavier than a 1px border; `--red` only on the flagged flow; `--blue` only on what you can press; the guilloche stripe only at beat 4 (the person's sign-off).
+- Every figure on the landing page comes from the demo-case fixture, `docs/ml/model_card.md` (AP 0.450) or P9 results. Never invent a number, customer or bank. The page says the data is synthetic (IBM AML HI-Small).
+- `three`, `@react-three/*` and `gsap` are imported only under `frontend/src/landing/`; the main chunk must not grow by more than 5 KB gzipped.
+- Phone breakpoint: `max-width: 760px`. Tap targets at least 44 px. Phone layouts only for: alert queue, case view (report + decision), STR queue and sign-off, mule holds board. Everything else shows the "best on a larger screen" note.
+- Every task: consult `impeccable` and `design-taste-frontend` first; the landing page passes `design-taste-frontend`'s gate (kind *software*, radius *sharp*, the client's own colours from `tokens.css`).
+- Kahaan does the Vercel, Cloudflare and Supabase account steps himself (public publishing and account settings).
+- `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` in `frontend/`; `python -m pytest -q` and `ruff check` for the API change.
+
+### P11 Review Focus
+
+- The tunnel or laptop is off while someone opens the Vercel address: the landing page still plays, and "See it work" says the live demo is offline instead of a broken login. Tested in Task 11.1.
+- A signed-in user opens `/` or refreshes during the demo: they land on their queue as before, never on the landing page. Tested in Task 11.1.
+- WebGL is missing, the context is lost mid-scroll, or reduced motion is on: the four still frames show with the same text; nothing stays hidden. Tested in Task 11.2.
+- A phone at 320 px or in landscape: no sideways scroll, and the pinned decision bar never covers the 409 "case changed, reload" banner or the last line of the report. Tested in Task 11.5.
+- SSE across origins on the deployed build: the live trace's `EventSource` uses the configured API base with `?access_token=`, and CORS allows it. Tested in Task 11.7.
+
+### Task 11.1: Landing route, demo-case fixture, still story, offline-aware action
+
+**Files:**
+- Create: `frontend/src/landing/story.ts`, `frontend/src/landing/Landing.tsx`, `frontend/src/landing/StoryStills.tsx`, `frontend/src/landing/liveDemo.ts`, `frontend/src/landing/Landing.test.tsx`
+- Modify: `frontend/src/App.tsx` (`Home`, new `/about` route), `frontend/src/lib/api.ts:9` (`API_BASE`)
+
+**Interfaces:**
+- Produces:
+  - `type StoryCase = { caseNo: string; account: string; amount: { value: number; currency: string }; hops: number; score: number; typology: string; recommendation: "escalate" | "close"; steps: { tool: string; seconds: number }[]; citations: string[]; deciderInitials: string; source: string }` and `export const STORY: StoryCase` in `story.ts`. `source` names where the values came from (e.g. "case 1, investigated 16 Dec 2026").
+  - `BEATS: { id: "catch" | "investigate" | "report" | "decide"; title: string; body: string }[]` in `story.ts` (exact copy written in Task 11.3; placeholders here are the beat ids' plain sentences).
+  - `liveDemoOnline(timeoutMs = 3000): Promise<boolean>` in `liveDemo.ts`: `GET ${API_BASE}/health`, true only on a 2xx within the timeout.
+  - `export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api"` in `api.ts` (absolute URL on the deployed build, `/api` everywhere else).
+  - `Landing` (default export, lazy-loaded) renders the beats through `StoryStills` for now; Task 11.2 adds the scene in front of it.
+
+- [ ] **Step 1: Fill the fixture.** On Kahaan's laptop with Compose up, read the demo case (`GET /cases/1` as admin) and copy into `STORY` its score, amount and currency, hop count, typology, recommendation, citations' clause ids and each tool call's name and seconds, in order. If the case cannot be read, use alert 1's recorded run in `docs/eval/results.md` and say so in `source`. No other values.
+- [ ] **Step 2: Write the failing tests** in `Landing.test.tsx`:
+  - `shows the landing page at / when signed out`: render `AppRoutes` at `/` with the auth mock signed out; expect the heading of beat 1 and a "See it work" control.
+  - `sends a signed-in user from / to their role home`: signed in as analyst at `/`, expect `/alerts`; as reviewer, expect `/str`.
+  - `shows the landing page at /about when signed in`.
+  - `See it work goes to /login when the demo is online`: MSW `GET /api/health` 200; click; expect the login page.
+  - `See it work says the live demo is offline when health fails`: MSW `GET /api/health` network error; click; expect text "The live demo is offline" and no navigation.
+  - `every step in the story has a tool and seconds from STORY`: the stills list one entry per `STORY.steps` item, showing `tool` and `seconds` with one decimal.
+- [ ] **Step 3: Run** `npm test -- Landing` → the new tests fail.
+- [ ] **Step 4: Implement.** `Home` renders `<Landing />` (inside `Suspense` with a plain "Loading" fallback) when `state.status` is signed-out, and keeps the existing redirect when signed in. `/about` renders the same. Imports of `Landing` go through `React.lazy` only.
+- [ ] **Step 5: Run** `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` → all pass; the build lists a separate landing chunk.
+- [ ] **Step 6: Commit** `feat(landing): public landing route with the demo-case story`.
+
+### Task 11.2: The 3D scroll scene and its fallbacks
+
+**Files:**
+- Create: `frontend/src/landing/Scene.tsx`, `frontend/src/landing/ScrollStory.tsx`, `frontend/src/landing/render3d.ts`, `frontend/src/landing/render3d.test.ts`, `frontend/scripts/check-chunks.mjs`, `frontend/src/landing/stills/{catch,investigate,report,decide}.webp`
+- Modify: `frontend/src/landing/Landing.tsx`, `frontend/package.json` (deps `three`, `@react-three/fiber`, `@react-three/drei`, `gsap`; script `check:chunks`)
+
+**Interfaces:**
+- Consumes: `STORY`, `BEATS`, `StoryStills` (Task 11.1).
+- Produces:
+  - `canRender3D(env: { webgl: boolean; reducedMotion: boolean; deviceMemoryGb?: number }): boolean`: false if no WebGL, reduced motion is on, or `deviceMemoryGb` is below 4.
+  - `beatAt(progress: number): 0 | 1 | 2 | 3`: scroll progress 0–1 split into four equal beats, clamped.
+  - `ScrollStory` pins one section about four screens tall, maps ScrollTrigger progress to `beatAt` and to the camera path, and renders `Scene` when `canRender3D` is true, else `StoryStills`. On `webglcontextlost` it switches to `StoryStills`.
+
+- [ ] **Step 1: Write the failing tests** in `render3d.test.ts`:
+  - `canRender3D is false without WebGL`, `... with reduced motion`, `... under 4 GB device memory`, and `true with WebGL, no reduced motion and memory unknown`.
+  - `beatAt maps 0 → 0, 0.24 → 0, 0.25 → 1, 0.6 → 2, 0.99 → 3, 1.4 → 3, -0.2 → 0`.
+  - In `Landing.test.tsx`: `shows the four stills in jsdom` (no WebGL there): all four beat titles visible.
+- [ ] **Step 2: Run** `npm test -- render3d Landing` → fail.
+- [ ] **Step 3: Implement the scene** to spec §5.2: flat, ink-line materials on `--bg` (read the CSS variables at mount, follow `data-theme`); beat 1 a field of drawn accounts with money dots moving along lines and one flow in `--red`; beat 2 the steps from `STORY.steps` lighting in order beside a graph that rearranges into `STORY.typology`'s shape; beat 3 the evidence flattening onto a case file with the teal clearing band and the clause ids; beat 4 square-on, the decider's initials with the guilloche stripe. No bloom or post-processing. Device pixel ratio capped at 1.5 at phone widths, and fewer drawn accounts there.
+- [ ] **Step 4: Make the stills** by capturing the scene at each beat (or SVG drawn to match), saved as WebP under 120 KB each, and use them in `StoryStills`.
+- [ ] **Step 5: Add `check-chunks.mjs`**: after `vite build`, fail if any non-landing chunk contains `three`, `@react-three` or `gsap`, or the entry chunk's gzip size is more than 5 KB above the size recorded in the script (record today's master size first).
+- [ ] **Step 6: Run** `npm test`, `npm run build`, `npm run check:chunks` → pass. In the browser at 1440 and 390: all four beats read; with reduced motion emulated, stills show. On the demo laptop: 60 fps through the scroll (Performance panel).
+- [ ] **Step 7: Commit** `feat(landing): 3D scroll story with still fallbacks`.
+
+### Task 11.3: Pitch sections and copy
+
+**Files:**
+- Create: `frontend/src/landing/sections/{HowItWorks,Guardrails,OnYourPhone,Results,Close}.tsx`, `frontend/src/landing/landing.css`
+- Modify: `frontend/src/landing/Landing.tsx`, `frontend/src/landing/story.ts` (`BEATS` final copy), `frontend/src/landing/Landing.test.tsx`
+
+**Interfaces:**
+- Consumes: `STORY`, `BEATS`, `liveDemoOnline`; the existing `ToolTrace` and `DecisionBar` markup classes for the live-HTML fragment.
+
+- [ ] **Step 1: Write all copy first** with `design-taste-frontend`'s copy rules (headline names the category and the buyer: AML investigation for Indian banks; one hard fact on the first screen; buttons a verb and an object). Run its `copy-lint.mjs` on a `.md` draft → no FAIL.
+- [ ] **Step 2: Write the failing tests:** `Results shows AP 0.450 from the model card and no other figure when no eval run is committed`; `Guardrails names four-eyes sign-off, the audit chain and clause-level citations`; `the page says the data is synthetic`.
+- [ ] **Step 3: Implement** the sections to spec §5.3, each one screen tall. How it works uses a real fragment of the app's tool trace and decision bar as live HTML filled from `STORY`. On your phone shows the mobile STR sign-off (from Task 11.6, or a capture of it if 11.6 is not done yet). Results shows only real figures; if P9 has results by then, add them with their denominators.
+- [ ] **Step 4: Run** `npm test` → pass; run `design-taste-frontend`'s gate against the built landing page (`--start dist/index.html --root dist`) → `GATE: PASS` or each FAIL waived with a reason in `.taste-skill/waivers.json`.
+- [ ] **Step 5: Commit** `feat(landing): pitch sections and copy`.
+
+### Task 11.4: Phone shell and the "best on a larger screen" note
+
+**Files:**
+- Create: `frontend/src/lib/useIsPhone.ts`, `frontend/src/components/DesktopOnly.tsx`, `frontend/src/components/Shell.test.tsx`
+- Modify: `frontend/src/components/Shell.tsx`, `frontend/src/styles/app.css`, `frontend/src/pages/Admin.tsx`, `frontend/src/pages/Evaluation.tsx`
+
+**Interfaces:**
+- Produces:
+  - `useIsPhone(): boolean`: `matchMedia("(max-width: 760px)")`, updates on change.
+  - `<DesktopOnly what="the network graph">{children}</DesktopOnly>`: on a phone renders "Best on a larger screen: {what} needs the width." and no children; otherwise the children.
+
+- [ ] **Step 1: Write the failing tests** (mock `matchMedia`): `on a phone the rail becomes a bottom tab bar with only the role's pages` (reviewer sees STR review, Mule holds, Evaluation; not Alert queue or Admin); `the tab bar links are at least 44px tall` (class check: `.tabbar a` present); `DesktopOnly shows the note on a phone and the children on a desktop`; `Admin and Evaluation show the note on a phone`.
+- [ ] **Step 2: Run** → fail.
+- [ ] **Step 3: Implement.** Below 760 px: `.shell` becomes one column, `.rail` hides, a slim top bar shows the brand and a menu button (theme, sign out), and a fixed bottom `nav.tabbar` holds the same role-filtered links. Desktop is unchanged.
+- [ ] **Step 4: Run** `npm test`, `npm run build` → pass. Check at 1440 that nothing moved.
+- [ ] **Step 5: Commit** `feat(mobile): phone shell with bottom tab bar`.
+
+### Task 11.5: Phone alert queue and case view
+
+**Files:**
+- Modify: `frontend/src/pages/AlertQueue.tsx`, `frontend/src/pages/CaseView.tsx`, `frontend/src/components/EvidenceTabs.tsx`, `frontend/src/components/DecisionBar.tsx`, `frontend/src/styles/app.css`, `frontend/src/pages/AlertQueue.test.tsx`, `frontend/src/pages/CaseView.test.tsx`
+
+**Interfaces:**
+- Consumes: `useIsPhone`, `DesktopOnly` (Task 11.4).
+
+- [ ] **Step 1: Write the failing tests:** `on a phone each alert is a card with score, rule ids and status word in that order`; `on a phone the case shows the report before the evidence, and the evidence tabs show the DesktopOnly note`; `on a phone a 409 shows the case-changed banner above the pinned decision bar` (the banner is in the document and not inside the fixed bar); `the agent-recommends line is visible on a phone`.
+- [ ] **Step 2: Run** → fail.
+- [ ] **Step 3: Implement** to spec §5.4: queue rows as cards and filters in a sheet; the clearing band in two columns of fixed fields; the report first; the decision bar fixed to the bottom with the page padded by its height so the last line of the report and the banner stay visible; evidence tabs wrapped in `DesktopOnly`.
+- [ ] **Step 4: Run** `npm test` → pass. In the browser at 390 and 320 (signed in on the laptop): no sideways scroll, decide and reload work.
+- [ ] **Step 5: Commit** `feat(mobile): alert queue and case view on a phone`.
+
+### Task 11.6: Phone STR review and mule holds board
+
+**Files:**
+- Modify: `frontend/src/pages/StrQueue.tsx`, `frontend/src/pages/StrDetail.tsx`, `frontend/src/pages/Holds.tsx`, `frontend/src/styles/app.css`, `frontend/src/pages/Str.test.tsx`, `frontend/src/pages/Holds.test.tsx`
+
+- [ ] **Step 1: Write the failing tests:** `on a phone the STR queue is cards and sign-off is full width`; `on a phone the four-eyes line names who approved the escalation`; `on a phone each hold card shows its deadline clock first, with a tone word`.
+- [ ] **Step 2: Run** → fail.
+- [ ] **Step 3: Implement** to spec §5.4.
+- [ ] **Step 4: Run** `npm test` → pass; check at 390 and 320 as reviewer: sign off an STR and act on a hold.
+- [ ] **Step 5: Commit** `feat(mobile): STR review and holds on a phone`.
+
+### Task 11.7: PWA manifest, API base and CORS, deploy, phone check
+
+**Files:**
+- Create: `frontend/public/manifest.webmanifest`, `frontend/public/icons/{icon-192,icon-512,maskable-512}.png`, `frontend/vercel.json`, `tests/test_cors.py`, `docs/demo/deploy.md`
+- Modify: `frontend/index.html` (manifest link, theme-color), `fraudlens/config.py` (`cors_origins`), `fraudlens/api/main.py`, `frontend/src/pages/CaseView.tsx:52` (SSE URL from `API_BASE`), `frontend/src/lib/api.test.ts`, `.env.example`
+
+**Interfaces:**
+- Produces:
+  - `Settings.cors_origins: list[str] = []` (`FRAUDLENS_CORS_ORIGINS`, JSON list).
+  - `add_cors(app: FastAPI, origins: list[str]) -> None` in `fraudlens/api/main.py`: adds `CORSMiddleware` with those origins, methods `GET, POST, PATCH`, headers `Authorization, Content-Type`, exposed header `Server-Timing`; does nothing for an empty list. Called once with `get_settings().cors_origins`.
+  - `vercel.json`: every path that is not a file rewrites to `/index.html`.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `tests/test_cors.py::test_preflight_allows_configured_origin`: a fresh `FastAPI()` with one route, `add_cors(app, ["https://fraudlens.vercel.app"])`, `OPTIONS` with that `Origin` and `Access-Control-Request-Method: GET` → 200 and `access-control-allow-origin` equal to it.
+  - `tests/test_cors.py::test_no_cors_header_for_other_origin` and `::test_empty_list_adds_no_middleware`.
+  - `api.test.ts`: `uses VITE_API_BASE when set` (`vi.stubEnv`, re-import; fetch URL starts with it) and `the live trace EventSource uses API_BASE`.
+- [ ] **Step 2: Run** `python -m pytest tests/test_cors.py -q` and `npm test -- api` → fail.
+- [ ] **Step 3: Implement** the above, plus the manifest (`name` "FraudLens", `display` "standalone", `theme_color` the `--rail` value, icons in the cheque palette). No service worker.
+- [ ] **Step 4: Run** `python -m pytest -q`, `ruff check`, and the full frontend checks → pass.
+- [ ] **Step 5: Write `docs/demo/deploy.md`** and follow it (Kahaan): `cloudflared` tunnel to `localhost:8000` (named tunnel if he has a domain, else a quick tunnel); `FRAUDLENS_CORS_ORIGINS` set to the Vercel address and Compose restarted; Vercel project on `frontend/` with `VITE_API_BASE` = the tunnel URL and the two Supabase variables; deploy.
+- [ ] **Step 6: Verify on a real phone** from the Vercel address: the landing page plays or shows stills; Add to Home Screen installs; sign in as reviewer; sign off an STR; a live investigation's trace streams on the laptop through the deployed build. With the tunnel stopped: the landing page works and "See it work" says the demo is offline.
+- [ ] **Step 7: Commit** `feat: PWA manifest, configurable API base, CORS and deploy notes`.
+
+### Task 11.8: Close the phase
+
+- [ ] **Step 1:** Full checks on the branch (`npm` checks, `check:chunks`, `python -m pytest -q`, `ruff check`); CI green on the pushed branch (push only with Kahaan's OK).
+- [ ] **Step 2:** Add the landing page opening (45 s) and the phone sign-off to `docs/demo/script.md` (Task 10.2) and to the 23 Dec rehearsal (Task 10.4).
+- [ ] **Step 3:** Tick steps, update Progress and the Phase log, append rulings and verification notes to `decisions.md`; merge to `master` with Kahaan's OK.

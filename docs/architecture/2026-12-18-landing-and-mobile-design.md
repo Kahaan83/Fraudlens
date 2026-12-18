@@ -59,10 +59,13 @@ generic headlines over a hero object): that look is why those sites resemble eac
   can press; red only for escalation; the guilloche stripe only on something a person signed.
 - **No data in git.** The landing page is public (no sign-in), so it cannot call the API. Its scene
   reads a small TypeScript fixture in `frontend/src` (like the existing `test/caseFixture.ts`),
-  built from **alert 1**, the one live-investigated case on record (`docs/eval/results.md`):
-  score 0.9999, recommendation escalate, typology **FAN-IN**, citations `PMLR2005:R8(2)` and
-  `RBI-KYC-CB-2025:P39`, and its real tool calls with their times (get_transactions 8.1 s,
-  get_network 4.4 s, get_customer_profile 2.6 s, search_regulations ×3, draft_report 2.8 s).
+  built from **the case the live demo opens next** (today case 1 on the Mumbai project, alert 25,
+  investigated 16 Dec in 58 s, 6 steps), read from the API on Kahaan's laptop: its score,
+  amount, typology, recommendation, citations and each tool call with its time. The scene's graph
+  shape follows that case's typology. If it cannot be read, use alert 1's recorded run
+  (`docs/eval/results.md`: score 0.9999, escalate, FAN-IN, `PMLR2005:R8(2)`,
+  `RBI-KYC-CB-2025:P39`, get_transactions 8.1 s, get_network 4.4 s, get_customer_profile
+  2.6 s, search_regulations ×3, draft_report 2.8 s); that report was lost in the 16 Dec rebuild.
   Account ids are case pseudonyms (`ACC-…`), the background field of accounts is drawn, not data.
   It is synthetic data, pseudonymised, a few KB, so it does not count as "data in git" *(Claude's
   call)*. The page says the data is synthetic (IBM AML HI-Small).
@@ -110,7 +113,7 @@ generic headlines over a hero object): that look is why those sites resemble eac
   the landing page that can be sent to banks. It is the same SPA build, so the app's pages are there too.
 - The **API stays on Kahaan's laptop** (Compose) and is reached through a Cloudflare tunnel over
   HTTPS. The deployed build's API base URL points at the tunnel. FastAPI allows the Vercel origin
-  (CORS), and Supabase Auth lists the Vercel address among its redirect URLs.
+  (CORS). Sign-in is email and password, so Supabase needs no redirect URL for it.
 - When the laptop or tunnel is off, the landing page still works. "See it work" then shows a
   plain "the live demo is offline" note instead of a broken login.
 - A stable tunnel address is preferred (a named tunnel on a domain Kahaan controls), so the deploy
@@ -135,19 +138,19 @@ Mono, text in Hanken Grotesk.
                A clearing-band label appears: amount · hops · score.
 ② INVESTIGATE  Camera dives toward the red flow. Down the left, the agent's steps light up one at
                a time, styled like the app's tool trace (bar length = call time):
-               get_transactions → get_network → get_customer_profile → search_regulations
-               → draft_report, with alert 1's real call times.
-               With each step the graph reorganises; get_network pulls the fan-in out of the
-               field: many accounts funnelling into one (alert 1's typology, not a ring).
-③ REPORT       The ring and evidence flatten onto a case file: teal clearing band on top (case no.,
+               the demo case's real tool calls in order (e.g. get_transactions → get_network
+               → get_customer_profile → search_regulations → draft_report), with real call times.
+               With each step the graph reorganises; get_network pulls the case's pattern out
+               of the field (its real typology: a fan-in if it is one, not an assumed ring).
+③ REPORT       The pattern and evidence flatten onto a case file: teal clearing band on top (case no.,
                account, amount, score, status), claims below, each with its source marker
-               (tool call or clause id: PMLR2005:R8(2), RBI-KYC-CB-2025:P39).
+               (tool call or the case's real clause ids).
 ④ DECIDE       Camera stops square-on. "The agent recommends escalation. You decide."
                A person's initials go on the file ("Escalated · KS"), with the guilloche stripe,
                because only signed things carry it. No agent control is shown on the decision.
 ```
 
-- Every figure on screen (score, amount, call times, clause ids) comes from the alert 1 fixture,
+- Every figure on screen (score, amount, call times, clause ids) comes from the demo-case fixture,
   never invented round numbers.
 - Under `prefers-reduced-motion`, without WebGL, or on a weak device, the four beats show as four
   stacked still frames (pre-rendered PNG/WebP of the same scene) with the same text.
@@ -227,8 +230,8 @@ the mobile STR sign-off are the last to go.
 
 - Exact copy (headline, beat captions, section text), within `design-taste-frontend`'s copy rules
   and `PRODUCT.md`'s claims rules.
-- Scene geometry, camera path, and timing per beat; how the ring forms.
-- How the fixture's amounts and hop count are read from alert 1 (from its stored report, on
+- Scene geometry, camera path, and timing per beat; how the pattern forms.
+- How the fixture's values are read from the demo case (from the API, on
   Kahaan's laptop) and how many drawn accounts fill the background field.
 - Tab bar icons (with labels) and the phone breakpoints' fine detail.
 - Whether still frames are rendered from the scene itself or drawn as SVG.
