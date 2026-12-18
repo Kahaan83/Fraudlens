@@ -58,8 +58,15 @@ function renderAt(path: string, role: Role) {
   );
 }
 
+function mockMedia(matches: boolean) {
+  window.matchMedia = ((q: string) => ({
+    matches, media: q, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => vi.mocked(getAccessToken).mockResolvedValue("token"));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); Reflect.deleteProperty(window, "matchMedia"); });
 
 test("lists drafts", async () => {
   const asked: (string | null)[] = [];
@@ -144,4 +151,44 @@ test("opens printable HTML", async () => {
   expect(auth).toBe("Bearer token");
   expect(blobs[0].type).toBe("text/html");
   expect(await blobs[0].text()).toContain("<h1>STR draft</h1>");
+});
+
+test("on a phone the STR queue is cards and sign-off is full width", async () => {
+  mockMedia(true);
+  server.use(http.get("*/api/str", () => HttpResponse.json([summary()])),
+    http.get("*/api/str/5", () => HttpResponse.json(strOut())));
+  const queue = renderAt("/str", "reviewer");
+  const card = (await screen.findByRole("link", { name: "STR 5" })).closest("li")!;
+  expect(queue.container.querySelector("table")).toBeNull();
+  expect(within(card).getByText("Draft")).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Case 42" })).toHaveAttribute("href", "/cases/42");
+  queue.unmount();
+  // The sign-off bar is the one pinned footer; its Return form is a single full-width column.
+  const detail = renderAt("/str/5", "reviewer");
+  expect(await screen.findByRole("button", { name: "Sign off STR" })).toBeEnabled();
+  expect(detail.container.querySelectorAll("footer.decide")).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Return to analyst" }));
+  expect(screen.getByLabelText("Reason for returning").closest("form")).toHaveClass("decide-form");
+});
+
+test("on a phone the four-eyes line names who approved the escalation", async () => {
+  mockMedia(true);
+  server.use(http.get("*/api/str/5", () => HttpResponse.json(strOut())));
+  renderAt("/str/5", "reviewer");
+  expect(await screen.findByText(/analyst@example\.test approved this escalation.*four-eyes rule/)).toBeInTheDocument();
+});
+
+test("on a phone a 409 on sign-off shows the reload banner above the pinned bar", async () => {
+  mockMedia(true);
+  server.use(
+    http.get("*/api/str/5", () => HttpResponse.json(strOut())),
+    http.post("*/api/cases/42/transition", () =>
+      HttpResponse.json({ error: "VersionConflict", detail: "changed" }, { status: 409 })),
+  );
+  const { container } = renderAt("/str/5", "reviewer");
+  await userEvent.click(await screen.findByRole("button", { name: "Sign off STR" }));
+  const banner = await screen.findByRole("alert");
+  expect(banner).toHaveTextContent("This case changed since you opened the STR");
+  expect(banner.closest("footer")).toBeNull();
+  expect(container.querySelector("footer.decide")).not.toBeNull();
 });

@@ -107,7 +107,7 @@ export function CaseView() {
       </header>
       <div className="case-cols">
         <ReportPanel detail={detail} />
-        <DesktopOnly what="the evidence (transactions, network, KYC and tool trace)">
+        <DesktopOnly what="the evidence (transactions, graph, KYC and tool trace)">
           <EvidenceTabs key={key} detail={detail} live={liveSteps} />
         </DesktopOnly>
       </div>

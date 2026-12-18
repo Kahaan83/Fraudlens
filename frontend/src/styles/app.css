@@ -288,7 +288,7 @@ tr.linked:hover td { background: var(--teal-tint); }
   .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; background: var(--rail); border-top: 1px solid var(--rail-line);
     padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: 6px 4px; color: var(--rail-ink); text-decoration: none; font: 500 12px/1.2 var(--sans); border-top: 3px solid transparent; }
+    padding: 6px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--rail-ink); text-decoration: none; font: 500 12px/1.2 var(--sans); border-top: 3px solid transparent; }
   .tabbar a[aria-current="page"] { background: var(--rail-on); color: #fff; border-top-color: var(--teal-mark); font-weight: 600; }
   .page { padding: 16px; }
   .page h1 { font-size: 22px; }
@@ -327,4 +327,32 @@ tr.linked:hover td { background: var(--teal-tint); }
   .decide-actions .btn { flex: 1 1 0; }
   .banner { flex-wrap: wrap; margin: 0 16px 16px; scroll-margin-bottom: calc(var(--decide-h, 150px) + 56px + env(safe-area-inset-bottom)); }
   .banner .btn { min-height: 44px; }
+
+  /* Phone STR review: cards in the queue; the sign-off bar follows the case view's pinned pattern. */
+  .ac-case { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
+  .str-doc { max-width: none; padding: 16px; gap: 16px; }
+  .str-tx thead { display: none; }
+  .str-tx, .str-tx tbody { display: block; }
+  .str-tx tr { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+  .str-tx tr:last-child { border-bottom: 0; }
+  .str-tx td { height: auto; padding: 0; border: 0; }
+  .str-tx td:last-child { flex-basis: 100%; }
+  .cite { grid-template-columns: minmax(0, 1fr); }
+  .cite .id { grid-row: auto; overflow-wrap: anywhere; }
+  .decide-form textarea { font-size: 16px; min-height: 88px; width: 100%; }
+
+  /* Phone mule holds: one column, the deadline clock leads each card in a larger face. */
+  .hold-cards { grid-template-columns: minmax(0, 1fr); }
+  .hold-card { padding: 14px; }
+  .hold-deadline { font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+  .hold-deadline .tone { font-size: 18px; flex-wrap: wrap; }
+  .hold-deadline .tone .dot { width: 10px; height: 10px; }
+  .hold-deadline .muted.tn { font-size: 15px; }
+  .hold-top .id { display: inline-flex; align-items: center; min-height: 44px; }
+  .hold-actions { flex-direction: column; }
+  .hold-actions .btn, .hold-form .btn { min-height: 44px; width: 100%; }
+  .hold-form .decide-actions { flex-direction: column-reverse; }
+  .hold-form textarea { font-size: 16px; min-height: 88px; }
+  .radios label, .check { min-height: 44px; align-items: center; display: flex; gap: 8px; }
+  .radios input, .check input { width: 20px; height: 20px; flex: none; }
 }

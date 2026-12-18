@@ -164,7 +164,7 @@ test("on a phone the case shows the report before the evidence, and the evidence
   mockMedia(true);
   renderCase("analyst");
   const report = await screen.findByRole("region", { name: "Agent report" });
-  const note = screen.getByText(/Best on a larger screen: .*transactions.*network.*KYC.*tool trace/);
+  const note = screen.getByText(/Best on a larger screen: .*transactions.*graph.*KYC.*tool trace/);
   expect(report.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByRole("tablist")).toBeNull();
 });

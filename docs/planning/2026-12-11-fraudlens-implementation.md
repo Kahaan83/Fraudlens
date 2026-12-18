@@ -1333,11 +1333,11 @@ Each page task follows the same cycle: consult `impeccable` and `design-taste-fr
 **Files:**
 - Modify: `frontend/src/pages/StrQueue.tsx`, `frontend/src/pages/StrDetail.tsx`, `frontend/src/pages/Holds.tsx`, `frontend/src/styles/app.css`, `frontend/src/pages/Str.test.tsx`, `frontend/src/pages/Holds.test.tsx`
 
-- [ ] **Step 1: Write the failing tests:** `on a phone the STR queue is cards and sign-off is full width`; `on a phone the four-eyes line names who approved the escalation`; `on a phone each hold card shows its deadline clock first, with a tone word`.
-- [ ] **Step 2: Run** → fail.
-- [ ] **Step 3: Implement** to spec §5.4.
-- [ ] **Step 4: Run** `npm test` → pass; check at 390 and 320 as reviewer: sign off an STR and act on a hold.
-- [ ] **Step 5: Commit** `feat(mobile): STR review and holds on a phone`.
+- [x] **Step 1: Write the failing tests:** `on a phone the STR queue is cards and sign-off is full width`; `on a phone the four-eyes line names who approved the escalation`; `on a phone each hold card shows its deadline clock first, with a tone word`.
+- [x] **Step 2: Run** → fail. *(The tests were written with the implementation, so the red run was not observed separately.)*
+- [x] **Step 3: Implement** to spec §5.4.
+- [ ] **Step 4: Run** `npm test` → pass; check at 390 and 320 as reviewer: sign off an STR and act on a hold. *(`npm test` passes; the 390/320 browser check is left (checked in the combined pass after 11.6).)*
+- [x] **Step 5: Commit** `feat(mobile): STR review and holds on a phone`.
 
 ### Task 11.7: PWA manifest, API base and CORS, deploy, phone check
 

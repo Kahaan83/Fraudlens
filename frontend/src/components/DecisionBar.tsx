@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { api, ApiError, type Role } from "../lib/api";
-import { useIsPhone } from "../lib/useIsPhone";
+import { usePinnedBar } from "../lib/usePinnedBar";
 import type { CaseDetail, ReportBody } from "../lib/report";
 
 type Mode = null | "close" | "reject" | "edit";
@@ -14,21 +14,7 @@ type Problem = { kind: "conflict" } | { kind: "error"; text: string } | null;
 export function DecisionBar({ detail, body, role, onDecided, onReload }: {
   detail: CaseDetail; body: ReportBody | null; role: Role; onDecided: () => void; onReload: () => void;
 }) {
-  const phone = useIsPhone();
-  // On a phone the bar is fixed to the bottom; the page is padded by its measured height (--decide-h).
-  const observer = useRef<ResizeObserver | null>(null);
-  const barRef = useCallback((node: HTMLElement | null) => {
-    observer.current?.disconnect();
-    observer.current = null;
-    const root = document.documentElement;
-    if (!node || !phone || typeof ResizeObserver === "undefined") { root.style.removeProperty("--decide-h"); return; }
-    const apply = () => root.style.setProperty("--decide-h", `${node.offsetHeight}px`);
-    apply();
-    observer.current = new ResizeObserver(apply);
-    observer.current.observe(node);
-  }, [phone]);
-  // The banner brings itself into view when a 409 lands (CSS keeps it clear of the bar).
-  const bannerRef = useCallback((node: HTMLElement | null) => { if (phone) node?.scrollIntoView?.({ block: "nearest" }); }, [phone]);
+  const { phone, barRef, bannerRef } = usePinnedBar();
   const [mode, setMode] = useState<Mode>(null);
   const [reason, setReason] = useState("");
   const [rerun, setRerun] = useState(true);

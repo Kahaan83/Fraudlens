@@ -5,6 +5,7 @@ import { api, ApiError, type Schemas } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { istTime, sentenceCase } from "../lib/format";
 import { openPrintable } from "../lib/printable";
+import { usePinnedBar } from "../lib/usePinnedBar";
 import { STR_STATUS } from "./StrQueue";
 
 type StrOut = Schemas["StrOut"];
@@ -35,6 +36,7 @@ function errorText(e: unknown) {
 export function StrDetail() {
   const { id = "" } = useParams();
   const me = useMe();
+  const { phone, barRef, bannerRef } = usePinnedBar();
   const backTo = (useLocation().state as { from?: string } | null)?.from ?? "/str";
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -103,6 +105,13 @@ export function StrDetail() {
     }
   }
 
+  const conflict = problem?.kind === "conflict" && (
+    <div className="banner" role="alert" ref={bannerRef}>
+      <span>This case changed since you opened the STR. Reload to see the latest before you sign.</span>
+      <button type="button" className="btn" onClick={reload}>Reload STR</button>
+    </div>
+  );
+
   return (
     <main className="case">
       <header className="band">
@@ -164,13 +173,9 @@ export function StrDetail() {
         </section>
       </article>
 
-      <footer className="decide">
-        {problem?.kind === "conflict" && (
-          <div className="banner" role="alert">
-            <span>This case changed since you opened the STR. Reload to see the latest before you sign.</span>
-            <button type="button" className="btn" onClick={reload}>Reload STR</button>
-          </div>
-        )}
+      {phone && conflict}
+      <footer className="decide" ref={barRef}>
+        {!phone && conflict}
         {problem?.kind === "error" && <p className="form-error" role="alert">The decision was not saved: {problem.text}</p>}
         {printError && <p className="form-error" role="alert">The printable copy did not load: {printError}</p>}
 
@@ -193,7 +198,9 @@ export function StrDetail() {
                 : str.status === "signed_off" ? "Signed off." : "Returned to the analyst.")}
               {canAct && (ownEscalation
                 ? "You approved this escalation, so another reviewer must sign it off (four-eyes rule)."
-                : "Sign-off is recorded under your name in the audit log.")}
+                : phone && str.prepared_by
+                  ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
+                  : "Sign-off is recorded under your name in the audit log.")}
             </p>
             <button type="button" className="btn" onClick={() => void printable()}>Open printable copy</button>
             {canAct && <button type="button" className="btn" onClick={() => { setReturning(true); setProblem(null); }}>Return to analyst</button>}

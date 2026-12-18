@@ -5,7 +5,7 @@ const DISCLAIMER =
   "Generated draft that mirrors the content of an FIU-IND STR. Not an official format; the Principal Officer completes and files it.";
 
 /** The reviewer's STR sign-off in a 390-px phone frame, drawn with the STR page's own classes and
- *  the demo case's values. Static until Task 11.6 builds the phone layout (Task 11.8 swaps it in). */
+ *  the demo case's values. Mirrors the phone layout of Task 11.6 (Task 11.8 may swap in a capture). */
 export function OnYourPhone() {
   const typology = STORY.typology.charAt(0) + STORY.typology.slice(1).toLowerCase();
   return (
@@ -25,7 +25,7 @@ export function OnYourPhone() {
             <dl className="micr">
               <div><dt>Case</dt><dd>Case {STORY.caseNo}</dd></div>
               <div><dt>Account</dt><dd className="id">{STORY.account}</dd></div>
-              <div><dt>Escalated by</dt><dd>{STORY.deciderInitials}</dd></div>
+              <div><dt>Prepared by</dt><dd>{STORY.deciderInitials}</dd></div>
               <div><dt>Status</dt><dd>Draft</dd></div>
             </dl>
           </header>
@@ -47,7 +47,7 @@ export function OnYourPhone() {
             </div>
           </div>
           <footer className="decide">
-            <p>{STORY.deciderInitials} approved this escalation, so a second reviewer signs it off (four-eyes rule).</p>
+            <p>{STORY.deciderInitials} approved this escalation. You sign it off as the second reviewer (four-eyes rule).</p>
             <div className="decide-row">
               <span className="btn">Return to analyst</span>
               <span className="btn btn-primary">Sign off STR</span>
