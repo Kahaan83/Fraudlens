@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 
 import { DecisionBar } from "../components/DecisionBar";
 import { EvidenceTabs } from "../components/EvidenceTabs";
+import { DesktopOnly } from "../components/DesktopOnly";
 import { ReportPanel } from "../components/ReportPanel";
 import { api, API_BASE, ApiError } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -106,7 +107,9 @@ export function CaseView() {
       </header>
       <div className="case-cols">
         <ReportPanel detail={detail} />
-        <EvidenceTabs key={key} detail={detail} live={liveSteps} />
+        <DesktopOnly what="the evidence (transactions, graph, KYC and tool trace)">
+          <EvidenceTabs key={key} detail={detail} live={liveSteps} />
+        </DesktopOnly>
       </div>
       <DecisionBar key={`d-${key}`} detail={detail} body={reportBody(detail)} role={me.role} onDecided={reload} onReload={reload} />
     </main>

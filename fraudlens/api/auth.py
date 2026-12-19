@@ -31,6 +31,7 @@ class User:
     id: UUID
     email: str
     role: Role
+    display_name: str | None = None
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -92,10 +93,11 @@ def user_from_token(token: str, conn: psycopg.Connection) -> User:
         user_id = UUID(str(claims.get("sub")))
     except ValueError as exc:
         raise _unauthorized("token subject is not a user id") from exc
-    row = conn.execute("SELECT email, role FROM app_users WHERE id = %s", [user_id]).fetchone()
+    row = conn.execute("SELECT email, role, display_name FROM app_users WHERE id = %s",
+                       [user_id]).fetchone()
     if row is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="no FraudLens account for this user")
-    return User(id=user_id, email=row[0], role=row[1])
+    return User(id=user_id, email=row[0], role=row[1], display_name=row[2])
 
 
 Conn = Annotated[psycopg.Connection, Depends(get_conn)]

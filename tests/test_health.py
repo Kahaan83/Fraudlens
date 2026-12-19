@@ -56,3 +56,10 @@ def test_access_log_redacts_the_sse_token():
     message = record.getMessage()
     assert "eyJ" not in message
     assert "access_token=REDACTED&x=1" in message
+
+
+def test_responses_carry_server_timing(monkeypatch):
+    monkeypatch.setattr(main, "check_db", lambda: True)
+    monkeypatch.setattr(main, "check_redis", lambda: True)
+    response = TestClient(main.app).get("/health")
+    assert response.headers["Server-Timing"].startswith("app;dur=")

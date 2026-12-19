@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 
-import psycopg
 import redis
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from fraudlens.api.deps import _pool
 from fraudlens.api.routers import admin, alerts, cases, demo, eval, events, holds
 from fraudlens.api.routers import str as str_router
 from fraudlens.config import get_settings
@@ -42,6 +44,34 @@ class RedactTokenFilter(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(RedactTokenFilter())
 
 app = FastAPI(title="FraudLens API")
+
+
+@app.middleware("http")
+async def server_timing(request: Request, call_next):
+    """Time spent inside the API, as a Server-Timing header the browser's devtools show: tells
+    a slow database apart from a slow network or proxy."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - start) * 1000:.1f}"
+    return response
+
+
+def add_cors(app: FastAPI, origins: list[str]) -> None:
+    """Let the deployed frontend (another origin) call this API from a browser. Nothing is added
+    for an empty list, so a local run behind the Vite proxy is unchanged."""
+    if not origins:
+        return
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Server-Timing"],
+    )
+
+
+add_cors(app, get_settings().cors_origins)
+
 for module in (alerts, cases, events, str_router, admin, eval, demo, holds):
     app.include_router(module.router)
 
@@ -64,8 +94,11 @@ async def workflow_error(_: Request, exc: WorkflowError) -> JSONResponse:
 
 
 def check_db() -> bool:
+    """Through the request pool: Compose's healthcheck (every 10 s) then opens the pool at startup
+    and keeps its connections recently used, so user requests skip both the connect and the check.
+    A fresh connection per check took ~1.6 s to Supabase, close to the old 2 s timeout."""
     try:
-        with psycopg.connect(get_settings().database_url, connect_timeout=2) as conn:
+        with _pool(get_settings().database_url).connection(timeout=5) as conn:
             conn.execute("SELECT 1")
         return True
     except Exception:

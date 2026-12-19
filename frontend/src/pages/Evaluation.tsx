@@ -1,5 +1,7 @@
+import { DesktopOnly } from "../components/DesktopOnly";
 import type { Schemas } from "../lib/api";
 import { istTime, sentenceCase } from "../lib/format";
+import { useIsPhone } from "../lib/useIsPhone";
 import { useResource } from "../lib/useResource";
 
 type Latest = Schemas["EvalLatest"];
@@ -37,6 +39,20 @@ const pct = (x: Rate | undefined) => (x === null || x === undefined ? "n/a" : `$
 const DECISIONS = [["escalate", "Escalate"], ["close", "Close"], ["needs_more_info", "Needs more info"], ["failed", "Failed"]] as const;
 
 export function Evaluation() {
+  const phone = useIsPhone();
+  if (!phone) return <EvaluationFull />;
+  return (
+    <main className="page">
+      <header>
+        <h1>Evaluation</h1>
+        <p className="page-lede">How well detection ranks laundering, and how the agent&rsquo;s reports hold up on alerts with known answers.</p>
+      </header>
+      <DesktopOnly what="the evaluation tables">{null}</DesktopOnly>
+    </main>
+  );
+}
+
+function EvaluationFull() {
   const latest = useResource<Latest>("/eval/latest");
   const run = latest.data?.run ?? null;
   const m = (run?.metrics ?? {}) as EvalMetrics;

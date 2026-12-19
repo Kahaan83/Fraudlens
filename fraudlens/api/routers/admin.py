@@ -83,10 +83,10 @@ def list_users(conn: Conn, _: Admin) -> list[UserOut]:
 
 
 @router.get("/users/me", response_model=UserOut)
-def me(conn: Conn, user: CurrentUser) -> UserOut:
-    """The signed-in user, for any role: the frontend reads its role from here."""
-    row = conn.execute("SELECT display_name FROM app_users WHERE id = %s", [user.id]).fetchone()
-    return UserOut(id=user.id, email=user.email, role=user.role, display_name=row[0])
+def me(user: CurrentUser) -> UserOut:
+    """The signed-in user, for any role: the frontend reads its role from here. The name comes
+    from the token's own account lookup, so this costs no second query."""
+    return UserOut(id=user.id, email=user.email, role=user.role, display_name=user.display_name)
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)

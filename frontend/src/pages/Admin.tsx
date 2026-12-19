@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DesktopOnly } from "../components/DesktopOnly";
 import { api, type Role, type Schemas } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { istTime } from "../lib/format";
@@ -23,11 +24,13 @@ export function Admin() {
         <h1>Admin</h1>
         <p className="page-lede">Demo clock, users, detection rules, model versions and the audit log. Every change here is written to the audit log.</p>
       </header>
-      <DemoClock />
-      <Users />
-      <Rules />
-      <Models />
-      <AuditLog />
+      <DesktopOnly what="the admin tools">
+        <DemoClock />
+        <Users />
+        <Rules />
+        <Models />
+        <AuditLog />
+      </DesktopOnly>
     </main>
   );
 }
@@ -155,7 +158,7 @@ function Rules() {
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <div className="table-card">
         <table>
-          <thead><tr><th>Rule</th><th>What it looks for</th><th>Parameters</th><th>Enabled</th></tr></thead>
+          <thead><tr><th>Rule</th><th className="desc-col">What it looks for</th><th>Parameters</th><th>Enabled</th></tr></thead>
           <tbody>
             {rules.loading && <tr className="note-row"><td colSpan={4}>Loading rules&hellip;</td></tr>}
             {rules.error && <tr className="note-row"><td colSpan={4}><LoadError what="Rules" error={rules.error} retry={rules.reload} /></td></tr>}
@@ -163,7 +166,7 @@ function Rules() {
               <tr key={r.id}>
                 <td className="id">{r.id}</td>
                 <td className="wrap-cell">{r.description}</td>
-                <td className="id muted wrap-cell">{Object.entries(r.params).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(", ")}</td>
+                <td className="id muted wrap-cell" title={JSON.stringify(r.params, null, 1)}>{paramsText(r.params)}</td>
                 <td>
                   <label className="switch">
                     <input type="checkbox" role="switch" aria-label={`${r.id} enabled`} checked={r.enabled}
@@ -178,6 +181,24 @@ function Rules() {
       </div>
     </Section>
   );
+}
+
+/** {"band": 0.1, "thresholds": {...13 currencies}} -> "band 0.1, thresholds (13 values)"; the full JSON is in the tooltip. */
+function paramsText(params: Record<string, unknown>) {
+  return Object.entries(params).map(([k, v]) => {
+    if (v !== null && typeof v === "object") return `${k} (${Object.keys(v).length} values)`;
+    return `${k} ${typeof v === "string" ? v : JSON.stringify(v)}`;
+  }).join(", ");
+}
+
+/** 0.4498 -> "0.450"; 400 -> "400": counts are not rates. */
+function metricText(x: number) {
+  return Number.isInteger(x) ? x.toLocaleString("en-IN") : x.toFixed(3);
+}
+
+/** A UUID is unreadable in a table: its first 8 characters, with the whole id in the tooltip. */
+function shortId(id: string) {
+  return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? id.slice(0, 8) : id;
 }
 
 /** Model metrics have no fixed shape (whoever registers a model chooses them): show the numeric ones. */
@@ -204,7 +225,7 @@ function Models() {
                 <tr key={m.id}>
                   <td className="id">{m.id}</td>
                   <td className="tn">{istTime(m.created_at)}</td>
-                  {keys.map((k) => <td key={k} className="r tn">{k in values ? values[k].toFixed(3) : <span className="muted">&ndash;</span>}</td>)}
+                  {keys.map((k) => <td key={k} className="r tn">{k in values ? metricText(values[k]) : <span className="muted">&ndash;</span>}</td>)}
                   <td className={m.active ? "status s-report_ready" : "status s-closed"}><span className="dot" aria-hidden="true" />{m.active ? "Active" : "Retired"}</td>
                 </tr>
               );
@@ -276,9 +297,9 @@ function AuditLog() {
               <tr key={e.id}>
                 <td className="r tn">{e.id}</td>
                 <td className="tn">{istTime(e.ts)}</td>
-                <td>{e.actor_kind === "user" ? <span className="id" title={e.actor}>{e.actor.slice(0, 8)}</span> : <span className="pill">{e.actor_kind}</span>}</td>
+                <td>{e.actor_kind === "user" ? <span className="id" title={e.actor}>{shortId(e.actor)}</span> : <span className="pill">{e.actor_kind}</span>}</td>
                 <td className="id">{e.action}</td>
-                <td className="id">{e.entity}{e.entity_id ? ` ${e.entity_id}` : ""}</td>
+                <td className="id" title={e.entity_id ?? undefined}>{e.entity}{e.entity_id ? ` ${shortId(e.entity_id)}` : ""}</td>
                 <td className="id muted audit-payload" title={JSON.stringify(e.payload)}>{details(e.payload)}</td>
               </tr>
             ))}

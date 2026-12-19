@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+import weakref
 from collections.abc import AsyncIterator, Callable, Iterator
 from functools import lru_cache
 from typing import Annotated
@@ -12,13 +14,30 @@ from psycopg_pool import ConnectionPool
 
 from fraudlens.config import get_settings
 
+# The database may be far away (Supabase eu-west-1 from India: ~170 ms a round trip, ~1.6 s for a
+# new TLS connection). Checking every connection on checkout cost one round trip per request, so
+# only connections idle longer than this are checked; recently used ones are known to be alive.
+CHECK_AFTER_IDLE_S = 30.0
+_last_used: weakref.WeakKeyDictionary[psycopg.Connection, float] = weakref.WeakKeyDictionary()
+
+
+def _check_if_idle(conn: psycopg.Connection) -> None:
+    if time.monotonic() - _last_used.get(conn, 0.0) > CHECK_AFTER_IDLE_S:
+        ConnectionPool.check_connection(conn)
+
+
+def _mark_used(conn: psycopg.Connection) -> None:
+    _last_used[conn] = time.monotonic()
+
 
 @lru_cache(maxsize=4)
 def _pool(url: str) -> ConnectionPool:
     """A small pool per database URL (tests switch databases); Supabase caps direct
-    connections, and a new TLS connection per request cost hundreds of milliseconds."""
-    return ConnectionPool(url, min_size=0, max_size=10, kwargs={"autocommit": True},
-                          check=ConnectionPool.check_connection, open=True)
+    connections. Four stay open (the SPA sends a few requests at once) so a request rarely pays
+    for a new connection; connections are
+    replaced every 10 minutes so none outlives the pooler's idea of it."""
+    return ConnectionPool(url, min_size=4, max_size=10, kwargs={"autocommit": True},
+                          check=_check_if_idle, reset=_mark_used, max_lifetime=600, open=True)
 
 
 def get_conn() -> Iterator[psycopg.Connection]:

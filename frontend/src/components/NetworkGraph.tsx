@@ -33,6 +33,24 @@ export function cycleEdges(graph: Graph): Set<string> {
     .map((e) => `${e.source}->${e.target}`));
 }
 
+/** Undirected hop count from the subject to every account (unreachable accounts are left out). */
+export function hopsFromSubject(graph: { nodes: { id: string; subject?: boolean }[]; edges: { source: string; target: string }[] }) {
+  const hops = new Map<string, number>();
+  const start = graph.nodes.filter((n) => n.subject).map((n) => n.id);
+  start.forEach((id) => hops.set(id, 0));
+  for (let frontier = start; frontier.length > 0;) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      for (const e of graph.edges) {
+        const other = e.source === id ? e.target : e.target === id ? e.source : null;
+        if (other !== null && !hops.has(other)) { hops.set(other, hops.get(id)! + 1); next.push(other); }
+      }
+    }
+    frontier = next;
+  }
+  return hops;
+}
+
 function token(name: string) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
@@ -44,6 +62,7 @@ export default function NetworkGraph({ graph }: { graph: Graph }) {
   useEffect(() => {
     if (!box.current) return;
     const onCycle = cycleEdges(graph);
+    const hops = hopsFromSubject(graph);
     const cy = cytoscape({
       container: box.current,
       elements: [
@@ -57,6 +76,7 @@ export default function NetworkGraph({ graph }: { graph: Graph }) {
         { selector: "node", style: {
           label: "data(label)", "font-family": "IBM Plex Mono, monospace", "font-size": 11, color: token("--ink"),
           "text-valign": "bottom", "text-margin-y": 6, width: 18, height: 18,
+          "text-background-color": token("--paper"), "text-background-opacity": 0.85, "text-background-padding": "2px",
           "background-color": token("--paper"), "border-width": 2, "border-color": token("--mute"),
         } },
         { selector: "node.subject", style: { "background-color": token("--teal-mark"), "border-color": token("--teal-mark") } },
@@ -66,7 +86,11 @@ export default function NetworkGraph({ graph }: { graph: Graph }) {
         } },
         { selector: "edge.cycle", style: { width: 2.5, "line-color": token("--amber"), "target-arrow-color": token("--amber") } },
       ],
-      layout: { name: "cose", animate: false, padding: 24 },
+      // Rings by hop distance from the subject: a force layout piled a real 13-account star into a knot of labels.
+      layout: {
+        name: "concentric", animate: false, padding: 24, minNodeSpacing: 56, levelWidth: () => 1,
+        concentric: (node: cytoscape.NodeSingular) => -(hops.get(node.id()) ?? 99),
+      },
       userZoomingEnabled: false,
       maxZoom: 1.2, // a small network would otherwise zoom its labels to headline size
     });

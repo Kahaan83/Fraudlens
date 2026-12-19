@@ -46,8 +46,15 @@ function renderBoard(role: Role) {
   return render(<MemoryRouter><AuthProvider><Holds /></AuthProvider></MemoryRouter>);
 }
 
+function mockMedia(matches: boolean) {
+  window.matchMedia = ((q: string) => ({
+    matches, media: q, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
 beforeEach(() => vi.mocked(getAccessToken).mockResolvedValue("token"));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); Reflect.deleteProperty(window, "matchMedia"); });
 
 const DECIDING = hold({ id: 3, state: "under_decision", decision_due: plus(100), explanation_at: plus(-68) });
 const REFER_OR_RELEASE = { decide_release: "reviewer", decide_refer: "reviewer" };
@@ -124,4 +131,18 @@ test("release stays disabled until the release date on the demo clock", async ()
   expect(within(early).getByRole("button", { name: "Release hold" })).toBeDisabled();
   const due = screen.getByText("8000DUE70").closest("article")!;
   expect(within(due).getByRole("button", { name: "Release hold" })).toBeEnabled();
+});
+
+test("on a phone each hold card shows its deadline clock first, with a tone word", async () => {
+  mockMedia(true);
+  serve([hold({ id: 2, state: "awaiting_explanation", explanation_due: plus(30), notified_at: plus(-138) })],
+    { 2: { record_explanation: "analyst" } });
+  renderBoard("analyst");
+  const card = (await screen.findByText("8000ABC10")).closest("article")!;
+  const tone = within(card).getByText("Due soon");
+  const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(before(tone, screen.getByText("8000ABC10"))).toBe(true);
+  expect(within(card).getByText("1 d 6 h left")).toBeInTheDocument();
+  expect(within(card).getByRole("button", { name: "Record explanation" })).toBeInTheDocument();
+  expect(within(card).queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
 });

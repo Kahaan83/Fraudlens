@@ -6,6 +6,7 @@ import { useMe } from "../lib/auth";
 import { activeDeadline, countdownText, deadlineTone, demoNow } from "../lib/deadlines";
 import { istTime } from "../lib/format";
 import { openPrintable } from "../lib/printable";
+import { useIsPhone } from "../lib/useIsPhone";
 
 type Hold = Schemas["HoldOut"];
 type Detail = Schemas["HoldDetail"];
@@ -99,6 +100,7 @@ export function Holds() {
 
 function HoldCard({ detail, role, now, onChanged }: { detail: Detail; role: Role; now: number; onChanged: () => void }) {
   const hold = detail.hold;
+  const phone = useIsPhone();
   const [open, setOpen] = useState<HoldEvent | null>(null);
   const [text, setText] = useState("");
   const [channel, setChannel] = useState<"electronic" | "offline">("electronic");
@@ -147,13 +149,14 @@ function HoldCard({ detail, role, now, onChanged }: { detail: Detail; role: Role
 
   const ready = open === "place_and_notify" || (open === "release" ? edd && noPolice : text.trim().length > 0);
 
-  return (
-    <article className="hold-card">
-      <div className="hold-top">
-        <span className="id">{hold.account_key}</span>
-        <Link className="id" to={`/cases/${hold.case_id}`}>Case {hold.case_id}</Link>
-      </div>
-
+  const top = (
+    <div className="hold-top">
+      <span className="id">{hold.account_key}</span>
+      <Link className="id" to={`/cases/${hold.case_id}`}>Case {hold.case_id}</Link>
+    </div>
+  );
+  const clock = (
+    <>
       {deadline && (
         <div className="hold-deadline">
           <span className="label">{deadline.label}</span>
@@ -163,6 +166,12 @@ function HoldCard({ detail, role, now, onChanged }: { detail: Detail; role: Role
             : <span className="muted tn">{msLeft >= 0 ? `in ${countdownText(msLeft).replace(" left", "")}` : "passed"}</span>}
         </div>
       )}
+    </>
+  );
+
+  return (
+    <article className="hold-card">
+      {phone ? <>{clock}{top}</> : <>{top}{clock}</>}
       {hold.decision_reason && <p className="hold-note">Bank&rsquo;s reason: {hold.decision_reason}</p>}
       {hold.explanation && <p className="hold-note">Customer&rsquo;s explanation: {hold.explanation}</p>}
 
