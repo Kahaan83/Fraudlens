@@ -42,8 +42,8 @@ buffers responses in front.
 
 The browser sends the Vercel origin, so the API must allow it. Put this in the repo-root `.env`
 on the laptop (never committed); `docker-compose.yml`'s shared `x-app` block loads it into the api
-container through `env_file`. It is a JSON list, origins only (scheme + host, no path, no trailing
-slash); `https://your-app.vercel.app` is a placeholder for your production address:
+container through `env_file`. It is a JSON list, origins only (scheme + host, no path; a trailing
+slash or stray spaces are stripped by the API); `https://your-app.vercel.app` is a placeholder for your production address:
 
 ```
 FRAUDLENS_CORS_ORIGINS=["https://your-app.vercel.app"]
@@ -99,10 +99,10 @@ From the Vercel address on a real phone:
 
 | Symptom | Likely cause |
 |---|---|
-| Every request fails with a CORS error in the console | Origin missing from `FRAUDLENS_CORS_ORIGINS`, API not restarted, or a trailing slash in it |
+| Every request fails with a CORS error in the console | Origin missing from `FRAUDLENS_CORS_ORIGINS` (scheme and host must match exactly, e.g. `https`, no `www.` mismatch), or API not restarted |
 | API calls 404 | `VITE_API_BASE` ends in `/api`; remove it and redeploy |
 | Calls still go to `/api/...` on the Vercel host | `VITE_API_BASE` unset at build time; set it and redeploy |
-| A request fails with "Failed to fetch" rather than an error message | An API 500 reaches the browser without a CORS header, so the browser blocks the body; read the API log, not the page |
+| A request fails with "Failed to fetch" rather than an error message | The tunnel or API is down, or the origin is not allowed. (Unhandled API errors now come back as a JSON 500 with CORS headers, shown as "500: Internal server error"; the API log has the traceback.) |
 | Landing says online but case pages fail | `/health` answers ok even when the database is down. Before the demo, `curl https://<tunnel>/cases` or sign in and open a case |
 | Trace never streams | Tunnel dropped, or token expired (sign in again) |
 | "See it work" says offline though the laptop is up | The tunnel address changed since the build; update `VITE_API_BASE`, `FRAUDLENS_CORS_ORIGINS`, redeploy |
