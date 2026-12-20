@@ -1,0 +1,22 @@
+# Smoke-test overlay (Task 10.1), on top of docker-compose.yml + docker-compose.ci.yml.
+# tests/e2e/test_smoke.py starts the stack with it: Postgres is published so the test (on the
+# host) can migrate, seed and check the database; the fixture data dir is the one the test
+# prepared (the fixture plus a scores file), mounted where the CI overlay expects /fixture.
+x-smoke-env: &smoke-env
+  FRAUDLENS_TEST_JWT_SECRET: ci-smoke-test-secret-at-least-32-bytes-long
+
+x-smoke-app: &smoke-app
+  environment: *smoke-env
+  volumes:
+    - ${FRAUDLENS_FIXTURE_DIR:?set by tests/e2e/test_smoke.py}:/fixture:ro
+
+services:
+  postgres:
+    ports:
+      - "55432:5432"
+
+  api: *smoke-app
+  worker: *smoke-app
+  agent: *smoke-app
+  beat: *smoke-app
+  toolserver: *smoke-app

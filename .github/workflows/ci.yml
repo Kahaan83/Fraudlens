@@ -60,3 +60,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build images
         run: docker compose -f docker-compose.yml -f docker-compose.ci.yml build
+
+  smoke:
+    # Task 10.1: the whole stack on fixture data (local Postgres, test auth, FakeProvider):
+    # replay -> alert -> investigation -> report -> four-eyes STR -> audit verify.
+    # tests/e2e/test_smoke.py starts and stops Compose itself and prints the logs at the end.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: pip install -e ".[ml,api,agent,dev]"
+      - name: End-to-end smoke test
+        env:
+          RUN_E2E: "1"
+        run: python -m pytest -q -rs -s tests/e2e
