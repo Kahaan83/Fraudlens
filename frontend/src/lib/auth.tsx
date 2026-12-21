@@ -18,10 +18,24 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** How long to wait for GET /users/me before calling the API unreachable. The public site runs on
+ *  Vercel with no API behind it, and a visitor left signed in from the booth must not wait forever. */
+const ME_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The FraudLens API did not answer in time.")), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (err: unknown) => { clearTimeout(timer); reject(err); },
+    );
+  });
+}
+
 async function loadState(): Promise<AuthState> {
   if (!(await getAccessToken())) return { status: "signed-out" };
   try {
-    return { status: "ready", me: await api.get<Me>("/users/me") };
+    return { status: "ready", me: await withTimeout(api.get<Me>("/users/me"), ME_TIMEOUT_MS) };
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return { status: "signed-out" };
     if (err instanceof ApiError && err.status === 403) return { status: "no-account" };

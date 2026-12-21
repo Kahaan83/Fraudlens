@@ -1,9 +1,8 @@
 # Indian transaction data for FraudLens (proposal)
 
 Date: 21 December 2026. Author: Kahaan Shah (with Claude).
-Status: **proposal, for after the 24 Dec final review.** Nothing here is a plan task yet, and nothing here should
-displace the open P10 work (live seed, fallback drill, mule hold, slides, rehearsal). Before 24 Dec the most it
-should become is one roadmap slide.
+Status: **being built as P13 before the 24 Dec review** (Kahaan's ruling, 21 Dec; branch `build/p13-india-data`).
+What was built and where it differs from this proposal: plan section P13 and `docs/decisions/decisions.md`, "P13 synthetic Indian data".
 
 Builds on: [2026-12-11-fraudlens-design.md](2026-12-11-fraudlens-design.md) (§3 data, §5.3 detection, §5.5 tools,
 §5.6 corpus, §5.7 agent, §5.12 evaluation, §5.13 CI).
@@ -33,7 +32,7 @@ and FIU-IND publishes only aggregates. Every row-level option is synthetic.
 | Source | What it is | Fit | Verified? |
 | --- | --- | --- | --- |
 | IBM HI-Small, Rupee slice | Our own data: 190,202 transactions paid in Rupee, 167 laundering (counted 21 Dec from `data/processed/transactions.parquet`) | A zero-cost "Indian-currency" subset for the demo story. Only the currency is Indian; formats and behaviour are still IBM's | Counted |
-| [SAML-D](https://www.kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml) (Oztas et al., 2023) | 9.5M synthetic transactions, 12 columns, 28 typologies (17 suspicious), 13 currencies, 18 bank locations | Second benchmark with cross-border and currency-mismatch typologies. UK-centred | "Indian rupee" seen as a currency value in a sample row. **Unverified:** whether India is one of the 18 locations, and the licence. Check: download, count distinct `Receiver_bank_location`, read the Kaggle licence |
+| **Skipped (Kahaan, 21 Dec): 996 MB, CC BY-NC-SA 4.0 (non-commercial), UK-centred.** [SAML-D](https://www.kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml) (Oztas et al., 2023) | 9.5M synthetic transactions, 12 columns, 28 typologies (17 suspicious), 13 currencies, 18 bank locations | Second benchmark with cross-border and currency-mismatch typologies. UK-centred | "Indian rupee" seen as a currency value in a sample row. **Unverified:** whether India is one of the 18 locations, and the licence. Check: download, count distinct `Receiver_bank_location`, read the Kaggle licence |
 | [MuleScope](https://github.com/abdulraafaykhan/mulescope) | Open-source AML workspace for mule alerts on synthetic Indian banking data: UPI, IMPS, NEFT, RTGS, ATM, cards, wallets, ten personas | Best starting point for an Indian generator | **Unverified:** licence, and whether the generator is more than demo-grade. Check: read LICENSE and the generator code |
 | [MuleTrace-India](https://github.com/jeetchoudharidev/MuleTrace-India) | IBM AML for offline tests, synthetic Indian multi-bank traffic for demos, FIU-IND-style STR XML (not checked against the official XSD) | Reference for an FIU-IND STR export | **Unverified:** licence and quality |
 | [Synthetic UPI mule paper](https://scispace.com/pdf/detection-of-mule-accounts-and-fraudsters-in-upi-82skhvu6b0us.pdf) | About 2.8M UPI transactions, 450k accounts, 12 months, calibrated to public NPCI and RBI statistics | Method to copy for calibrating our generator | **Unverified:** whether the data can be downloaded |
@@ -130,7 +129,7 @@ data-sharing agreement, with the bank's own data never leaving its environment (
 
 ## 4. Order of work (after 24 Dec)
 
-1. Cheap checks: licences of MuleScope and SAML-D; India among SAML-D's locations; whether the UPI paper's data is
+1. Cheap checks: licences checked 21 Dec (MuleScope MIT, AMLSim Apache-2.0, both cloned to `data/external/`; MuleTrace has none; SAML-D skipped); whether the UPI paper's data is
    downloadable; a primary source for the I4C figure.
 2. Optional demo-story slice now: filter the replay to the IBM Rupee slice (190,202 rows). Honest wording: "IBM's
    synthetic data, rupee-denominated slice", not "Indian data".

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -27,8 +27,13 @@ def list_alerts(
     min_score: float | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     cursor: str | None = None,
+    dataset: Annotated[Literal["ibm", "india"] | None,
+                       Query(description="only alerts from this dataset")] = None,
 ) -> AlertPage:
     where, args = ["NOT a.is_eval"], []  # evaluation alerts never reach the analyst queue
+    if dataset:
+        where.append("a.dataset = %s")
+        args.append(dataset)
     if status:
         where.append("COALESCE(c.status, 'new') = %s")
         args.append(status)
@@ -45,7 +50,8 @@ def list_alerts(
         # Typology from the report the case rests on, the same pick as case detail.
         " (SELECT r.body->>'typology' FROM reports r WHERE r.case_id = c.id"
         "  AND (c.report_id IS NULL OR r.id = c.report_id)"
-        "  ORDER BY r.created_at DESC, r.id DESC LIMIT 1)"
+        "  ORDER BY r.created_at DESC, r.id DESC LIMIT 1),"
+        " a.dataset"
         " FROM alerts a LEFT JOIN cases c ON c.alert_id = a.id"
         + (" WHERE " + " AND ".join(where) if where else "")
         + " ORDER BY COALESCE(a.score, -1) DESC, a.id DESC LIMIT %s"
@@ -53,7 +59,7 @@ def list_alerts(
     rows = conn.execute(sql, [*args, limit + 1]).fetchall()
     items = [AlertOut(id=r[0], transaction_id=r[1], ts=r[2], score=r[3], rule_ids=r[4],
                       model_version=r[5], case_id=r[6], case_status=r[7],
-                      typology=r[8]) for r in rows[:limit]]
+                      typology=r[8], dataset=r[9]) for r in rows[:limit]]
     next_cursor = None
     if len(rows) > limit:
         last = items[-1]

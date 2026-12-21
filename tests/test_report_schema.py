@@ -92,7 +92,7 @@ def test_schema_lists_every_field():
         "summary", "timeline", "network", "typology", "typology_rationale", "kyc_mismatch",
         "citations", "recommendation", "mule_hold_suggested", "confidence", "confidence_score",
         "evidence_refs"}
-    assert len(schema["properties"]["typology"]["enum"]) == 10
+    assert len(schema["properties"]["typology"]["enum"]) == 12  # 10 IBM + MULE, STRUCTURING
 
 
 # --- database ----------------------------------------------------------------------------

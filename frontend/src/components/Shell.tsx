@@ -1,10 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import type { Role } from "../lib/api";
 import { useAuth, useMe } from "../lib/auth";
 import { currentTheme, setTheme, type Theme } from "../lib/theme";
 import { useIsPhone } from "../lib/useIsPhone";
+import { webglAvailable } from "../landing/site/site";
+
+// The public site's network, drawn once behind the app in the dark theme. Lazy, so three.js stays out
+// of the app's own chunks; skipped on phones and where WebGL is missing.
+const NightSky = lazy(() => import("../landing/site/NightSky"));
+
+function AppSky() {
+  const [ok] = useState(() => webglAvailable());
+  if (!ok) return null;
+  return (
+    <div className="app-sky" aria-hidden="true">
+      <Suspense fallback={null}>
+        <NightSky view="app" still />
+      </Suspense>
+    </div>
+  );
+}
 
 const NAV: { to: string; label: string; roles: readonly Role[] }[] = [
   { to: "/alerts", label: "Alert queue", roles: ["analyst", "admin"] },
@@ -13,6 +30,21 @@ const NAV: { to: string; label: string; roles: readonly Role[] }[] = [
   { to: "/evaluation", label: "Evaluation", roles: ["analyst", "reviewer", "admin"] },
   { to: "/admin", label: "Admin", roles: ["admin"] },
 ];
+
+function Brand() {
+  return (
+    <div className="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="brand-glyph">
+        <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <circle cx="7.5" cy="9" r="1.6" fill="currentColor" />
+        <circle cx="16" cy="8" r="1.6" fill="currentColor" />
+        <circle cx="12.5" cy="16.5" r="2.1" className="hot" />
+        <path d="M7.5 9 16 8 12.5 16.5Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
+      </svg>
+      FraudLens
+    </div>
+  );
+}
 
 export function Shell() {
   const me = useMe();
@@ -59,7 +91,7 @@ export function Shell() {
     return (
       <div className="shell shell-phone">
         <header className="topbar">
-          <div className="brand">FraudLens</div>
+          <Brand />
           <button ref={menuBtn} type="button" className="rail-btn topbar-menu" aria-expanded={menuOpen} aria-controls="phone-menu"
             onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
           {menuOpen && (
@@ -80,8 +112,9 @@ export function Shell() {
 
   return (
     <div className="shell">
+      {theme === "dark" && <AppSky />}
       <nav className="rail" aria-label="Main">
-        <div className="brand">FraudLens</div>
+        <Brand />
         {items.map((item) => (
           <NavLink key={item.to} to={item.to}>{item.label}</NavLink>
         ))}

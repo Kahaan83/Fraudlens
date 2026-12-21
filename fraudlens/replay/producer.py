@@ -47,16 +47,18 @@ def minute_groups(path: Path, start: datetime, end: datetime) -> list[tuple[date
     )
 
 
-def enqueue(minute_iso: str, budget_per_day: int, investigate: bool):
+def enqueue(minute_iso: str, budget_per_day: int, investigate: bool, dataset: str = "ibm"):
     """Send one minute to the worker (a seam the tests replace)."""
     from fraudlens.worker.tasks import score_batch
 
-    return score_batch.delay(minute_iso, budget_per_day, investigate)
+    if dataset == "ibm":  # same task arguments as before P13
+        return score_batch.delay(minute_iso, budget_per_day, investigate)
+    return score_batch.delay(minute_iso, budget_per_day, investigate, dataset)
 
 
 def replay(start: datetime, end: datetime, speedup: float, budget_per_day: int, *,
            investigate: bool = True, settings: Settings | None = None,
-           sleep=time.sleep, monotonic=time.monotonic) -> ReplayStats:
+           sleep=time.sleep, monotonic=time.monotonic, dataset: str = "ibm") -> ReplayStats:
     """Send each minute in [start, end) to score_batch, paced so that a simulated second lasts
     1/speedup real seconds (counted from ``start``); speedup <= 0 sends without waiting."""
     if end <= start:
@@ -64,7 +66,7 @@ def replay(start: datetime, end: datetime, speedup: float, budget_per_day: int, 
     if budget_per_day < 1:
         raise ValueError("the daily budget must be at least 1")
     settings = settings or get_settings()
-    groups = minute_groups(scores_path(settings), start, end)
+    groups = minute_groups(scores_path(settings, dataset), start, end)
     began = monotonic()
     alerts: int | None = 0
     for minute, _ in groups:
@@ -72,7 +74,8 @@ def replay(start: datetime, end: datetime, speedup: float, budget_per_day: int, 
             wait = (minute - start).total_seconds() / speedup - (monotonic() - began)
             if wait > 0:
                 sleep(wait)
-        result = enqueue(minute.isoformat(), budget_per_day, investigate)
+        result = (enqueue(minute.isoformat(), budget_per_day, investigate) if dataset == "ibm"
+                  else enqueue(minute.isoformat(), budget_per_day, investigate, dataset))
         # Eager Celery (tests, inline runs) returns the result; a real worker does not.
         if alerts is not None and isinstance(result, EagerResult):
             alerts += int(result.get())
@@ -92,10 +95,13 @@ def main(argv: list[str] | None = None) -> None:
                         help="score alerts per simulated day (rule hits are extra)")
     parser.add_argument("--no-investigate", dest="investigate", action="store_false",
                         help="write alerts without enqueueing investigations")
+    parser.add_argument("--dataset", choices=["ibm", "india"], default="ibm",
+                        help="india: the synthetic Indian data (rules only; needs"
+                             " FRAUDLENS_INDIA_DATA_DIR); its window is 2026-11-17 to 2026-12-01")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     stats = replay(args.start, args.end, args.speedup, args.budget,
-                   investigate=args.investigate)
+                   investigate=args.investigate, dataset=args.dataset)
     print(json.dumps(asdict(stats)))
 
 

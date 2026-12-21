@@ -7,17 +7,19 @@ import * as THREE from "three";
    run around it the way the agent walks the hops. Everything eases: camera, parallax, dimming and
    the per-page view all chase their targets with frame-rate independent damping. */
 
-export type SkyView = "home" | "how" | "demo" | "trust" | "team" | "login";
+export type SkyView = "home" | "how" | "demo" | "trust" | "team" | "login" | "app";
 
 type View = { cam: [number, number, number]; look: [number, number, number]; shift: number; dim: number };
 
 const VIEWS: Record<SkyView, View> = {
-  home: { cam: [0, 1.8, 11.5], look: [0, 0, 0], shift: 1.5, dim: 0.85 },
-  how: { cam: [-4, 7, 15], look: [0, 0, 0], shift: 0, dim: 0.42 },
-  demo: { cam: [5, -2, 16], look: [0, 0, 0], shift: 0, dim: 0.4 },
-  trust: { cam: [0, 10, 12], look: [0, 0, 0], shift: 0, dim: 0.38 },
-  team: { cam: [-6, 1, 14], look: [0, 0, 0], shift: 0, dim: 0.5 },
-  login: { cam: [0, 0.8, 9.5], look: [0, 0, 0], shift: 0, dim: 0.7 },
+  home: { cam: [0, 1.8, 11.5], look: [0, 0, 0], shift: 1.5, dim: 1.15 },
+  how: { cam: [-4, 7, 15], look: [0, 0, 0], shift: 0, dim: 0.8 },
+  demo: { cam: [5, -2, 16], look: [0, 0, 0], shift: 0, dim: 0.78 },
+  trust: { cam: [0, 10, 12], look: [0, 0, 0], shift: 0, dim: 0.78 },
+  team: { cam: [-6, 1, 14], look: [0, 0, 0], shift: 0, dim: 1 },
+  login: { cam: [0, 0.8, 9.5], look: [0, 0, 0], shift: 0, dim: 1 },
+  // Behind the analyst app: one still frame, set back and dimmed so tables read first.
+  app: { cam: [3, 4, 15], look: [1.5, 0, 0], shift: 2.5, dim: 0.62 },
 };
 
 const BONE = new THREE.Color("#e9e4d8");
@@ -184,7 +186,8 @@ function segments(pos: THREE.Vector3[], pairs: [number, number][], r: () => numb
   return g;
 }
 
-export default function NightSky({ view }: { view: SkyView }) {
+/** `still` draws one frame and never animates or listens to the pointer or scroll (the analyst app). */
+export default function NightSky({ view, still = false }: { view: SkyView; still?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<SkyView>(view);
   const kick = useRef<() => void>(() => {});
@@ -197,11 +200,12 @@ export default function NightSky({ view }: { view: SkyView }) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = still || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const small = window.innerWidth < 760;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    let ratio = Math.min(window.devicePixelRatio, 1.5);
+    renderer.setPixelRatio(ratio);
     renderer.setClearColor(0x050506, 1);
     el.appendChild(renderer.domElement);
 
@@ -246,7 +250,7 @@ export default function NightSky({ view }: { view: SkyView }) {
     spin.add(new THREE.Points(pg, pointMat));
 
     // Links: faint web, slow bone pulses wandering through it.
-    const webMat = lineMaterial(BONE, 0.11, 0.6, 0.09, 0.84);
+    const webMat = lineMaterial(BONE, 0.2, 1.1, 0.11, 0.62);
     spin.add(new THREE.LineSegments(segments(net.pos, net.links, r), webMat));
 
     // The flagged cycle and its feeders, in ember, pulses running around the ring.
@@ -260,10 +264,15 @@ export default function NightSky({ view }: { view: SkyView }) {
       seeds.setX(k * 2 + 1, -k / 4);
     }
     spin.add(new THREE.LineSegments(ringGeo, ringMat));
-    const feedMat = lineMaterial(EMBER, 0.06, 0.7, 0.16, 0.3);
+    const feedMat = lineMaterial(EMBER, 0.1, 1.2, 0.16, 0.2);
     spin.add(new THREE.LineSegments(segments(net.pos, net.feeders, r), feedMat));
 
-    const mats = [pointMat, webMat, ringMat, feedMat];
+    // Money on the move: some bridges between clusters carry an ember pulse now and then.
+    const flowPairs = net.links.filter((_, i) => i % 7 === 0);
+    const flowMat = lineMaterial(EMBER, 0.0, 1.5, 0.07, 0.55);
+    spin.add(new THREE.LineSegments(segments(net.pos, flowPairs, r), flowMat));
+
+    const mats = [pointMat, webMat, ringMat, feedMat, flowMat];
 
     // State that chases targets.
     const cur = { ...VIEWS[viewRef.current], cam: [...VIEWS[viewRef.current].cam], look: [...VIEWS[viewRef.current].look] };
@@ -296,7 +305,7 @@ export default function NightSky({ view }: { view: SkyView }) {
         cur.look[i] += (target.look[i] - cur.look[i]) * k;
       }
       cur.shift += ((narrow ? 0 : target.shift) - cur.shift) * k;
-      cur.dim += ((narrow && viewRef.current === "home" ? 0.62 : target.dim) - cur.dim) * k;
+      cur.dim += ((narrow && viewRef.current === "home" ? 0.85 : target.dim) - cur.dim) * k;
       pointer.x += (pointer.tx - pointer.x) * kp;
       pointer.y += (pointer.ty - pointer.y) * kp;
       scroll += (scrollTarget - scroll) * (still ? 1 : 1 - Math.exp(-dt * 3));
@@ -315,7 +324,29 @@ export default function NightSky({ view }: { view: SkyView }) {
       renderer.render(scene, camera);
     }
 
+    // Adaptive resolution: when frames run long for over a second (a weak GPU, a big screen, a busy
+    // scroll), draw the sky at a lower pixel ratio, down to 0.75. The sky is soft points and faint
+    // lines, so the change is hard to see, and the page's own scrolling keeps its frames.
+    let avgMs = 16.7;
+    let slowMs = 0;
+    function adapt(ms: number) {
+      avgMs += (Math.min(ms, 100) - avgMs) * 0.1;
+      if (avgMs <= 24 || ratio <= 0.75) {
+        slowMs = 0;
+        return;
+      }
+      slowMs += ms;
+      if (slowMs < 1200) return;
+      ratio = Math.max(0.75, ratio - 0.25);
+      renderer.setPixelRatio(ratio);
+      pointMat.uniforms.uPixel.value = ratio;
+      resize();
+      slowMs = 0;
+      avgMs = 16.7;
+    }
+
     function loop(now: number) {
+      adapt(now - last);
       frame(now);
       if (running) raf = requestAnimationFrame(loop);
     }
@@ -350,7 +381,7 @@ export default function NightSky({ view }: { view: SkyView }) {
       window.addEventListener("pointermove", onPointer, { passive: true });
       raf = requestAnimationFrame(loop);
     }
-    window.addEventListener("scroll", onScroll, { passive: true });
+    if (!still) window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     requestAnimationFrame(() => el.classList.add("is-lit"));
 
@@ -371,7 +402,7 @@ export default function NightSky({ view }: { view: SkyView }) {
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [still]);
 
   return <div ref={host} className="sky" aria-hidden="true" />;
 }

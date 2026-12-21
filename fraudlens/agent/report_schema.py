@@ -14,9 +14,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from fraudlens.corpus.citations import Citation
 
+# IBM's eight patterns, then the Indian dataset's two (P13: added, so stored reports still
+# validate).
 Typology = Literal[
     "FAN-OUT", "FAN-IN", "GATHER-SCATTER", "SCATTER-GATHER", "CYCLE", "RANDOM", "BIPARTITE",
-    "STACK", "NONE", "UNCLEAR",
+    "STACK", "NONE", "UNCLEAR", "MULE", "STRUCTURING",
 ]
 Recommendation = Literal["escalate", "close", "needs_more_info"]
 

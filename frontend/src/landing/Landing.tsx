@@ -1,4 +1,3 @@
-import "@fontsource/hanken-grotesk/300.css";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
@@ -14,11 +13,11 @@ import { PAGES, SITE, webglAvailable } from "./site/site";
 
 const NightSky = lazy(() => import("./site/NightSky"));
 
-const VIEW_BY_PATH: Record<string, SkyView> = {
+const VIEW_BY_PATH: Record<string, Exclude<SkyView, "app">> = {
   "/": "home", "/about": "home", "/how": "how", "/demo": "demo", "/trust": "trust", "/team": "team", "/login": "login",
 };
 
-const TITLES: Record<SkyView, string> = {
+const TITLES: Record<Exclude<SkyView, "app">, string> = {
   home: "FraudLens · AML investigation agent for Indian banks",
   how: "How it works · FraudLens",
   demo: "Demo · FraudLens",
@@ -47,13 +46,16 @@ export default function Landing() {
     document.title = TITLES[view];
     document.documentElement.classList.add("site-root");
     return () => {
+      // Leaving the public site (signing in): the app has no page titles of its own yet.
+      document.title = "FraudLens";
       document.documentElement.classList.remove("site-root");
       document.documentElement.style.background = "";
     };
   }, [view]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    // Instant: the site's `scroll-behavior: smooth` is for in-page anchors, not for a new page.
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   const page =
@@ -75,7 +77,9 @@ export default function Landing() {
         ) : (
           <div className="sky sky-still" aria-hidden="true" />
         )}
+        <div className="sky-glow" aria-hidden="true" />
         <div className="sky-veil" aria-hidden="true" />
+        <div className="sky-grain" aria-hidden="true" />
       </div>
 
       <header className="nav">

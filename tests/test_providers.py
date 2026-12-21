@@ -27,7 +27,7 @@ from tests.p3_fakes import CaseReport
 FIXTURES = Path(__file__).parent / "fixtures" / "providers"
 TYPOLOGIES = {
     "FAN-OUT", "FAN-IN", "GATHER-SCATTER", "SCATTER-GATHER", "CYCLE", "RANDOM", "BIPARTITE",
-    "STACK", "NONE", "UNCLEAR",
+    "STACK", "NONE", "UNCLEAR", "MULE", "STRUCTURING",
 }
 
 

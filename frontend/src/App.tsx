@@ -1,35 +1,43 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { RequireRole } from "./components/RequireRole";
-import { Shell } from "./components/Shell";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { roleHome } from "./lib/roles";
-import { Admin } from "./pages/Admin";
-import { AlertQueue } from "./pages/AlertQueue";
-import { CaseView } from "./pages/CaseView";
-import { Evaluation } from "./pages/Evaluation";
-import { Holds } from "./pages/Holds";
-import { StrDetail } from "./pages/StrDetail";
-import { StrQueue } from "./pages/StrQueue";
 
+// Every route is its own chunk. The public pages are what most visitors (and the Vercel deploy with no
+// API behind it) see, so the analyst app's pages, cytoscape and the shell load only once someone signs in.
 const Landing = lazy(() => import("./landing/Landing"));
+const Shell = lazy(() => import("./components/Shell").then((m) => ({ default: m.Shell })));
+const AlertQueue = lazy(() => import("./pages/AlertQueue").then((m) => ({ default: m.AlertQueue })));
+const CaseView = lazy(() => import("./pages/CaseView").then((m) => ({ default: m.CaseView })));
+const StrQueue = lazy(() => import("./pages/StrQueue").then((m) => ({ default: m.StrQueue })));
+const StrDetail = lazy(() => import("./pages/StrDetail").then((m) => ({ default: m.StrDetail })));
+const Holds = lazy(() => import("./pages/Holds").then((m) => ({ default: m.Holds })));
+const Evaluation = lazy(() => import("./pages/Evaluation").then((m) => ({ default: m.Evaluation })));
+const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+
+const DARK = <div style={{ minHeight: "100vh", background: "#050506" }} aria-busy="true" />;
 
 function LandingPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#050506" }} aria-busy="true" />}>
+    <Suspense fallback={DARK}>
       <Landing />
     </Suspense>
   );
 }
 
+function AppPage({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="page" aria-busy="true" />}>{children}</Suspense>;
+}
+
 function Home() {
   const { state } = useAuth();
-  // Dark while auth loads: "/" is the public home page for most visitors.
-  if (state.status === "loading") return <div style={{ minHeight: "100vh", background: "#050506" }} aria-busy="true" />;
-  if (state.status === "signed-out") return <LandingPage />;
-  if (state.status !== "ready") return <Navigate to="/login" replace />;
-  return <Navigate to={roleHome(state.me.role)} replace />;
+  if (state.status === "ready") return <Navigate to={roleHome(state.me.role)} replace />;
+  if (state.status === "no-account") return <Navigate to="/login" replace />;
+  // Loading, signed out, or the API is unreachable (the public Vercel site has no API behind it): "/"
+  // is the public home page, so it never waits on the API or bounces a returning visitor to sign-in.
+  return <LandingPage />;
 }
 
 /** The route table without a router, so tests can mount it in a MemoryRouter. */
@@ -44,14 +52,14 @@ export function AppRoutes() {
         <Route path="/demo" element={<LandingPage />} />
         <Route path="/trust" element={<LandingPage />} />
         <Route path="/team" element={<LandingPage />} />
-        <Route element={<Shell />}>
-          <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AlertQueue /></RequireRole>} />
-          <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><CaseView /></RequireRole>} />
-          <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><StrQueue /></RequireRole>} />
-          <Route path="/str/:id" element={<RequireRole roles={["reviewer", "admin"]}><StrDetail /></RequireRole>} />
-          <Route path="/holds" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Holds /></RequireRole>} />
-          <Route path="/evaluation" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><Evaluation /></RequireRole>} />
-          <Route path="/admin" element={<RequireRole roles={["admin"]}><Admin /></RequireRole>} />
+        <Route element={<Suspense fallback={DARK}><Shell /></Suspense>}>
+          <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AppPage><AlertQueue /></AppPage></RequireRole>} />
+          <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><AppPage><CaseView /></AppPage></RequireRole>} />
+          <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><AppPage><StrQueue /></AppPage></RequireRole>} />
+          <Route path="/str/:id" element={<RequireRole roles={["reviewer", "admin"]}><AppPage><StrDetail /></AppPage></RequireRole>} />
+          <Route path="/holds" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><AppPage><Holds /></AppPage></RequireRole>} />
+          <Route path="/evaluation" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><AppPage><Evaluation /></AppPage></RequireRole>} />
+          <Route path="/admin" element={<RequireRole roles={["admin"]}><AppPage><Admin /></AppPage></RequireRole>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
