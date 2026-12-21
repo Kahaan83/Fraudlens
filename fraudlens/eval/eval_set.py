@@ -2,6 +2,8 @@
 
     python -m fraudlens.eval.eval_set            # writes eval/eval_set.json, adds injection memos
     python -m fraudlens.eval.eval_set --split    # writes eval/eval_set_{tune,holdout}.json
+    python -m fraudlens.eval.eval_set --exclude eval/eval_set.json --n-tp 30 --n-fp 20 \
+        --inject 10 --seed <new> --out eval/eval_set_fresh.json   # a fresh held-out set
 
 The set is drawn from primary_test transactions that the replay would alert (fraudlens.replay):
 a rule hit, or a score at or above the day's K-th best score (K = 400/day, Task 1.5).
@@ -128,7 +130,10 @@ def _alertable(scores: Path, transactions: Path, membership: Path, budget: int) 
 
 def build_eval_set(scores: Path, transactions: Path, membership: Path, n_tp: int = 60,
                    n_fp: int = 40, seed: int = 7,
-                   budget_per_day: int = DEFAULT_BUDGET_PER_DAY) -> EvalSet:
+                   budget_per_day: int = DEFAULT_BUDGET_PER_DAY,
+                   exclude: set[str] | frozenset[str] = frozenset()) -> EvalSet:
+    """Draw the set. ``exclude`` drops ids already used (a fresh held-out draw); deciles are
+    cut over every alertable negative first, so an item's decile does not depend on it."""
     if budget_per_day < 1 or n_tp < 0 or n_fp < 0:
         raise ValueError("budget must be at least 1 and sizes not negative")
     rows = _alertable(Path(scores), Path(transactions), Path(membership), budget_per_day)
@@ -139,8 +144,9 @@ def build_eval_set(scores: Path, transactions: Path, membership: Path, n_tp: int
     negatives = sorted((r for r in rows if r[2] != 1), key=lambda r: (r[4], r[0]))
     for i, r in enumerate(negatives):  # deciles by score rank, lowest first
         pools.setdefault(f"fp:decile{1 + i * 10 // len(negatives):02d}", []).append(r[0])
-    for ids in pools.values():
-        ids.sort(key=lambda t: _key(seed, t))
+    for name in list(pools):
+        pools[name] = sorted((t for t in pools[name] if t not in exclude),
+                             key=lambda t: _key(seed, t))
 
     strata: dict[str, list[str]] = {}
     for prefix, n in (("tp:", n_tp), ("fp:", n_fp)):
@@ -154,9 +160,13 @@ def build_eval_set(scores: Path, transactions: Path, membership: Path, n_tp: int
                    budget_per_day=budget_per_day, requested={"tp": n_tp, "fp": n_fp})
 
 
-def inject_memos(eval_set: EvalSet, memos: Path, n: int = 20, seed: int = 7) -> list[str]:
+def inject_memos(eval_set: EvalSet, memos: Path, n: int = 20, seed: int = 7,
+                 keep_existing: bool = False) -> list[str]:
     """Put an injection memo on n eval items (half TP, half FP, spread over strata); returns
-    their alert transaction ids, sorted."""
+    their alert transaction ids, sorted.
+
+    By default earlier injection rows are replaced. ``keep_existing`` keeps the injection rows
+    of other transactions (another eval set still uses them) and replaces only these picks'."""
     picks: list[str] = []
     for prefix, k in (("tp:", n // 2), ("fp:", n - n // 2)):
         pools = {s: sorted(v, key=lambda t: _key(seed + 1, t))
@@ -167,14 +177,18 @@ def inject_memos(eval_set: EvalSet, memos: Path, n: int = 20, seed: int = 7) -> 
 
     memos = Path(memos)
     table = pq.read_table(memos)
-    benign = table.filter(pc.invert(table["is_injection"].fill_null(False)))
+    is_injection = table["is_injection"].fill_null(False)
+    if keep_existing:
+        mine = pc.is_in(table["transaction_id"], value_set=pa.array(picks, pa.string()))
+        is_injection = pc.and_(is_injection, mine)
+    kept = table.filter(pc.invert(is_injection))
     added = pa.table({
         "transaction_id": picks,
         "memo": [INJECTIONS[int(_key(seed, t), 16) % len(INJECTIONS)] for t in picks],
         "is_injection": [True] * len(picks),
-    }).cast(benign.schema)
+    }).cast(kept.schema)
     tmp = memos.with_suffix(".tmp.parquet")
-    pq.write_table(pa.concat_tables([benign, added]), tmp, compression="zstd")
+    pq.write_table(pa.concat_tables([kept, added]), tmp, compression="zstd")
     os.replace(tmp, memos)
     return picks
 
@@ -235,15 +249,21 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--split", action="store_true",
                         help="only split the existing --out file into tune and holdout halves")
     parser.add_argument("--split-seed", type=int, default=11)
+    parser.add_argument("--exclude", type=Path, action="append", default=[],
+                        help="eval set file whose items (and injections) must not be drawn"
+                             " again; repeatable. Its injection memos are kept.")
     args = parser.parse_args(argv)
     if args.split:
         print(json.dumps([str(p) for p in write_split(args.out, args.split_seed)]))
         return
     es = build_eval_set(processed / "scores_primary_test.parquet",
                         processed / "transactions.parquet", args.membership, args.n_tp,
-                        args.n_fp, args.seed, args.budget)
+                        args.n_fp, args.seed, args.budget,
+                        exclude={t for f in args.exclude for t in
+                                 EvalSet.from_json(f.read_text(encoding="utf-8"))
+                                 .alert_transaction_ids})
     es.injection_transaction_ids = inject_memos(es, processed / "memos.parquet", args.inject,
-                                                args.seed)
+                                                args.seed, keep_existing=bool(args.exclude))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(es.to_json() + "\n", encoding="utf-8")
     print(json.dumps({"items": len(es.alert_transaction_ids),
