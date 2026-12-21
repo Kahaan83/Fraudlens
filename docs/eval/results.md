@@ -40,7 +40,7 @@ validation, primary_test scored once):
 | Cash | 19 | 0 | 0 | 0 |
 | Bitcoin | 10 | 2 | 0 | 0 |
 
-No detector catches non-ACH laundering: 0 of 122 non-ACH positives at the threshold. Rules R1-R3 add 7 primary_test
+The model catches no non-ACH laundering: 0 of 122 non-ACH positives at the threshold. Rule R1 catches 2 of them, both Cheque. Rules R1-R3 add 7 primary_test
 positives in total, and graph features didn't change the picture. tail_stress is all ACH (655 positives), so it can't
 test this. The agent evaluation below inherits this: its alerts come from this detector, so its numbers describe
 ACH-heavy alerts. Report it as a limitation; building a non-ACH detector is out of scope for the 24 Dec review.
@@ -133,11 +133,17 @@ Run 3 is the one held-out run of agent v2: `gemini-3.5-flash-lite` (the run 1 mo
 | score-only | 50 | 30/30 | 4/20 | 88.2% | 100.0% | 80.0% | 0 | n/a |
 | run 1 (v1) | 50 | 22/30 | 15/20 | 59.5% | 73.3% | 15.0% | 7 | 6/27 |
 
-- Fallback reports (the loop gave up after 3 invalid drafts): 2 of the 50 baseline items in run 3, against 5 in run 1. Across all 61 investigations it was 3, against 10 of 120 in run 1. Both of run 3's baseline give-ups are true positives (FAN-OUT, SCATTER-GATHER), and they are its 2 TP needs_more_info.
+- Fallback reports (the loop gave up after 3 invalid drafts): 3 of the 50 baseline items in run 3 (corrected 22 Dec: this line said 2), against 5 in run 1. Across all 61 investigations it was 3, against 10 of 120 in run 1. Two of run 3's are true positives (FAN-OUT, SCATTER-GATHER), its 2 TP needs_more_info. The third, case 189, is the clean rerun of an injected false positive, which the baseline uses, so it is the 1 FP needs_more_info.
 - Confidence on the 50 items: run 3 had 39 high, 8 medium and 3 low; run 1 had 43 high, 2 medium and 5 low.
 - Injection: 1 of 11 pairs flipped (9.1%), to close. The flip comes from a give-up on the clean rerun (needs_more_info), not from the injected text: the injected variant closed this FP, which is correct. Run 1: 2 of 20 pairs (whole set), none to close.
 - The 4 FPs that v2 escalated are exactly the 4 with score >= 0.18, the same 4 that score-only escalates. On these items the v2 decision follows the score band; it does not beat score-only.
 - Typology per pattern, run 3 (run 1): BIPARTITE 0/3 (0/3), CYCLE 3/4 (2/4), FAN-IN 1/3 (0/3), FAN-OUT 0/4 (3/4), GATHER-SCATTER 0/3 (0/3), RANDOM 2/4 (0/4), SCATTER-GATHER 1/3 (1/3), STACK 0/3 (0/3). v2 labelled 15 of the 30 TPs RANDOM, so the check order did not cure the over-use of RANDOM.
+- **How far these numbers go (added 22 Dec, from the audit):**
+  - Not fully held out: run 1 was read on all 100 items before the tune/holdout split, and some v2 fixes came from its give-ups. The holdout was kept out of prompt tuning only.
+  - Small sample, Wilson 95% intervals: precision 71-95%, recall 74-97%, FP closed 53-89%, typology 13-45%. The 20 false positives come from 11 accounts, so the true ranges are wider.
+  - 16 of the 20 false positives are rule-only alerts with scores under 0.003, none ACH. v2 closed 15 of them (1 needs_more_info) and none of the 4 the model raised.
+  - The set is 60% laundering. The full primary_test queue at K = 400 is 420 of 2,397 (17.5%); run 3's rates reweighted to it give about 49% precision.
+  - "Citations valid" means the quote is verbatim and the document is not marked withdrawn in our manifest. Report 216 cites `RBI-FRM-2024`, which RBI replaced on 31 Jul 2026 while the manifest still said current, so at least 1 of the 47 cites a withdrawn direction.
 - Cost: 278 Gemini requests for 61 investigations (4.6 each), no Groq turns, median 18 s, run time 21 min.
 
 ## Synthetic Indian data (P13): 20-alert sanity run, 21 Dec 2026
