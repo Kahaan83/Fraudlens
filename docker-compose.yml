@@ -14,6 +14,9 @@ x-app: &app
     FRAUDLENS_DATA_DIR: /data
     FRAUDLENS_REDIS_URL: redis://redis:6379/0
     FRAUDLENS_TOOLSERVER_URL: http://toolserver:8100/mcp
+    # P13 synthetic Indian data (python -m fraudlens.india.build --out data/india). Services that
+    # mount ./data see it; where the folder is missing it is ignored and only IBM is read.
+    FRAUDLENS_INDIA_DATA_DIR: /data/india
   volumes:
     - fraudlens-data:/data
   depends_on:
