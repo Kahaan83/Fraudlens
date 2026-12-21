@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import Landing from "./Landing";
 import { RUN, toolMs } from "./site/run";
 import { SITE } from "./site/site";
+import { reasons } from "./site/TransferReport";
 import { rupees, TRANSFERS, when } from "./site/transfers";
 
 vi.mock("../lib/supabase", () => ({
@@ -91,14 +92,22 @@ test("transfer amounts use Indian digit grouping and times read as stored", () =
   expect(TRANSFERS.filter((t) => t.laundering).every((t) => t.score > 0.8)).toBe(true);
 });
 
-test("Enter on the drum opens a card's short report, which says the agent has not run on it", async () => {
+test("Enter on the drum opens a plain-language report: what happened, why it was flagged, whether that was right", async () => {
   at("/");
   const drum = screen.getByRole("region", { name: /Twelve transfers/ });
   drum.focus();
   fireEvent.keyDown(drum, { key: "Enter" });
   const report = await screen.findByRole("dialog");
-  expect(report).toHaveTextContent(/scored transfers that day/);
-  expect(report).toHaveTextContent(/The agent has not run on this transfer/);
+  expect(report).toHaveTextContent(/Account ACC-\w{4} sent ₹[\d,.]+ to account ACC-\w{4} by /);
+  expect(report).toHaveTextContent(/Why it (was|wasn't) flagged/);
+  expect(report).toHaveTextContent(/Was it right\?/);
+  expect(report).toHaveTextContent(/The AI assistant has not looked at this payment/);
   fireEvent.click(within(report).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("an unflagged transfer says why it was left alone", () => {
+  const plain = reasons(TRANSFERS[3]);
+  expect(plain[0]).toMatch(/risk score of 0 out of 100.*this one was nowhere near the list\.$/);
+  expect(plain.join(" ")).not.toMatch(/warning sign|hide it/);
 });
