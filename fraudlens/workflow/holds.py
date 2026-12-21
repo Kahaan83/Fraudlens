@@ -201,8 +201,8 @@ def _record(conn: psycopg.Connection, hold: Hold, ts: datetime, actor: str, acto
                  " VALUES (%s, %s, %s, %s, %s)", [hold.id, ts, actor, event, Jsonb(payload)])
     audit.append(conn, actor=actor, actor_kind=actor_kind, action=f"hold.{event}",
                  entity="hold", entity_id=str(hold.id),
-                 payload={"case_id": hold.case_id, "version": hold.version,
-                          "demo_ts": ts.isoformat(), **payload})
+                 payload={**payload, "case_id": hold.case_id, "version": hold.version,
+                          "demo_ts": ts.isoformat()})
 
 
 def _update(conn: psycopg.Connection, hold_id: int, fields: dict[str, Any]) -> Hold:
@@ -323,7 +323,8 @@ def hold_transition(conn: psycopg.Connection, hold_id: int, event: str, actor: U
         state, fields = _fields_for(event, hold, now, payload, actor)
         updated = _update(conn, hold_id, {**fields, "state": state})
         _record(conn, updated, now, str(actor.id), "user", event,
-                {"from": hold.state, "to": state, **payload})
+                # The payload is the caller's: our own keys go last so it cannot overwrite them.
+                {**payload, "from": hold.state, "to": state})
     return updated
 
 

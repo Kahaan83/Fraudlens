@@ -23,6 +23,8 @@ from fraudlens.config import Settings, get_settings
 
 Role = Literal["analyst", "reviewer", "admin"]
 AUDIENCE = "authenticated"
+# A laptop clock slightly behind Supabase's would refuse a token issued "now" (iat in the future).
+CLOCK_LEEWAY_S = 30
 SUPABASE_ALGORITHMS = ["ES256", "RS256", "EdDSA"]
 
 
@@ -53,6 +55,7 @@ def decode_token(token: str, settings: Settings) -> dict:
                 raise _unauthorized("test auth mode without FRAUDLENS_TEST_JWT_SECRET")
             return jwt.decode(
                 token, settings.test_jwt_secret, algorithms=["HS256"], audience=AUDIENCE,
+                leeway=CLOCK_LEEWAY_S,
                 options={"require": ["exp", "sub"]},
             )
         if not settings.supabase_jwks_url or not settings.supabase_url:
@@ -71,6 +74,7 @@ def decode_token(token: str, settings: Settings) -> dict:
             algorithms=[key.algorithm_name],
             audience=AUDIENCE,
             issuer=issuer,
+            leeway=CLOCK_LEEWAY_S,
             options={"require": ["exp", "sub"]},
         )
     except HTTPException:

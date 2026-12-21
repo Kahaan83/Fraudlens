@@ -243,3 +243,21 @@ def test_every_event_audited(conn, people):
     assert [a[1] for a in audited].count("system") == 1
     assert audited[-1][2] == "archived"
     assert verify_chain(conn).ok
+
+
+def test_payload_cannot_overwrite_the_audit_facts(conn, people):
+    """from, to, case_id, version and demo_ts are the system's: a caller's copies are ignored."""
+    clock = FixedClock(MONDAY)
+    hold = placed_hold(conn, people, clock)
+    forged = {"from": "released", "to": "archived", "case_id": -1, "version": 99,
+              "demo_ts": "2020-01-01T00:00:00+00:00"}
+    hold = step(conn, hold.id, "record_explanation", people["analyst"], clock,
+                {"explanation": "Payments for my shop.", **forged})
+    (audited,) = conn.execute(
+        "SELECT payload FROM audit_events WHERE entity = 'hold' AND entity_id = %s"
+        " ORDER BY id DESC LIMIT 1", [str(hold.id)]).fetchone()
+    assert audited == {"explanation": "Payments for my shop.", "from": "awaiting_explanation",
+                       "to": "under_decision", "case_id": hold.case_id, "version": hold.version,
+                       "demo_ts": MONDAY.isoformat()}
+    event = hold_events(conn, hold.id)[-1].payload
+    assert (event["from"], event["to"]) == ("awaiting_explanation", "under_decision")
