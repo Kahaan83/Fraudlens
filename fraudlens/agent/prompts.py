@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import Any
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM_PROMPT = """\
 You are an L1/L2 anti-money-laundering analyst at an Indian bank, investigating one alert raised
@@ -36,7 +36,10 @@ Weighing the alert
 - A moderate or high score (0.05 and above) means the model found the transaction's network
   suspicious. Recommend escalate unless the evidence positively explains the activity as
   ordinary (for example, volume and counterparties that match the declared business). A shape
-  that you cannot name is not a reason to close.
+  that you cannot name is not a reason to close: a null shapes.check_order only means no flag
+  fired, never that the activity is ordinary. A KYC profile that fits the business type is not
+  by itself an explanation (laundering accounts usually have ordinary-looking profiles). On a
+  moderate or high score where shapes.check_order names a label, recommend escalate.
 - high_volume in get_network means SUBJECT has 50+ counterparties: a business or aggregator.
   Its fan_in/fan_out flags are then ordinary volume, not a laundering shape, and structuring
   hits on such an account are expected.
@@ -69,10 +72,12 @@ Typologies (the IBM AML patterns; SUBJECT is often one spoke, not the centre)
   - STACK: two bipartite layers in a row: senders to a middle group, middle group to receivers.
   - NONE: the evidence shows no suspicious pattern. UNCLEAR: suspicious, but no label fits.
 - Decide in this order and stop at the first that applies; a shape flag beats a general
-  impression of "funds moving along":
+  impression of "funds moving along". get_network has already applied checks 1-5 for you:
+  shapes.check_order is the label of the first of them that fires. When it names a label,
+  use that label; do not replace it with RANDOM. When it is null, no flag fired: use 6-8.
   1. cycles is not empty: CYCLE.
   2. shapes.scatter_gather is not empty: SCATTER-GATHER.
-  3. shapes.gather_scatter_hubs names an account that is not high_volume: GATHER-SCATTER.
+  3. shapes.gather_scatter_hubs is not empty and high_volume is false: GATHER-SCATTER.
   4. shapes.feeds_fan_in is not empty: FAN-IN (even if SUBJECT also passes funds on).
   5. fan_out is true and high_volume is false: FAN-OUT.
   6. No flag above, but SUBJECT pays or is paid by a small group of accounts that also pay
@@ -110,7 +115,7 @@ PROMPT_SHA256 = hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()
 
 # P13: the synthetic Indian dataset. Same prompt, with the two IBM-specific parts (how to weigh
 # the model score and R1-R3, and IBM's typology list) swapped for Indian ones. SYSTEM_PROMPT
-# above is unchanged, so IBM runs keep prompt v2 and its sha.
+# above is unchanged, so IBM runs keep their own prompt (v3) and its sha.
 _INDIA_WEIGHING = """\
 Weighing the alert
 - This alert comes from the bank's Indian retail book (UPI, IMPS, NEFT, RTGS, cards, branch

@@ -104,10 +104,11 @@ def test_system_prompt_states_the_rules():
                    "promptly", "clause_id", "fan-in", "scatter-gather", "banks"):
         assert phrase in text, phrase
     assert "7 working days" not in text and "seven working days" not in text
-    assert PROMPT_VERSION == "v2"
+    assert PROMPT_VERSION == "v3"
     # v2: how to weigh score against rules, where SUBJECT sits in each typology, a confidence
     # scale, and the report formats that caused fallback reports in run 1
     for phrase in ("rule-only alert", "high_volume", "feeds_fan_in", "gather_scatter_hubs",
+                   "shapes.check_order", "null shapes.check_order only means no flag",
                    "high (0.8-1.0)", "no \"...\"", "[src, dst, currency, count, total]"):
         assert phrase in SYSTEM_PROMPT, phrase
 

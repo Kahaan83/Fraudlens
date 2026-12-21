@@ -280,3 +280,28 @@ def test_network_returns_shapes(store):
     assert mule.shapes.gather_scatter_hubs == [MULE] and mule.shapes.pass_through
     fanin = store.network(FANIN, datetime(2022, 9, 11), hops=1, window_hours=48)
     assert fanin.shapes.subject_in_degree >= 5 and fanin.shapes.subject_out_degree == 0
+
+
+def test_check_order_takes_the_first_flag_that_fires():
+    from fraudlens.tools.evidence import check_order
+
+    fan_in = _shapes("S", [("S", "HUB"), *((f"P{i}", "HUB") for i in range(4))])
+    assert check_order([], False, fan_in) == "FAN-IN"
+    assert check_order([["S", "HUB"]], False, fan_in) == "CYCLE", "a cycle comes first"
+    mids = ["M1", "M2", "M3"]
+    sg = _shapes("A", [*(("A", m) for m in mids), *((m, "B") for m in mids)])
+    assert check_order([], False, sg) == "SCATTER-GATHER"
+    hub = _shapes("S", [*((f"I{i}", "S") for i in range(5)), *(("S", f"O{i}") for i in range(5))])
+    assert check_order([], True, hub) == "GATHER-SCATTER"
+    out = _shapes("S", [("S", f"O{i}") for i in range(6)])
+    assert check_order([], True, out) == "FAN-OUT"
+    # high_volume: hubs and fan-out are ordinary volume, so no label from the flags
+    big = _shapes("S", [*((f"I{i}", "S") for i in range(30)), *(("S", f"O{i}") for i in range(30))])
+    assert big.high_volume and check_order([], True, big) is None
+    # a plain chain fires no flag: the model decides (BIPARTITE, STACK, RANDOM, NONE, UNCLEAR)
+    assert check_order([], False, _shapes("S", [("A", "S"), ("S", "B")])) is None
+
+
+def test_network_returns_check_order(store):
+    mule = store.network(MULE, MULE_AS_OF, hops=1, window_hours=24)
+    assert mule.shapes.check_order == "GATHER-SCATTER"
