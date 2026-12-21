@@ -14,11 +14,11 @@ import { PAGES, SITE, webglAvailable } from "./site/site";
 
 const NightSky = lazy(() => import("./site/NightSky"));
 
-const VIEW_BY_PATH: Record<string, SkyView> = {
+const VIEW_BY_PATH: Record<string, Exclude<SkyView, "app">> = {
   "/": "home", "/about": "home", "/how": "how", "/demo": "demo", "/trust": "trust", "/team": "team", "/login": "login",
 };
 
-const TITLES: Record<SkyView, string> = {
+const TITLES: Record<Exclude<SkyView, "app">, string> = {
   home: "FraudLens · AML investigation agent for Indian banks",
   how: "How it works · FraudLens",
   demo: "Demo · FraudLens",
@@ -75,7 +75,9 @@ export default function Landing() {
         ) : (
           <div className="sky sky-still" aria-hidden="true" />
         )}
+        <div className="sky-glow" aria-hidden="true" />
         <div className="sky-veil" aria-hidden="true" />
+        <div className="sky-grain" aria-hidden="true" />
       </div>
 
       <header className="nav">

@@ -3,7 +3,8 @@ import { useCallback } from "react";
 import { Link } from "react-router-dom";
 
 import { CaseFrame } from "../CaseFrame";
-import { FINISHED, useOnceInView, useReplay } from "../replay";
+import { Drum } from "../Drum";
+import { useOnceInView, useReplay } from "../replay";
 import { RUN } from "../run";
 import { SITE } from "../site";
 
@@ -38,8 +39,8 @@ export function Home() {
               <div><dt>Who decides</dt><dd>A named analyst</dd></div>
             </dl>
           </div>
-          <div className="hero-shot enter" style={{ "--d": "260ms" } as CSSProperties}>
-            <CaseFrame state={FINISHED} compact />
+          <div className="hero-drum enter" style={{ "--d": "220ms" } as CSSProperties}>
+            <Drum />
           </div>
         </div>
         <a href="#product" className="scroll-cue" aria-label="See the product">

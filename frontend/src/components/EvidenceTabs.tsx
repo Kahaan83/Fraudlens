@@ -1,10 +1,21 @@
-import { lazy, Suspense, useState, type KeyboardEvent } from "react";
+import { Component, lazy, Suspense, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { reportBody, type CaseDetail, type LiveStep } from "../lib/report";
 import { ToolTrace, traceRows } from "./ToolTrace";
 
 // Cytoscape is large and needs a canvas: load it only when the Network tab opens.
 const NetworkGraph = lazy(() => import("./NetworkGraph"));
+
+/** A graph that cannot be drawn says so in its box; without this the whole case page went blank. */
+class GraphFailed extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? <p className="muted pad">The network could not be drawn. The accounts are listed below.</p>
+      : this.props.children;
+  }
+}
 
 const TABS = ["transactions", "network", "kyc", "trace"] as const;
 type Tab = (typeof TABS)[number];
@@ -51,9 +62,11 @@ export function EvidenceTabs({ detail, live }: { detail: CaseDetail; live: LiveS
         {tab === "network" && (detail.graph
           ? (
             <>
-              <Suspense fallback={<p className="muted pad">Loading the network&hellip;</p>}>
-                <NetworkGraph graph={detail.graph} />
-              </Suspense>
+              <GraphFailed>
+                <Suspense fallback={<p className="muted pad">Loading the network&hellip;</p>}>
+                  <NetworkGraph graph={detail.graph} />
+                </Suspense>
+              </GraphFailed>
               <p className="legend">
                 <span><i className="key subject" />Subject</span>
                 <span><i className="key" />Counterparty</span>
@@ -63,8 +76,8 @@ export function EvidenceTabs({ detail, live }: { detail: CaseDetail; live: LiveS
               <table className="aliases" aria-label="Accounts in the network">
                 <thead><tr><th scope="col">In the report</th><th scope="col">Account</th></tr></thead>
                 <tbody>
-                  {detail.graph.nodes.map((n) => (
-                    <tr key={n.id}><td className="id">{n.id}{n.subject && <span className="muted"> (subject)</span>}</td><td className="id">{n.account_key ?? "–"}</td></tr>
+                  {detail.graph.nodes.map((n, i) => (
+                    <tr key={`${n.id}-${i}`}><td className="id">{n.id}{n.subject && <span className="muted"> (subject)</span>}</td><td className="id">{n.account_key ?? "–"}</td></tr>
                   ))}
                 </tbody>
               </table>

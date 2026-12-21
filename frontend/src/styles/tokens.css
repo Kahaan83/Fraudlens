@@ -1,24 +1,44 @@
-/* Clearing Cheque tokens. DESIGN.md explains each one; change colours here only. */
+/* Night Ledger tokens: the public site's inky blacks, bone text and ember, carried into the analyst app.
+   DESIGN.md explains each one; change colours here only. Dark is the default (`data-theme="dark"`);
+   light is the same system on warm bone paper. The rail and the case band stay ink in both themes, so
+   `--hi` (the brightest text on them) is the same in both. */
 :root {
-  --bg: #eef2ec; --paper: #fbfcf9; --sunk: #e4eae2; --ink: #15233b; --mute: #566275;
-  --line: #d5ddd3; --line-soft: #e6ebe4;
-  --rail: #15233b; --rail-ink: #c9d3e3; --rail-on: #24365a; --rail-count: #8fd0cb; --rail-line: #2b3d60;
-  --teal: #0f6e6a; --teal-ink: #e8f4f2; --teal-mute: #cde9e6; --teal-rule: #3a8f8a; --teal-tint: #e2efec; --teal-mark: #2a9d96;
-  --blue: #1c3faa; --blue-ink: #ffffff; --blue-tint: #e7ecfa;
-  --red: #b42318; --red-tint: #fbe7e5; --amber: #9a5a00; --amber-tint: #fbefd9; --green: #1d7a4a;
-  --guilloche: repeating-linear-gradient(90deg, var(--teal) 0 1px, transparent 1px 3px);
+  --bg: #f1ede5; --paper: #fbf9f4; --sunk: #e9e4da; --ink: #15130f; --mute: #67625a;
+  --line: #ddd6c9; --line-soft: #ebe6dc;
+  --hi: #f6f3ec;
+  --rail: #0b0b0d; --rail-ink: #a6a299; --rail-on: #1d1c1f; --rail-count: #f2a16a; --rail-line: #232226;
+  --teal: #121110; --teal-ink: #ece8df; --teal-mute: #a6a299; --teal-rule: #2c2a27; --teal-tint: #f6e6d8; --teal-mark: #23847f;
+  --blue: #15130f; --blue-ink: #fbf9f4; --blue-tint: #ebe6dc;
+  --ember: #d9763b; --ember-tint: #f8e3d3;
+  --red: #b4321f; --red-tint: #f9e4df; --amber: #8f6a00; --amber-tint: #f7eed2; --green: #2f7a4a;
+  --guilloche: repeating-linear-gradient(90deg, var(--ember) 0 1px, transparent 1px 3px);
+  --ground:
+    radial-gradient(60% 50% at 85% 110%, rgba(217, 118, 59, 0.1), transparent 70%),
+    radial-gradient(50% 40% at 0% 0%, rgba(120, 140, 160, 0.08), transparent 70%),
+    var(--bg);
   --sans: "Hanken Grotesk", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
-  --radius: 8px; --radius-lg: 12px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius: 10px; --radius-lg: 16px;
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #0f1626; --paper: #152036; --sunk: #1b2842; --ink: #e6ebf2; --mute: #9aa7bb;
-  --line: #26334d; --line-soft: #1f2b44;
-  --rail: #0a101d; --rail-ink: #aeb9cc; --rail-on: #1d2b47; --rail-count: #6fc4be; --rail-line: #1f2b44;
-  --teal: #0d4f4c; --teal-ink: #e3f2f0; --teal-mute: #93cbc6; --teal-rule: #2c7571; --teal-tint: #123a3c; --teal-mark: #3fa59f;
-  --blue: #7b98ff; --blue-ink: #0b1220; --blue-tint: #1c2a52;
-  --red: #f07068; --red-tint: #3a1d22; --amber: #e0a24a; --amber-tint: #33281a; --green: #5cc28c;
-  --guilloche: repeating-linear-gradient(90deg, #3fa59f 0 1px, transparent 1px 3px);
+  --bg: #050506; --paper: #0f0f12; --sunk: #17171b; --ink: #ece8df; --mute: #a19d94;
+  --line: #26252a; --line-soft: #1a1a1e;
+  --rail: #08080a; --rail-ink: #a19d94; --rail-on: #1a1a1e; --rail-count: #f2a16a; --rail-line: #1f1f23;
+  --teal: #120f0d; --teal-ink: #ece8df; --teal-mute: #a19d94; --teal-rule: #2a2420; --teal-tint: #241811; --teal-mark: #5fc2bc;
+  --blue: #ece8df; --blue-ink: #050506; --blue-tint: #1e1d21;
+  --ember: #f2a16a; --ember-tint: #2a1a10;
+  --red: #f3806f; --red-tint: #2e1513; --amber: #e6c35a; --amber-tint: #29230f; --green: #8fd0a0;
+  --guilloche: repeating-linear-gradient(90deg, var(--ember) 0 1px, transparent 1px 3px);
+  --ground:
+    radial-gradient(1px 1px at 12% 18%, rgba(236, 232, 223, 0.45), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, rgba(236, 232, 223, 0.35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 88% 64%, rgba(242, 161, 106, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 38% 82%, rgba(236, 232, 223, 0.3), transparent 60%),
+    radial-gradient(1px 1px at 58% 40%, rgba(236, 232, 223, 0.25), transparent 60%),
+    radial-gradient(55% 45% at 90% 105%, rgba(242, 161, 106, 0.12), transparent 70%),
+    radial-gradient(45% 40% at 5% 0%, rgba(88, 120, 150, 0.1), transparent 70%),
+    var(--bg);
   color-scheme: dark;
 }
