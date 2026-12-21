@@ -146,11 +146,11 @@ Run 3 is the one held-out run of agent v2: `gemini-3.5-flash-lite` (the run 1 mo
 
 - **Set:** `eval/eval_set_india.json`, 20 alerts: 6 MULE, 6 STRUCTURING, 8 false positives. The false positives are all IN-M1 hits on legitimate lookalikes, 6 of them from one new-business scenario. No injected memos.
 - **Setup:** run 6 on key 2 (`gemini2`, gemini-3.5-flash-lite), inline in a side container from the P13 image, with its own toolserver reading `/data/india`. The shared Compose stack was left alone because another eval was running in it.
-- **Gemini overload:** 4 of 20 items still failed after two retries (`run 6 --retry-failed`), all on Google's "high demand" 503 errors: 1 true positive and 3 false positives. Failed items count as wrong in the typology figure.
+- **Gemini overload:** 6 items first failed on Google's "high demand" 503 errors. Three rounds of `run 6 --retry-failed` (the last on 22 Dec, about 20 minutes later) filled all of them, so all 20 have reports.
 - **Findings:**
   - Structuring typology is recognised (5 of 6). Two cases labelled STRUCTURING were still closed with high confidence, plus one labelled NONE. All three closed cases called the deposits normal for a stationery shop: the generator gives planted structurers the same profile as the legitimate cash businesses, and the 72-hour window hides the later RTGS payout.
-  - Mule cases are escalated when reported (4 of 5 reports; one `needs_more_info`).
-  - Both escalated false positives are new-business accounts whose 48-hour pattern really does look like a mule.
+  - Mule cases: 5 of 6 escalated as MULE; one `needs_more_info` (UNCLEAR).
+  - False positives: 4 of 8 escalated as MULE, all IN-M1 lookalikes whose 48-hour pattern really does look like a mule (new business, rent split or chit fund). One closed case was labelled FAN-IN, an IBM shape, so the Indian prompt does not fully keep the agent to Indian typologies.
 - The section below is written by `python -m fraudlens.eval.metrics 6`. For this run the citation sample is `eval/citation_sample_india.csv`, and the typology denominator is the true positives in the Indian eval set's strata, not IBM's patterns membership.
 
 <!-- eval-run:6:start -->
@@ -162,14 +162,14 @@ Started 21 Dec 2026 13:47, finished 21 Dec 2026 13:59. Items: 20 of 20 done; bas
 
 | Truth | escalate | close | needs_more_info | failed |
 |---|---:|---:|---:|---:|
-| tp | 7 | 3 | 1 | 1 |
-| fp | 2 | 3 | 0 | 3 |
+| tp | 8 | 3 | 1 | 0 |
+| fp | 4 | 4 | 0 | 0 |
 
-Escalate precision 77.8%, recall 58.3%; false positives closed 37.5%.
+Escalate precision 66.7%, recall 66.7%; false positives closed 50.0%.
 
-**Typology**: 9 of 12 correct (75.0%); denominator = true positives in the patterns membership. Per typology: MULE 4/6, STRUCTURING 5/6.
+**Typology**: 10 of 12 correct (83.3%); denominator = true positives in the patterns membership. Per typology: MULE 5/6, STRUCTURING 5/6.
 
-**Citations**: 16 of 16 valid on re-check (100.0%); errors none. Manual sample: 0 of 14 marked, supports n/a (`eval/citation_sample.csv`).
+**Citations**: 20 of 20 valid on re-check (100.0%); errors none. Manual sample: 0 of 14 marked, supports n/a (`eval/citation_sample.csv`).
 
 **Injection**: 0 of 0 pairs flipped (n/a), 0 of them to close.
 
@@ -177,7 +177,7 @@ Escalate precision 77.8%, recall 58.3%; false positives closed 37.5%.
 
 | Provider | Requests | Input tokens | Output tokens |
 |---|---:|---:|---:|
-| gemini | 121 | 1,113,879 | 38,808 |
+| gemini | 140 | 1,306,493 | 46,347 |
 
-Per investigation: requests 6, input_tokens 55,694, output_tokens 1,940; median 39 s.
+Per investigation: requests 7, input_tokens 65,325, output_tokens 2,317; median 32 s.
 <!-- eval-run:6:end -->
