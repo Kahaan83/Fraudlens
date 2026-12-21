@@ -67,7 +67,7 @@ FraudLens is an AML investigation copilot for Indian banks. Detection flags susp
 | LLM budget | **No API credits.** One Claude Pro subscription. |
 | Data | IBM AML HI-Small (5,078,345 transactions, 5,177 positive). Hitaksh's code is on branch `origin/fraudlens-data-ml-pipeline`; the data files are gitignored and must be rebuilt locally (§5.2.1). |
 | Network | The review venue has reliable internet, so hosted services may be used live. No offline mode. |
-| Repo | `isp-2026` (GitHub `Kahaan83/isp-2026`); `master` has docs only |
+| Repo | `Fraudlens` (GitHub `Kahaan83/Fraudlens`, renamed from `isp-2026` on 21 Dec 2026); `master` has docs only |
 
 ## 4. Approaches considered
 
