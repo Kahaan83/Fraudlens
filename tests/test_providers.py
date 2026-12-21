@@ -481,6 +481,19 @@ def test_build_provider_skips_providers_without_keys():
                                  gemini_api_key=None, groq_api_key=None))
 
 
+def test_build_provider_second_gemini_key_is_its_own_fallback():
+    """`gemini2` is the same model on a second key, with its own name and rate limiter."""
+    s = _settings(llm_provider="gemini", llm_fallbacks=["gemini2", "groq"], gemini_api_key="g",
+                  gemini_api_key_2="g2", groq_api_key="q")
+    p = build_provider(s)
+    assert [x.name for x in p.providers] == ["gemini", "gemini2", "groq"]
+    assert p.providers[0].model == p.providers[1].model == s.gemini_model
+    assert p.providers[0].limiter is not p.providers[1].limiter
+    no_key = build_provider(_settings(llm_provider="gemini", llm_fallbacks=["gemini2"],
+                                      gemini_api_key="g", gemini_api_key_2=None))
+    assert [x.name for x in no_key.providers] == ["gemini"]
+
+
 def test_build_provider_fake_uses_the_default_script():
     p = build_provider(_settings(llm_provider="fake"))
     assert p.name == "fake"

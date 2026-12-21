@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # 2026; Groq retired llama-3.3-70b-versatile 16 Aug 2026). Confirm the per-minute numbers
     # in AI Studio and the Groq console: providers publish them per project, not in the docs.
     gemini_api_key: str | None = None
+    # A second key (another account's project) for the same model; used only when "gemini2"
+    # is in llm_fallbacks, as its own provider with its own rate limiter.
+    gemini_api_key_2: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_rpm: int = 15
     gemini_tpm: int = 250_000
