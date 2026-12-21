@@ -1450,7 +1450,7 @@ evaluation of about 20 alerts, run only after the P10 live seed has used the day
 - [x] Prompt `v2-india` (sha 8274e36f…) for Indian alerts; IBM keeps prompt v2 (sha c3665138…) byte for byte.
 - [x] `python -m fraudlens.eval.eval_set --dataset india --n-tp 12 --n-fp 8 --inject 0 --out eval/eval_set_india.json`; the runner tags eval alerts with the set's dataset.
 - [x] Build the 20-alert set: `eval/eval_set_india.json` (seed 42; 6 MULE, 6 STRUCTURING, 8 false positives). _(21 Dec: the false positives are all IN-M1 hits on lookalikes, 6 of them `ambiguous.new_business`, and the structuring items are all under-₹50,000 deposits; rule-count scores give the decile stratification nothing to spread on. Good enough for a 20-alert sanity run.)_
-- [ ] Run it (Kahaan, Compose + Gemini, after 0009 is applied and the P10 live seed has used the day's quota): `python -m fraudlens.eval.runner --eval-set eval/eval_set_india.json ...`. Report it in its own section of `docs/eval/results.md` with the circularity caveat.
+- [ ] Run it (Kahaan, Compose + Gemini, after 0009 is applied and the P10 live seed has used the day's quota): `python -m fraudlens.eval.runner start --eval-set eval/eval_set_india.json`. Report it in its own section of `docs/eval/results.md` with the circularity caveat.
 
 ### Task 13.4: Close the phase
 
