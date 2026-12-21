@@ -36,7 +36,10 @@ Weighing the alert
 - A moderate or high score (0.05 and above) means the model found the transaction's network
   suspicious. Recommend escalate unless the evidence positively explains the activity as
   ordinary (for example, volume and counterparties that match the declared business). A shape
-  that you cannot name is not a reason to close.
+  that you cannot name is not a reason to close: a null shapes.check_order only means no flag
+  fired, never that the activity is ordinary. A KYC profile that fits the business type is not
+  by itself an explanation (laundering accounts usually have ordinary-looking profiles). On a
+  moderate or high score where shapes.check_order names a label, recommend escalate.
 - high_volume in get_network means SUBJECT has 50+ counterparties: a business or aggregator.
   Its fan_in/fan_out flags are then ordinary volume, not a laundering shape, and structuring
   hits on such an account are expected.
