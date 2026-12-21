@@ -23,6 +23,7 @@ class AlertOut(BaseModel):
     case_id: int | None
     case_status: str
     typology: str | None = None
+    dataset: str = "ibm"  # P13: "india" for the synthetic Indian dataset (rules only, no score)
 
 
 class AlertPage(BaseModel):

@@ -117,6 +117,7 @@ export function AlertQueue() {
                 <div className="ac-rules">
                   {a.rule_ids.map((r) => <span key={r} className="pill">{r}</span>)}
                   {a.rule_ids.length === 0 && a.model_version && <span className="pill">Model</span>}
+                  {a.dataset === "india" && <span className="pill">India</span>}
                 </div>
                 <div className={`status s-${a.case_status}`}>
                   <span className="dot" aria-hidden="true" />
@@ -181,6 +182,7 @@ export function AlertQueue() {
                 <td>
                   {a.rule_ids.map((r) => <span key={r} className="pill">{r}</span>)}
                   {a.rule_ids.length === 0 && a.model_version && <span className="pill">Model</span>}
+                  {a.dataset === "india" && <span className="pill">India</span>}
                 </td>
                 <td>{a.typology ? sentenceCase(a.typology) : <span className="muted">&ndash;</span>}</td>
                 <td className={`status s-${a.case_status}`}>

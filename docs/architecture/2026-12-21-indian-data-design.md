@@ -1,9 +1,8 @@
 # Indian transaction data for FraudLens (proposal)
 
 Date: 21 December 2026. Author: Kahaan Shah (with Claude).
-Status: **proposal, for after the 24 Dec final review.** Nothing here is a plan task yet, and nothing here should
-displace the open P10 work (live seed, fallback drill, mule hold, slides, rehearsal). Before 24 Dec the most it
-should become is one roadmap slide.
+Status: **being built as P13 before the 24 Dec review** (Kahaan's ruling, 21 Dec; branch `build/p13-india-data`).
+What was built and where it differs from this proposal: plan section P13 and `docs/decisions/decisions.md`, "P13 synthetic Indian data".
 
 Builds on: [2026-12-11-fraudlens-design.md](2026-12-11-fraudlens-design.md) (§3 data, §5.3 detection, §5.5 tools,
 §5.6 corpus, §5.7 agent, §5.12 evaluation, §5.13 CI).

@@ -181,9 +181,11 @@ def test_register_model_single_active(conn):
     """Needs Docker (pgvector testcontainer); skipped without it."""
     register_model(conn, "v1", {"ap": 0.1}, {"a": 1}, "h1")
     register_model(conn, "v2", {"ap": 0.2}, {"a": 2}, "h2")
-    rows = conn.execute("SELECT id, active FROM model_versions ORDER BY id").fetchall()
+    ibm_only = "WHERE id <> 'fl-india-rules-v1'"  # migration 0009 seeds the Indian rules model
+    rows = conn.execute(f"SELECT id, active FROM model_versions {ibm_only} ORDER BY id").fetchall()
     assert rows == [("v1", False), ("v2", True)]
     register_model(conn, "v1", {"ap": 0.15}, {"a": 3}, "h3")  # re-registering reactivates it
-    rows = conn.execute("SELECT id, active, metrics FROM model_versions ORDER BY id").fetchall()
+    rows = conn.execute(
+        f"SELECT id, active, metrics FROM model_versions {ibm_only} ORDER BY id").fetchall()
     assert [(r[0], r[1]) for r in rows] == [("v1", True), ("v2", False)]
     assert rows[0][2] == {"ap": 0.15}

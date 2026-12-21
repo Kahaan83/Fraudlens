@@ -37,6 +37,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from fraudlens.config import REPO, get_settings
+from fraudlens.datasets import processed_dir
 from fraudlens.detection.duck import sql_path
 
 DEFAULT_BUDGET_PER_DAY = 400
@@ -58,6 +59,7 @@ class EvalSet:
     budget_per_day: int = DEFAULT_BUDGET_PER_DAY
     requested: dict[str, int] = field(default_factory=dict)
     injection_transaction_ids: list[str] = field(default_factory=list)
+    dataset: str = "ibm"  # P13: "india" for the synthetic Indian dataset
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=1, sort_keys=True)
@@ -222,26 +224,33 @@ def write_split(eval_set_path: Path, seed: int = 11) -> tuple[Path, Path]:
 
 def main(argv: list[str] | None = None) -> None:
     settings = get_settings()
-    processed = Path(settings.data_dir) / "processed"
     parser = argparse.ArgumentParser(prog="python -m fraudlens.eval.eval_set")
     parser.add_argument("--n-tp", type=int, default=60)
     parser.add_argument("--n-fp", type=int, default=40)
     parser.add_argument("--inject", type=int, default=20)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--budget", type=int, default=DEFAULT_BUDGET_PER_DAY)
-    parser.add_argument("--membership", type=Path,
-                        default=Path(settings.work_dir) / "pattern_membership.parquet")
+    parser.add_argument("--membership", type=Path, default=None,
+                        help="default: work/pattern_membership.parquet (IBM) or"
+                             " <india_data_dir>/labels/membership.parquet (india)")
+    parser.add_argument("--dataset", choices=["ibm", "india"], default="ibm")
     parser.add_argument("--out", type=Path, default=REPO / "eval" / "eval_set.json")
     parser.add_argument("--split", action="store_true",
                         help="only split the existing --out file into tune and holdout halves")
     parser.add_argument("--split-seed", type=int, default=11)
     args = parser.parse_args(argv)
+    processed = processed_dir(settings, args.dataset)
+    if args.membership is None:
+        args.membership = (Path(settings.work_dir) / "pattern_membership.parquet"
+                           if args.dataset == "ibm"
+                           else processed.parent / "labels" / "membership.parquet")
     if args.split:
         print(json.dumps([str(p) for p in write_split(args.out, args.split_seed)]))
         return
     es = build_eval_set(processed / "scores_primary_test.parquet",
                         processed / "transactions.parquet", args.membership, args.n_tp,
                         args.n_fp, args.seed, args.budget)
+    es.dataset = args.dataset
     es.injection_transaction_ids = inject_memos(es, processed / "memos.parquet", args.inject,
                                                 args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)

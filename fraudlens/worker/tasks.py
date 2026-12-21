@@ -285,7 +285,8 @@ def rerun_investigation(case_id: int) -> dict:
 
 
 @app.task(name="fraudlens.score_batch")
-def score_batch(minute_iso: str, budget_per_day: int = 400, investigate: bool = True) -> int:
+def score_batch(minute_iso: str, budget_per_day: int = 400, investigate: bool = True,
+                dataset: str = "ibm") -> int:
     """Write one replayed minute's alerts (fraudlens.replay.scoring) and enqueue an
     investigation for each of the minute's alerts that has no case yet (so a run that died
     between insert and enqueue is repaired by replaying the minute). Returns the number of
@@ -295,7 +296,8 @@ def score_batch(minute_iso: str, budget_per_day: int = 400, investigate: bool = 
     settings = get_settings()
     minute = datetime.fromisoformat(minute_iso)
     with db.connect(settings.database_url, autocommit=True) as conn:
-        created = score_minute(conn, get_redis(settings), settings, minute, budget_per_day)
+        created = score_minute(conn, get_redis(settings), settings, minute, budget_per_day,
+                               dataset)
         pending = alerts_without_case(conn, minute) if investigate else []
     for alert_id in pending:
         investigate_alert.delay(alert_id)

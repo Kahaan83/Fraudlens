@@ -106,7 +106,7 @@ def test_replay_rejects_bad_arguments(data_settings):
 def test_cli_parses_window(monkeypatch):
     seen = {}
 
-    def fake_replay(start, end, speedup, budget, *, investigate):
+    def fake_replay(start, end, speedup, budget, *, investigate, dataset="ibm"):
         seen.update(start=start, end=end, speedup=speedup, budget=budget, investigate=investigate)
         return producer.ReplayStats(minutes=0, transactions=0, alerts=None)
 
@@ -222,7 +222,7 @@ def test_replay_requeues_alerts_a_crash_left_without_a_case(env):
 def test_failed_insert_gives_its_budget_slot_back(env, monkeypatch):
     real_insert = scoring._insert
 
-    def flaky(conn, row, rule_ids, model):
+    def flaky(conn, row, rule_ids, model, dataset="ibm"):
         if row[0] == "d1-a":
             raise RuntimeError("database blip")
         return real_insert(conn, row, rule_ids, model)

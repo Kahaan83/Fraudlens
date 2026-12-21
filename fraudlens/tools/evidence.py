@@ -20,6 +20,7 @@ import duckdb
 from pydantic import BaseModel
 
 from fraudlens.config import Settings
+from fraudlens.datasets import processed_dirs
 from fraudlens.detection.duck import sql_path
 from fraudlens.identity import canonical_account_key_sql
 
@@ -159,11 +160,21 @@ def split_key(key: str) -> tuple[str, str]:
     return bank, account
 
 
+def _parquet(dirs: list[Path], name: str) -> str:
+    """``read_parquet`` over ``name`` in every dataset folder that has it (IBM alone: one file,
+    the same SQL as before P13; with the Indian dataset: both, matched by column name)."""
+    files = [d / name for d in dirs if (d / name).is_file()] or [dirs[0] / name]
+    if len(files) == 1:
+        return f"read_parquet({sql_path(files[0])})"
+    return f"read_parquet([{', '.join(sql_path(f) for f in files)}], union_by_name = true)"
+
+
 class EvidenceStore:
     """One DuckDB connection over data_dir/processed; each call uses its own cursor."""
 
     def __init__(self, settings: Settings):
-        processed = Path(settings.data_dir) / "processed"
+        dirs = processed_dirs(settings)
+        processed = dirs[0]
         self._con = duckdb.connect(
             config={
                 "memory_limit": settings.duckdb_memory_limit,
@@ -178,7 +189,7 @@ class EvidenceStore:
             memo_join = (
                 "LEFT JOIN (SELECT transaction_id,"
                 " string_agg(memo, ' | ' ORDER BY memo) AS memo"
-                f" FROM read_parquet({sql_path(memos)}) GROUP BY transaction_id)"
+                f" FROM {_parquet(dirs, 'memos.parquet')} GROUP BY transaction_id)"
                 " m USING (transaction_id)"
             )
             # One row per transaction even if it has several memos (Task 9.1 adds injections).
@@ -196,7 +207,7 @@ class EvidenceStore:
                 t.payment_format,
                 {sender_key} AS sender_key, {receiver_key} AS receiver_key,
                 {memo_col} AS memo
-            FROM read_parquet({sql_path(tx)}) t {memo_join}"""
+            FROM {_parquet(dirs, 'transactions.parquet')} t {memo_join}"""
         )
         profiles = processed / "profiles.parquet"
         self._has_profiles = profiles.is_file()
@@ -204,7 +215,7 @@ class EvidenceStore:
             self._con.execute(
                 f"""CREATE VIEW profiles AS SELECT account_key, entity_type,
                     occupation_or_business, declared_annual_band, risk_rating, opened_on
-                FROM read_parquet({sql_path(profiles)})"""
+                FROM {_parquet(dirs, 'profiles.parquet')}"""
             )
 
     def close(self) -> None:

@@ -480,6 +480,11 @@ export interface components {
             case_status: string;
             /** Typology */
             typology?: string | null;
+            /**
+             * Dataset
+             * @default ibm
+             */
+            dataset?: string;
         };
         /** AlertPage */
         AlertPage: {
