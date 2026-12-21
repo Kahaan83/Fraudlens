@@ -56,6 +56,7 @@ export function Login() {
           </label>
           <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
           <p className="login-note">Accounts are created by an admin. There is no sign-up.</p>
+          <p className="login-safe">This demo runs on synthetic data. Don't enter real bank account details here.</p>
         </form>
       </div>
     </main>

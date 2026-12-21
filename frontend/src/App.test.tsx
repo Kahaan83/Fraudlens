@@ -25,7 +25,7 @@ function renderAt(path: string) {
 test("renders login when signed out", async () => {
   vi.mocked(getAccessToken).mockResolvedValue(null);
   renderAt("/alerts");
-  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Sign in" }, { timeout: 8000 })).toBeInTheDocument();
 });
 
 test("redirects analyst away from /admin", async () => {

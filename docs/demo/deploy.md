@@ -8,7 +8,8 @@ The laptop must be on, with Docker running, during the demo. No terminal window 
 Funnel runs in the background and comes back by itself after a reboot. If the laptop is off, the
 landing page, `/about` and `/login` still load and "See it work" says the live demo is offline.
 
-**Live now (set up 21 Dec):** site `https://isp-2026-inky.vercel.app`, API
+**Live now (set up 21 Dec):** site `https://fraudlens-isp.vercel.app` (Vercel project `fraudlens`; the old
+`https://isp-2026-inky.vercel.app` still serves the same build, for printed QR codes and slides), API
 `https://kahaan.tail30c484.ts.net`. Both addresses are fixed, so steps 2 to 4 are done once.
 
 ## 1. The one value that matters: `VITE_API_BASE`
