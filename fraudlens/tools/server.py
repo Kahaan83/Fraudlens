@@ -42,6 +42,14 @@ INSTRUCTIONS = (
 )
 
 
+CITATION_HINT = (
+    "quote_not_found: the quote must be ONE contiguous excerpt (15-300 characters) copied "
+    "exactly from that clause's text as search_regulations returned it: no '...', no joined "
+    "fragments, no paraphrase. unknown_clause or withdrawn: use a clause_id that "
+    "search_regulations returned. Fix only the listed citations, or drop them."
+)
+
+
 def _json(obj) -> str:
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
 
@@ -112,7 +120,14 @@ def build_server(
 
         Returns up to 60 nodes as [alias, hop], up to 150 edges as [src, dst, currency, count,
         total] aggregated per pair and currency, directed cycles of length 2-4 through the
-        account, fan_in/fan_out flags (5+ distinct counterparties) and truncated.
+        account, fan_in/fan_out flags (5+ distinct counterparties), truncated, and shapes:
+        where the account sits in larger shapes, computed from the whole window:
+        subject_in_degree/subject_out_degree (distinct counterparties); feeds_fan_in (accounts
+        it pays that receive from 5+ senders); fed_by_fan_out (accounts paying it that pay 5+
+        receivers); gather_scatter_hubs (it or a counterparty with 5+ senders AND 5+
+        receivers); scatter_gather ([source, sink, n] with 3+ intermediates, the account being
+        one of the three roles); pass_through (it both received and sent); high_volume (50+
+        counterparties: a business or aggregator, so fan flags there are ordinary volume).
         """
         with case_scope(case_id, account) as (ps, key, as_of, _):
             graph = store.network(key, as_of, hops, window_hours)
@@ -128,6 +143,7 @@ def build_server(
                 "cycles": graph.cycles,
                 "fan_in": graph.fan_in,
                 "fan_out": graph.fan_out,
+                "shapes": graph.shapes.model_dump(),
                 "truncated": graph.truncated,
             }
             return _json(ps.mask_payload(body))
@@ -182,7 +198,9 @@ def build_server(
                 [case_id, report.model_dump_json(), not errors, json.dumps(errors),
                  report_provider],
             ).fetchone()
-        return _json({"errors": errors} if errors else {"report_id": report_id})
+        if not errors:
+            return _json({"report_id": report_id})
+        return _json({"errors": errors, "hint": CITATION_HINT})
 
     @server.custom_route("/health", methods=["GET"])
     async def health(_: Request) -> PlainTextResponse:

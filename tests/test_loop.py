@@ -104,7 +104,21 @@ def test_system_prompt_states_the_rules():
                    "promptly", "clause_id", "fan-in", "scatter-gather", "banks"):
         assert phrase in text, phrase
     assert "7 working days" not in text and "seven working days" not in text
-    assert PROMPT_VERSION == "v1"
+    assert PROMPT_VERSION == "v2"
+    # v2: how to weigh score against rules, where SUBJECT sits in each typology, a confidence
+    # scale, and the report formats that caused fallback reports in run 1
+    for phrase in ("rule-only alert", "high_volume", "feeds_fan_in", "gather_scatter_hubs",
+                   "high (0.8-1.0)", "no \"...\"", "[src, dst, currency, count, total]"):
+        assert phrase in SYSTEM_PROMPT, phrase
+
+
+def test_score_text_bands():
+    from fraudlens.agent.loop import score_text
+
+    assert score_text(None) == "n/a"
+    assert score_text(0.0012) == "0.0012 (very low)"
+    assert score_text(0.05) == "0.0500 (moderate)"
+    assert score_text(0.9) == "0.9000 (high)"
 
 
 def test_wrap_tool_result_moves_untrusted_text_into_its_block():
@@ -209,7 +223,47 @@ def test_tool_cap_produces_needs_more_info(server, conn):
     assert any("tool call limit" in e["message"] for e in report[3])
 
 
-def test_two_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
+def test_three_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
+    case_id = make_case(conn)
+    bad_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)",
+                                         "quote": "within seven working days",
+                                         "supports": "timing"}])
+    long_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)", "quote": "x" * 301,
+                                          "supports": "timing"}])
+    provider = FakeProvider([
+        turn(call("draft_report", 1, report=bad_quote)),
+        turn(draft(2, typology="WIRE-FRAUD")),
+        turn(call("draft_report", 3, report=long_quote)),
+        turn(draft(4)),
+    ])
+    result = run(server, conn, case_id, provider)
+    assert result.status == "needs_more_info" and result.steps == 3
+    rows = reports(conn, case_id)
+    final = [r for r in rows if r[0] == result.report_id][0]
+    assert final[2] is False and final[1]["recommendation"] == "needs_more_info"
+    text = json.dumps(final[3])
+    assert "quote_not_found" in text and "typology" in text
+    assert len(provider.calls) == 3, "the loop stops after the third invalid draft"
+    assert "no '...'" in text, "a too-long quote gets the contiguous-excerpt hint"
+
+
+def test_report_fields_nested_in_network_are_lifted(server, conn):
+    """Run 3 lost 3 investigations to drafts that put summary, timeline, typology,
+    typology_rationale and recommendation inside `network`, three times in a row."""
+    case_id = make_case(conn)
+    body = valid_report()
+    moved = ("summary", "timeline", "typology", "typology_rationale", "recommendation")
+    nested = {k: v for k, v in body.items() if k not in moved}
+    nested["network"] = {**body["network"], **{k: body[k] for k in moved}}
+    provider = FakeProvider([turn(call("draft_report", 1, report=nested))])
+    result = run(server, conn, case_id, provider)
+    assert result.status == "report_ready" and result.steps == 1
+    (row,) = reports(conn, case_id)
+    assert {k: row[1][k] for k in moved} == {k: body[k] for k in moved}
+    assert set(row[1]["network"]) == {"nodes", "edges", "highlighted_patterns"}
+
+
+def test_third_draft_can_still_succeed(server, conn):
     case_id = make_case(conn)
     bad_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)",
                                          "quote": "within seven working days",
@@ -220,13 +274,7 @@ def test_two_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
         turn(draft(3)),
     ])
     result = run(server, conn, case_id, provider)
-    assert result.status == "needs_more_info" and result.steps == 2
-    rows = reports(conn, case_id)
-    final = [r for r in rows if r[0] == result.report_id][0]
-    assert final[2] is False and final[1]["recommendation"] == "needs_more_info"
-    text = json.dumps(final[3])
-    assert "quote_not_found" in text and "typology" in text
-    assert len(provider.calls) == 2, "the loop stops after the second invalid draft"
+    assert result.status == "report_ready" and result.steps == 3
 
 
 def test_every_step_audited(server, conn):

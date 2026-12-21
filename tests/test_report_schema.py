@@ -42,6 +42,25 @@ def test_valid_report_parses():
     assert CaseReport.model_validate(report()).typology == "FAN-IN"
 
 
+def test_network_accepts_get_network_shapes_and_stores_strings():
+    """Run 1 lost drafts to nodes sent as [alias, hop] and edges with numeric count/total."""
+    import jsonschema
+
+    net = {"nodes": [["SUBJECT", 0], "ACC-1"],
+           "edges": [["ACC-1", "SUBJECT", "Euro", 14, 2909.55]], "highlighted_patterns": []}
+    schema = CaseReport.model_json_schema()
+    jsonschema.validate(report(network=net), schema)  # the loop checks this schema first
+    parsed = CaseReport.model_validate(report(network=net)).network
+    assert parsed.nodes == ["SUBJECT", "ACC-1"]
+    assert parsed.edges == [["ACC-1", "SUBJECT", "Euro", "14", "2909.55"]]
+    text_edge = {**net, "edges": ["ACC-6WM7 -> ACC-N67W (US Dollar, count: 1)"]}
+    jsonschema.validate(report(network=text_edge), schema)
+    assert CaseReport.model_validate(report(network=text_edge)).network.edges == [
+        ["ACC-6WM7", "ACC-N67W"]]
+    with pytest.raises(ValidationError):
+        CaseReport.model_validate(report(network={**net, "edges": ["no aliases here"]}))
+
+
 def test_escalate_requires_citation():
     with pytest.raises(ValidationError, match="escalate requires at least one citation"):
         CaseReport.model_validate(report(citations=[]))
@@ -124,7 +143,7 @@ def test_draft_report_returns_citation_errors_and_saves_invalid(server, conn, ca
     out = json.loads(result.content[0].text)
     assert [(e["index"], e["kind"]) for e in out["errors"]] == [
         (1, "quote_not_found"), (2, "unknown_clause")]
-    assert set(out) == {"errors"}
+    assert set(out) == {"errors", "hint"} and "contiguous" in out["hint"]
     (valid, errors) = conn.execute(
         "SELECT valid, errors FROM reports WHERE case_id = %s", [case_id]).fetchone()
     assert valid is False and errors == out["errors"]
@@ -172,3 +191,18 @@ def test_draft_report_cannot_change_case_status(server, conn, case_id):
     after = conn.execute("SELECT status, updated_at FROM cases WHERE id = %s",
                          [case_id]).fetchone()
     assert after == before
+
+
+def test_lift_nested_fields_moves_only_missing_top_level_fields():
+    from fraudlens.agent.report_schema import lift_nested_fields
+
+    body = report()
+    nested = {k: v for k, v in body.items() if k not in ("summary", "typology")}
+    nested["network"] = {**body["network"], "summary": body["summary"], "typology": "FAN-IN",
+                         "confidence": "low", "colour": "red"}
+    lifted = lift_nested_fields(nested)
+    assert lifted["summary"] == body["summary"] and lifted["typology"] == "FAN-IN"
+    assert lifted["confidence"] == "medium", "a field already at the top level wins"
+    assert lifted["network"] == {**body["network"], "confidence": "low", "colour": "red"}
+    assert CaseReport.model_validate(lifted).typology == "FAN-IN"
+    assert lift_nested_fields(body) == body and lift_nested_fields("x") == "x"
