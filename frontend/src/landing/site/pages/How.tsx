@@ -20,7 +20,8 @@ const SOURCES = [
   "RBI KYC Directions for commercial banks, 2025",
   "RBI KYC Second Amendment Directions, 2026",
   "RBI KYC Amendment Directions for payments banks, 2026",
-  "RBI Master Directions on Fraud Risk Management",
+  "RBI Fraud Risk Management Directions for commercial banks, 2026",
+  "RBI Master Directions on Fraud Risk Management, 2024 (kept, marked withdrawn)",
   "RBI Master Direction on KYC, 2016 (kept, marked withdrawn, so it is never cited as current)",
   "The FATF Recommendations",
 ];
@@ -91,7 +92,7 @@ export function How() {
             <div>
               <dt>Regulations</dt>
               <dd>
-                1,625 clauses from eight sources, searched by meaning and by keyword:
+                1,724 clauses from nine sources, searched by meaning and by keyword:
                 <ul className="sources">{SOURCES.map((s) => <li key={s}>{s}</li>)}</ul>
               </dd>
             </div>
