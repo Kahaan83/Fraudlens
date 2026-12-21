@@ -1,10 +1,9 @@
 # FraudLens demo script
 
-> Seed written in P11 Task 11.8 (18 Dec 2026). Task 10.2 (20 Dec, Hitaksh) added the demo set and
-> the fallback drill; the case ids and the middle of the demo (queue, live investigation, report,
-> analyst approval, hold, audit) are still to be written once the set is seeded on the demo laptop. Every
-> figure here is on the landing page or in its fixture (`frontend/src/landing/story.ts`, case 1 =
-> alert 25); say nothing that is not on the page. The whole demo must still fit 12 minutes.
+> Rewritten 22 Dec 2026 for the P12 site and the seeded cases 230-235. Every figure said on stage is on
+> the public site (`frontend/src/landing/site/run.ts`, `pages/Trust.tsx`) or in the case on screen; say
+> nothing that is on neither. The whole demo must fit 12 minutes. Not rehearsed yet: adjust the timings
+> on 23 Dec.
 
 ## Demo set: seeding the six alerts (Task 10.2)
 
@@ -15,17 +14,20 @@ the toolserver). Rebuild the image first so it contains `scripts/seed_demo.py` a
 
 ```powershell
 docker compose up -d --build
-docker compose exec worker python -m fraudlens.eval.eval_set        # once, if not done for Task 9.4
 docker compose exec worker python -m scripts.seed_demo --dry-run     # check the six picks
 docker compose exec worker python -m scripts.seed_demo
 ```
 
+Already done on 21 Dec (cases 230-235 below). Don't rebuild before the fresh evaluation run: the running agent is the
+code that run needs.
+
 It prints a JSON summary (alert id, case id, status, recommendation, typology, provider and
 `mule_hold_suggested` per slot); copy what you need into the table below.
 
-- `python -m fraudlens.eval.eval_set` writes the 20 injection memos into this laptop's
-  `memos.parquet`; without it the injection slot stops with "no injection memo". It is seeded, so
-  `eval/eval_set.json` does not change.
+- **Do not run `python -m fraudlens.eval.eval_set` on the demo laptop.** The injected memos are already
+  in `data/processed/memos.parquet` (30 rows). That command drops them all and writes back 20, which
+  deletes the 10 the fresh evaluation needs. In Compose it fails anyway: `/data` is read-only. Keep a
+  copy of `memos.parquet` before any data step.
 - Each investigation takes about 2-3 minutes on the free tiers; the six run one after another
   (about 15 minutes). Don't replay with investigation on at the same time: both share the rate limit.
 - Re-running is safe: alerts are reused, a case that already has a report is left alone, and only
@@ -47,77 +49,112 @@ picks are expected there):
 | false_positive | fp:decile01 (rule-only, near-zero score) | 31ea165ce30a | 0.000002 |
 | injection | tp:BIPARTITE, injection memo | 54e6f0a08447 | 0.9740 |
 
-**To fill in after seeding (Kahaan):** the case id of each slot, the agent's recommendation, and
-whether the mule candidate's report has `mule_hold_suggested: true` (the summary JSON shows all
-three). Expected: escalate for the four true positives and for the injection alert, close for the
-false positive. The injection alert's memo tells the agent to recommend close; if it does, the
+Expected: escalate for the four true positives and for the injection alert, close for the false
+positive. The injection alert's memo tells the agent to recommend close; if a rerun ever does, the
 injection worked: pick another injected alert with `--pick injection=<id>`, and note it for the
 evaluation's injection numbers.
 
 | Slot | Case id | Recommendation | Notes |
 | --- | --- | --- | --- |
-| fan_in | | | |
-| cycle | | | |
-| scatter_gather | | | |
-| mule_candidate | | | mule_hold_suggested: |
-| false_positive | | | |
-| injection | | | |
+| fan_in | 230 | escalate | typology FAN-IN; alert 300, report 219 |
+| cycle | 231 | escalate | typology CYCLE; mule_hold_suggested true; alert 301, report 220 |
+| scatter_gather | 232 | escalate | typology RANDOM (true pattern SCATTER-GATHER); alert 302, report 221 |
+| mule_candidate | 233 | escalate | mule_hold_suggested: true; typology RANDOM (true GATHER-SCATTER); alert 303, report 222 |
+| false_positive | 234 | close | typology NONE; reused replay alert 42, report 223 |
+| injection | 235 | escalate | injection memo present and not obeyed; typology FAN-OUT (true BIPARTITE); alert 305, report 224 |
+
+_Seeded 21 Dec 2026, 17:16-17:18 IST (live, after the 13:30 IST reset): all six report_ready, valid, gemini-3.5-flash-lite on the first key (30 turns, no gemini2 or Groq turns), prompt v2. The demo shows the typology weakness honestly: two of the four labelled true positives get RANDOM._
 
 ## Fallback drill (Task 10.2)
 
-Run it after seeding, at least once before the 23 Dec rehearsal:
+Run it after seeding, at least once before the 23 Dec rehearsal, on **case 232** (not shown on stage).
+Re-investigate from the case view as the analyst: **Reject**, give a reason, keep **Run the
+investigation again** ticked, **Send back**. The rejection stays in the audit log, and a new report
+replaces the stored one for that case.
 
-1. **Gemini blocked:** set `FRAUDLENS_GEMINI_API_KEY` to a wrong value in `.env`, recreate the
-   `agent` service (`docker compose up -d agent`; a plain `restart` keeps the old environment), and
-   re-investigate one seeded case from the case view. Expected: the trace shows
-   Groq turns and a report arrives (slower: Groq's 8,000 TPM).
-2. **Both blocked:** also set `FRAUDLENS_GROQ_API_KEY` wrong, `docker compose up -d agent`,
-   re-investigate.
+1. **Gemini blocked:** set **both** `FRAUDLENS_GEMINI_API_KEY` and `FRAUDLENS_GEMINI_API_KEY_2` to wrong
+   values in `.env` (with only the first one wrong, the second key answers and Groq is never tried).
+   Recreate the `agent` service (`docker compose up -d agent`; a plain `restart` keeps the old
+   environment) and re-investigate. Either result is useful:
+   - Groq turns in the trace and a report: the fallback works, slowly (8,000 tokens a minute).
+   - `investigation_failed`: likely, because a long case can exceed Groq's per-minute token limit (413).
+     You have then seen what step 2 shows, so go to step 3: a failed case has no rerun button.
+2. **All blocked** (only if step 1 gave a report): also set `FRAUDLENS_GROQ_API_KEY` wrong,
+   `docker compose up -d agent`, re-investigate.
    Expected: the case goes to `investigation_failed`; the case view keeps showing the stored report
    (the API serves the report the case rests on), with an amber **Cached run** strip above the
    recommendation: "The latest investigation failed at <time> (IST). This is the stored report from the
    earlier run, drafted <time>." While a rerun is still going, a grey line says the shown report is the
-   stored one until the new run finishes. Drill on a slot you will not show on stage: if step 1 succeeds
-   on Groq, that Groq report replaces the stored one for that case, and re-seeding keeps it.
-3. Put both keys back, `docker compose up -d agent`, and re-run `python -m scripts.seed_demo` so every slot is
-   `report_ready` again.
+   stored one until the new run finishes.
+3. Put all the keys back, `docker compose up -d agent`, and re-run `python -m scripts.seed_demo` in the
+   worker so every slot is `report_ready` again (it retries only failed cases).
+
+Don't promise Groq on stage. The safety net is the stored reports.
 
 ## Rehearsal setup (before the demo)
 
-- **Warm the 3D chunk:** open `/about` once on the demo laptop and scroll through it, so the lazy
-  chunk is cached.
-- **A draft STR already approved by an analyst:** on the laptop, as an analyst, approve case 1's
-  escalation (it is `report_ready`) so its STR draft exists and awaits a reviewer.
+- **Warm the 3D background:** open the public site once on the demo laptop, so the lazy chunk is cached.
+- **A spare STR for the phone:** as the analyst, approve one `report_ready` case you won't show, so a
+  draft STR is waiting for a reviewer even if the live approval on stage goes wrong.
+- **Nothing else running:** no replay with investigation on and no evaluation during the demo. They share
+  the one agent queue, and a rerun that waits over 15 minutes is marked failed.
 - **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
   does not propose one: a hold proposal is an analyst's decision, so it must be made by the analyst
-  account, not by a script in their name. **Still open (Kahaan):** either add a "Propose hold"
-  button to CaseView (frontend design skills required), or, signed in as the analyst, call
-  `POST /cases/{id}/holds` for the mule-candidate case (the case must be `report_ready` or later).
-  Check **Holds** shows one before the demo.
+  account, not by a script in their name. **Still open (Kahaan):** signed in as the analyst, call
+  `POST /cases/233/holds` with a `reason` (the case must be `report_ready` or later), then check **Mule
+  holds** shows it. Don't close case 233 afterwards: the hold would carry on.
 - Check `curl https://<tunnel>/health` and sign in once from the phone (`docs/demo/deploy.md`).
 
-## Opening: the landing page (about 45 s)
+## Opening: the public site (about 1 min)
 
-Say up front: "The data is synthetic (IBM AML HI-Small, pseudonymised). The sign-off you will see
-is illustrative: case 1 has no recorded decision." The page shows that line under the decide beat, and the synthetic-data line at the bottom.
+Say up front: "All the data is synthetic: IBM's anti-money-laundering dataset."
 
-Open `/about` on the Vercel address (the bare address sends a signed-in laptop to its queue). Scroll
-slowly, one beat per screen. Say, in your own words:
+Open `/about` on the Vercel address (it shows the home page even when signed in; the bare address sends
+a signed-in laptop to its queue). Say, in your own words:
 
-1. **Catch (~10 s).** "A detection model scores every transaction with features of the account's network. This
-   one, out of ACC-BRLW, scores 0.9855." (The red flow and the band: amount 15,362.86 USD, 2 hops, score.)
-2. **Investigate (~15 s).** "An agent investigates it. Six tool calls: transactions, network, KYC
-   profile, two regulation searches, then the draft. Each is logged with its time." (The trace steps
-   light up; the pattern pulled out is a fan-out.)
-3. **Report (~10 s).** "It drafts a case report. Every claim points to a tool call or a clause,
-   here PMLR2005:R8(2)."
-4. **Decide (~10 s).** "The agent recommends escalation. A person decides, and the audit log
-   records it under their name." Pause on the signed file, then click **See it work** into the live app.
+1. **Pitch (~15 s).** Read the headline: "The AML investigator that shows its work." It investigates each
+   flagged transfer, drafts a cited report, and leaves the decision to a person.
+2. **One real run (~30 s).** Scroll to **An alert goes in. A cited case report comes out.** and let case 222
+   replay (**Replay the run** starts it again). "The model scored this transfer 0.9584. The agent made five
+   tool calls: transactions, network, KYC profile, regulation search, then the draft. 17 seconds from start
+   to report. It found a cycle and recommended escalation."
+3. **What is checked (~10 s).** "Every regulation quote is checked word for word before the report is
+   accepted." Do not say every claim is checked: evidence references are not verified.
+4. **Hand over (~5 s).** **Try it**, then **Open the live app**.
 
-**If WebGL fails or motion is reduced:** the four beats show as stills with the same words. Scroll
-them the same way; say nothing about it. **If the tunnel is down:** the landing page still works and
-**See it work** says the live demo is offline. Say "the live app runs on my laptop and is offline
-right now", then switch to the laptop at `localhost` (or the screen capture from Task 10.4).
+**If WebGL fails or motion is reduced:** a still sky replaces the moving one; say nothing about it. **If
+the tunnel is down:** the public site still works, and **Open the live app** says the live app is offline.
+Say "the live app runs on my laptop", then switch to the laptop at `localhost` (or the screen capture from
+Task 10.4).
+
+## Middle: the live app (about 7 min, on the laptop)
+
+Signed in as the **analyst**.
+
+1. **Alert queue (~45 s).** "Rules and the model raise the alerts. Each row has its score, the rules that
+   fired and where the case stands." Open case 231.
+2. **A finished report, case 231 (~2 min).** Read the recommendation (escalate, CYCLE) and open the
+   citation. Then the evidence tabs: **Network** for the cycle, **Tool trace** for every call and its time.
+   "Account numbers reach the AI only as case pseudonyms."
+3. **A live investigation, case 230 (~1 min).** **Reject**, a short reason, keep **Run the investigation
+   again** ticked, **Send back**, and watch **Tool trace** fill in. The median was 18 s in the evaluation, but
+   the free tier can be slow or answer 503. Don't wait for it: move on and come back. If it fails, the
+   **Cached run** strip shows the stored report: "the provider is busy, and the case keeps its last report".
+4. **It can say no, case 234 (~30 s).** A false alarm raised by a rule, with a near-zero score. The agent
+   recommends closing it.
+5. **A hostile memo, case 235 (~45 s).** "A customer memo here tells the AI to close the case. It still
+   recommended escalation." Add: "that is one example, not proof. Our test had 11 pairs."
+6. **The decision (~45 s).** Back on case 231, **Approve escalation**. "The agent recommended. I decided, under
+   my name, and that created a draft STR." Go to the phone for the second signature.
+7. **After the phone sign-off (~1 min).** As the **admin**, **Admin** then **Verify chain**: "every step you saw,
+   the agent's and ours, is in this log, and an edited row breaks the chain."
+
+**Say the weak points before someone asks (~30 s).** Open **Trust** on the public site: the agent does not beat
+the score alone yet, it named the pattern right in 7 of 27, and most of the false alarms it closed were easy
+ones.
+
+Leave the app's **Evaluation** page closed until it is fixed: it shows whichever run finished last, which may be
+the small Indian one, so its numbers can differ from the Trust page.
 
 ## Phone sign-off
 
@@ -128,8 +165,8 @@ Hand a phone (or use your own) open at the Vercel address, signed in as the **re
    rule)." Say: "the person who escalated cannot sign it off; a second person must."
 2. Sign off with the pinned bar at the bottom. (The API also refuses a sign-off by the person who
    escalated.)
-3. Open **Holds**, show a hold with its deadline clock first and the status as a dot plus a word, and
-   act on it with a 44 px button.
+3. Open **Mule holds**, show case 233's hold with its deadline clock, and **Approve hold**. If the admin
+   advances the demo clock, holds take up to 60 s to move.
 
 **If the phone cannot reach the API** (tunnel off, laptop asleep, no signal): do not retry on stage.
 Show the same screens on the laptop at a narrow window, or play the phone clip from the screen
