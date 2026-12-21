@@ -28,7 +28,11 @@ function fileNotes(detail: CaseDetail): Note[] {
   }];
   const body = reportBody(detail);
   if (detail.report && body) {
-    const steps = splitRuns(detail.tool_trace).at(-1)?.length ?? 0;
+    // The report's own run: the last one that started before it was drafted (a failed rerun comes after).
+    const drafted = Date.parse(detail.report.created_at);
+    const runs = splitRuns(detail.tool_trace);
+    const own = runs.filter((r) => Math.min(...r.map((t) => Date.parse(t.created_at))) <= drafted).at(-1) ?? runs.at(-1);
+    const steps = own?.length ?? 0;
     notes.push({
       ts: detail.report.created_at, who: "Agent", signed: false,
       text: `${detail.report_count > 1 ? `Draft ${detail.report_count}` : "Report drafted"}: ${sentenceCase(body.recommendation)}, `
@@ -53,12 +57,13 @@ function Waiting({ status }: { status: string }) {
 }
 
 /**
- * The case keeps the report it rests on (`cases.report_id`) when a rerun starts or fails,
- * so a report on an investigating or investigation_failed case is the stored one from an
- * earlier run (the demo's cached run). Say so, so nobody takes it for the latest run's.
+ * The case keeps the report it rests on (`cases.report_id`) when a rerun starts or fails, so
+ * that report on an investigating or investigation_failed case is the stored one from an earlier
+ * run (the demo's cached run). Say so, so nobody takes it for the latest run's. Without a
+ * report_id the API serves the newest draft, which belongs to the run that failed: no note.
  */
 function StoredRunNote({ detail }: { detail: CaseDetail }) {
-  if (!detail.report) return null;
+  if (!detail.report || detail.case.report_id !== detail.report.id) return null;
   const drafted = istTime(detail.report.created_at);
   if (detail.case.status === "investigation_failed") {
     return (

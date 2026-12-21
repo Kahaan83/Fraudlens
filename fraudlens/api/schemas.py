@@ -38,6 +38,7 @@ class CaseOut(BaseModel):
     as_of: datetime | None
     subject_account_key: str | None
     updated_at: datetime
+    report_id: int | None = None
 
 
 class ReportOut(BaseModel):

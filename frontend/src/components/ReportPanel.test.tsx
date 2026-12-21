@@ -19,6 +19,16 @@ test("a failed rerun keeps the stored report and marks it as a cached run", () =
   expect(screen.getByText("Escalate")).toBeInTheDocument();
 });
 
+test("the file note counts the stored report's own run, not the failed rerun's", () => {
+  const detail = withStatus("investigation_failed");
+  detail.tool_trace = [...detail.tool_trace, {
+    step: 1, tool: "get_account_profile", args: {}, result_summary: { is_error: true }, latency_ms: 50,
+    provider: "groq", model: "gpt-oss", created_at: "2022-09-08T19:19:00Z",
+  }];
+  render(<ReportPanel detail={detail} />);
+  expect(screen.getByText(/Report drafted: Escalate, high confidence\. 2 steps\./)).toBeInTheDocument();
+});
+
 test("a rerun in progress says the shown report is the stored one", () => {
   render(<ReportPanel detail={withStatus("investigating")} />);
   expect(screen.getByRole("status")).toHaveTextContent(
@@ -29,6 +39,18 @@ test("a current report has no cached-run note", () => {
   render(<ReportPanel detail={withStatus("report_ready")} />);
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByText("Cached run")).toBeNull();
+});
+
+test("a first run that gave up after storing drafts is not called a cached run", () => {
+  // No report_id: the API serves the newest draft, which is the failed run's own.
+  const base = caseDetail();
+  render(<ReportPanel detail={caseDetail({
+    case: { ...base.case, status: "investigation_failed", report_id: null },
+    report: { ...base.report!, valid: false },
+  })} />);
+  expect(screen.queryByText("Cached run")).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByText(/did not pass validation/)).toBeInTheDocument();
 });
 
 test("a failed first run with no report shows the failure, not a cached run", () => {
