@@ -238,3 +238,11 @@ def test_india_eval_set_has_mule_and_structuring_strata(india):
     # An eval set written before P13 has no dataset field and still loads as IBM.
     old = es.to_json().replace('"dataset": "india",', "")
     assert EvalSet.from_json(old).dataset == "ibm"
+
+
+def test_gemini2_eval_runs_record_the_gemini_model():
+    from fraudlens.config import Settings
+    from fraudlens.eval.runner import _provider_model
+
+    s = Settings(gemini_model="gemini-x")
+    assert _provider_model(s, "gemini2") == _provider_model(s, "gemini") == "gemini-x"

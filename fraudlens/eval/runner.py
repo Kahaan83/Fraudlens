@@ -68,7 +68,8 @@ def _item_rows(settings: Settings, ids: list[str], dataset: str = "ibm") -> dict
 
 
 def _provider_model(settings: Settings, provider: str) -> str | None:
-    return getattr(settings, f"{provider}_model", None)
+    # gemini2 is the same model on a second key.
+    return getattr(settings, f"{provider.removesuffix('2')}_model", None)
 
 
 def start_eval_run(conn: psycopg.Connection, provider_name: str, eval_set: EvalSet,
