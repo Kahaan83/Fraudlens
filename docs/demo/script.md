@@ -18,15 +18,14 @@ docker compose exec worker python -m scripts.seed_demo --dry-run     # check the
 docker compose exec worker python -m scripts.seed_demo
 ```
 
-Already done on 21 Dec (cases 230-235 below). Don't rebuild before the fresh evaluation run: the running agent is the
-code that run needs.
+Already done on 21 Dec (cases 230-235 below), with prompt v2. A rerun now uses prompt v3, so its report can differ.
 
 It prints a JSON summary (alert id, case id, status, recommendation, typology, provider and
 `mule_hold_suggested` per slot); copy what you need into the table below.
 
 - **Do not run `python -m fraudlens.eval.eval_set` on the demo laptop.** The injected memos are already
   in `data/processed/memos.parquet` (30 rows). That command drops them all and writes back 20, which
-  deletes the 10 the fresh evaluation needs. In Compose it fails anyway: `/data` is read-only. Keep a
+  deletes the 10 the fresh evaluation set (run 7) used. In Compose it fails anyway: `/data` is read-only. Keep a
   copy of `memos.parquet` before any data step.
 - Each investigation takes about 2-3 minutes on the free tiers; the six run one after another
   (about 15 minutes). Don't replay with investigation on at the same time: both share the rate limit.
@@ -153,8 +152,8 @@ Signed in as the **analyst**.
 the score alone yet, it named the pattern right in 7 of 27, and most of the false alarms it closed were easy
 ones.
 
-Leave the app's **Evaluation** page closed until it is fixed: it shows whichever run finished last, which may be
-the small Indian one, so its numbers can differ from the Trust page.
+Leave the app's **Evaluation** page closed until it is fixed: it shows whichever run finished last, without
+naming the dataset, and the Trust page reports run 3, so the numbers will not match.
 
 ## Phone sign-off
 

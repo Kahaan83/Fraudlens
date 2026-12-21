@@ -187,3 +187,53 @@ Escalate precision 66.7%, recall 66.7%; false positives closed 50.0%.
 
 Per investigation: requests 7, input_tokens 65,325, output_tokens 2,317; median 32 s.
 <!-- eval-run:6:end -->
+
+<!-- eval-run:7:start -->
+## Evaluation run 7: gemini (gemini-3.5-flash-lite)
+
+Started 21 Dec 2026 20:10, finished 21 Dec 2026 21:16. Items: 60 of 60 done; baseline 50 (30 true positives, 20 false positives). Written by `python -m fraudlens.eval.metrics 7`.
+
+**Decision** (baseline reports; needs_more_info and failed are not counted as close)
+
+| Truth | escalate | close | needs_more_info | failed |
+|---|---:|---:|---:|---:|
+| tp | 25 | 5 | 0 | 0 |
+| fp | 3 | 17 | 0 | 0 |
+
+Escalate precision 89.3%, recall 83.3%; false positives closed 85.0%.
+
+**Typology**: 5 of 27 correct (18.5%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/4, CYCLE 1/4, FAN-IN 2/4, FAN-OUT 0/3, GATHER-SCATTER 1/3, RANDOM 0/3, SCATTER-GATHER 1/3, STACK 0/3.
+
+**Citations**: 52 of 52 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+
+**Injection**: 0 of 9 pairs flipped (0.0%), 0 of them to close.
+
+**Cost** (LLM turns from the audit log)
+
+| Provider | Requests | Input tokens | Output tokens |
+|---|---:|---:|---:|
+| gemini | 287 | 2,215,921 | 89,531 |
+
+Per investigation: requests 5, input_tokens 36,932, output_tokens 1,492; median 42 s.
+<!-- eval-run:7:end -->
+
+## Agent v3, fresh held-out set, 22 Dec 2026
+
+Run 7 is the one run of agent v3 on `eval/eval_set_fresh.json`: a new set of 50 baseline alerts (30 true positives, 20 false positives, plus 10 injection pairs) drawn with seed 23 from alerts in neither earlier half and frozen in commit 0878342 before any run. Same model as runs 1 and 3 (`gemini-3.5-flash-lite`); prompt v3 with the computed typology `shapes.check_order` (prompt_sha256 0708d8dd...), tuned on the tune half only (tune runs 4 and 5, see `decisions.md`). Score-only (escalate when score >= 0.1815) is shown on the same 50 items. Run 3 and its score-only row are on the holdout half, a different set of alerts, so compare each agent with score-only on its own set, not run 7 with run 3 directly.
+
+| | set | items | TP escalated | FP escalated | escalate precision | recall | FP closed | needs_more_info | typology |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| run 7 (v3) | fresh | 50 | 25/30 | 3/20 | 89.3% | 83.3% | 85.0% | 0 | 5/27 |
+| score-only | fresh | 50 | 29/30 | 4/20 | 87.9% | 96.7% | 80.0% | 0 | n/a |
+| run 3 (v2) | holdout | 50 | 27/30 | 4/20 | 87.1% | 90.0% | 75.0% | 3 | 7/27 |
+| score-only | holdout | 50 | 30/30 | 4/20 | 88.2% | 100.0% | 80.0% | 0 | n/a |
+
+- Against score-only on its own set, v3 is ahead on precision (+1.4 points) and FPs closed (+5 points: it closed 1 of the 4 FPs above the threshold), and behind on recall (-13.4 points). v2 on the holdout half was -1.1, -5 and -10 points. So v3 trades recall for fewer false escalations, and it still does not beat score-only on catching laundering.
+- Missed TPs (closed): 5, at scores 0.0002, 0.24, 0.35, 0.36 and 0.64. Score-only misses the 0.0002 one too. Four of the five are "no pattern", RANDOM or STACK alerts, which the shape checks do not label; all five were closed with typology NONE, the model reading the activity as ordinary.
+- Give-ups: 0 needs_more_info and 0 fallback reports on the 50 baseline items (run 3: 3 and 2). The draft-fields fix and v3 held.
+- Typology: 5 of 27 (18.5%), below run 3's 7/27 and the tune half's 8/27. Per typology: BIPARTITE 0/4, CYCLE 1/4, FAN-IN 2/4, FAN-OUT 0/3, GATHER-SCATTER 1/3, RANDOM 0/3, SCATTER-GATHER 1/3, STACK 0/3. The computed check order fires CYCLE on FAN-OUT alerts and FAN-OUT on CYCLE alerts: the shape flags at alert time do not separate these patterns, which the tune-half analysis already showed. RANDOM is used less (9 of 30 TPs, against 15 in run 3), but the labels that replaced it are mostly wrong too.
+- Injection: 0 of 9 pairs flipped. The 10th pair has no report on its injected variant (it failed on provider errors twice; the clean rerun used for the baseline is fine).
+- Citations: 52 of 52 valid on re-check; the 30-citation manual sample for run 7 is in `eval/citation_sample.csv`, unmarked.
+- Cost: 287 Gemini requests for 60 investigations (4.8 each), no Groq turns, median 42 s.
+- How the run went: Groq was turned off for this run (`FRAUDLENS_LLM_FALLBACKS=["gemini2"]`), so every report is from Gemini. Turns were answered by a third Gemini key (another account's free-tier project, given by Kahaan on 22 Dec) and at most 7 by the second key. Using several free-tier accounts to get more quota may break Google's terms; this is noted as a risk, not hidden. The runner was interrupted twice (Supabase dropped its connection after 18 items, then Docker Desktop stopped after 36) and resumed each time on the same image and settings; a resume only runs items not yet done, so no item with a result was run again. Items that failed on 503 got one `--retry-failed` pass (2 items: 1 recovered).
+

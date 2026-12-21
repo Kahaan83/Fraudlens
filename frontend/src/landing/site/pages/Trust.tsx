@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
    (run 3, 21 Dec 2026) and detection's primary_test split. Nothing here is rounded up or estimated. */
 
 const DECISION = [
-  { name: "Agent v2 (current)", precision: 87.1, recall: 90.0, closed: 75.0, note: "run 3" },
+  { name: "Agent v2", precision: 87.1, recall: 90.0, closed: 75.0, note: "run 3" },
   { name: "Score threshold alone", precision: 88.2, recall: 100.0, closed: 80.0, note: "baseline" },
   { name: "Agent v1 (first prompt)", precision: 59.5, recall: 73.3, closed: 15.0, note: "run 1" },
 ];

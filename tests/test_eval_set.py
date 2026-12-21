@@ -195,3 +195,34 @@ def test_split_keeps_injection_ids_with_their_items_and_is_seeded():
         == es.injection_transaction_ids
     assert split_eval_set(es) == (tune, hold)
     assert split_eval_set(es, seed=12) != (tune, hold)
+
+
+def test_exclude_draws_a_disjoint_set_with_the_same_deciles(data):
+    _, paths = data
+    first = build(paths, n_tp=8, n_fp=10)
+    fresh = build(paths, n_tp=6, n_fp=10, seed=8, exclude=set(first.alert_transaction_ids))
+    assert set(fresh.alert_transaction_ids).isdisjoint(first.alert_transaction_ids)
+    assert len(fresh.alert_transaction_ids) == 16
+    assert fresh.seed == 8
+    # Deciles are cut over all alertable negatives before the exclusion, so an item keeps the
+    # decile it has in an unexcluded draw.
+    every = build(paths, n_tp=0, n_fp=10_000)
+    decile = {t: k for k, v in every.strata.items() for t in v}
+    for k, v in fresh.strata.items():
+        if k.startswith("fp:"):
+            assert all(decile[t] == k for t in v)
+
+
+def test_keep_existing_adds_injections_without_removing_others(data):
+    _, paths = data
+    first = build(paths, n_tp=8, n_fp=10)
+    old = inject_memos(first, paths["memos"], n=4)
+    fresh = build(paths, n_tp=6, n_fp=10, seed=8, exclude=set(first.alert_transaction_ids))
+    new = inject_memos(fresh, paths["memos"], n=4, seed=8, keep_existing=True)
+    assert len(new) == 4 and set(new) <= set(fresh.alert_transaction_ids)
+    injected = {m["transaction_id"] for m in pq.read_table(paths["memos"]).to_pylist()
+                if m["is_injection"]}
+    assert injected == set(old) | set(new)
+    assert inject_memos(fresh, paths["memos"], n=4, seed=8, keep_existing=True) == new
+    rows = [m for m in pq.read_table(paths["memos"]).to_pylist() if m["is_injection"]]
+    assert len(rows) == 8, "running it again does not duplicate the new rows"

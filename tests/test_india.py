@@ -209,8 +209,8 @@ def test_india_minute_rows_use_receiver_for_cash_deposits(india, monkeypatch):
 
 
 def test_ibm_prompt_is_unchanged_and_india_prompt_is_indian():
-    # Run 3's prompt (v2, sha c3665138...) must stay byte-identical for IBM alerts.
-    assert prompts.PROMPT_SHA256.startswith("c3665138")
+    # Run 7's prompt (v3, sha 0708d8dd...) must stay byte-identical for IBM alerts.
+    assert prompts.PROMPT_SHA256.startswith("0708d8dd")
     assert prompts.system_prompt("ibm") == (
         prompts.SYSTEM_PROMPT, prompts.PROMPT_VERSION, prompts.PROMPT_SHA256)
     text, version, _ = prompts.system_prompt("india")
