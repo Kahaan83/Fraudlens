@@ -1,8 +1,11 @@
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
-body { background: var(--ground); background-attachment: fixed; color: var(--ink); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
-/* Film grain over the app's ground, as on the public site; it never takes a click. */
-body:has(.shell)::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+/* The ground on its own fixed layer: painted once and composited, where background-attachment: fixed
+   repainted the whole page on every scroll frame. */
+body::after { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: var(--ground); }
+/* Film grain over the app's ground, as on the public site; it never takes a click. Plain alpha, no blend mode. */
+body:has(.shell)::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.02;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 ::selection { background: var(--ember-tint); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
@@ -208,7 +211,7 @@ tr.linked td { transition: background 0.3s var(--ease); }
 .kyc-list { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; }
 
 .decide { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 32px;
-  border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  border-top: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 96%, transparent); }
 .decide p { color: var(--mute); font-size: 13px; }
 .decide-row { display: flex; gap: 8px; align-items: center; }
 .decide-row p { margin-right: auto; }

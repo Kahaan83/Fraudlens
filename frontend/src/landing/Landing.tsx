@@ -1,4 +1,3 @@
-import "@fontsource/hanken-grotesk/300.css";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
@@ -47,13 +46,16 @@ export default function Landing() {
     document.title = TITLES[view];
     document.documentElement.classList.add("site-root");
     return () => {
+      // Leaving the public site (signing in): the app has no page titles of its own yet.
+      document.title = "FraudLens";
       document.documentElement.classList.remove("site-root");
       document.documentElement.style.background = "";
     };
   }, [view]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    // Instant: the site's `scroll-behavior: smooth` is for in-page anchors, not for a new page.
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   const page =
