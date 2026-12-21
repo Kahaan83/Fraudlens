@@ -7,8 +7,9 @@
 
 Quote and clause text are compared after normalisation only: runs of whitespace become one
 space, curly quotes and apostrophes become straight ones, en/em dashes become "-", and a
-hyphen at a line break joins the word ("Money-\\nlaundering"). Case, wording and punctuation
-must match, so a paraphrase fails.
+hyphen at a line break joins the word ("Money-\\nlaundering"), and a footnote marker stuck to
+the end of a lower-case word ("the bank7 may") is dropped. Case, wording and punctuation must
+match, so a paraphrase fails.
 
 A long clause is stored in parts (`P5-a`, `P5-b`). Citing a part checks that part; citing the
 base id (`P5`) checks the parts joined in order.
@@ -34,9 +35,15 @@ _CHAR_MAP = str.maketrans({
 })
 
 
+# 1-2 digits glued to a lower-case word and followed by a space or punctuation: a PDF footnote
+# marker. Only after 3+ letters, so ids such as "s12" or "P68" are untouched.
+_FOOTNOTE = re.compile(r"(?<=[a-z]{3})\d{1,2}(?=[\s,.;:)]|$)")
+
+
 def normalise_quote(text: str) -> str:
     text = text.translate(_CHAR_MAP)
     text = re.sub(r"-[ \t]*\n\s*", "-", text)  # "Money-\nlaundering" -> "Money-laundering"
+    text = _FOOTNOTE.sub("", text)  # "the bank7 may" -> "the bank may" (PDF footnote markers)
     return re.sub(r"\s+", " ", text).strip()
 
 

@@ -35,6 +35,9 @@ MAX_EDGES = 150
 MAX_CYCLES = 10
 MAX_CYCLE_LEN = 4
 FAN_THRESHOLD = 5  # distinct counterparties in the window
+HIGH_VOLUME = 50  # distinct counterparties: a business or aggregator, fan flags are background
+SCATTER_GATHER_MIN = 3  # distinct intermediates between one source and one sink
+MAX_SHAPE_ITEMS = 10
 
 
 class CurrencyStat(BaseModel):
@@ -100,6 +103,22 @@ class Edge(BaseModel):
     total: float
 
 
+class Shapes(BaseModel):
+    """Where SUBJECT sits in fan, gather-scatter and scatter-gather shapes (window only).
+
+    Degrees count distinct counterparties in the window. An account listed here is SUBJECT or one
+    of its direct counterparties (hop 1)."""
+
+    subject_in_degree: int
+    subject_out_degree: int
+    feeds_fan_in: list[str]  # SUBJECT sends to these; each has FAN_THRESHOLD+ distinct senders
+    fed_by_fan_out: list[str]  # these send to SUBJECT; each has FAN_THRESHOLD+ receivers
+    gather_scatter_hubs: list[str]  # SUBJECT or a counterparty with fan-in AND fan-out
+    scatter_gather: list[list]  # [source, sink, n intermediates]; SUBJECT is one of the three
+    pass_through: bool  # SUBJECT both received and sent in the window
+    high_volume: bool  # SUBJECT has HIGH_VOLUME+ distinct counterparties in the window
+
+
 class Subgraph(BaseModel):
     account: str
     as_of: datetime
@@ -110,6 +129,7 @@ class Subgraph(BaseModel):
     cycles: list[list[str]]
     fan_in: bool
     fan_out: bool
+    shapes: Shapes
     truncated: bool
 
 
@@ -328,6 +348,7 @@ class EvidenceStore:
         nodes: dict[str, int] = {account_key: 0}
         truncated = False
         fan_in = fan_out = False
+        arcs: set[tuple[str, str]] = set()
         cur = self._con.cursor()
         try:
             frontier = [account_key]
@@ -335,6 +356,8 @@ class EvidenceStore:
                 if not frontier:
                     break
                 pairs = self._pairs_touching(cur, frontier, start, as_of)
+                if hop <= 2:
+                    arcs |= {(s, r) for s, r, _ in pairs if s != r}
                 if hop == 1:
                     senders = {s for s, r, _ in pairs if r == account_key and s != account_key}
                     receivers = {r for s, r, _ in pairs if s == account_key and r != account_key}
@@ -366,6 +389,8 @@ class EvidenceStore:
                 " GROUP BY 1, 2, 3 ORDER BY 4 DESC, 1, 2, 3",
                 [start, as_of, *accounts, *accounts, *keys, *keys],
             ).fetchall()
+            hop1 = [k for k, h in nodes.items() if h <= 1]
+            degrees = self._degrees(cur, hop1, start, as_of)
         finally:
             cur.close()
         edges = [
@@ -379,8 +404,30 @@ class EvidenceStore:
         return Subgraph(
             account=account_key, as_of=as_of, hops=hops, window_hours=hours,
             nodes=[Node(key=k, hop=h) for k, h in nodes.items()], edges=edges, cycles=cycles,
-            fan_in=fan_in, fan_out=fan_out, truncated=truncated,
+            fan_in=fan_in, fan_out=fan_out,
+            shapes=shape_flags(account_key, arcs, degrees, set(nodes)), truncated=truncated,
         )
+
+    def _degrees(self, cur, keys: list[str], start: datetime, end: datetime
+                 ) -> dict[str, tuple[int, int]]:
+        """key -> (distinct senders, distinct receivers) in the window, self-transfers excluded."""
+        accounts = sorted({split_key(k)[1] for k in keys})
+        acc_marks, key_marks = ", ".join("?" * len(accounts)), ", ".join("?" * len(keys))
+        out = dict.fromkeys(keys, (0, 0))
+        for k, n_in, n_out in cur.execute(
+            "WITH w AS (SELECT sender_key, receiver_key FROM txn"
+            " WHERE timestamp BETWEEN ? AND ? AND sender_key <> receiver_key AND ("
+            f" (sender_account_id IN ({acc_marks}) AND sender_key IN ({key_marks}))"
+            f" OR (receiver_account_id IN ({acc_marks}) AND receiver_key IN ({key_marks}))))"
+            " SELECT k, count(DISTINCT s) FILTER (WHERE d = 'in'),"
+            " count(DISTINCT s) FILTER (WHERE d = 'out') FROM ("
+            "  SELECT receiver_key AS k, sender_key AS s, 'in' AS d FROM w"
+            "  UNION ALL SELECT sender_key, receiver_key, 'out' FROM w) GROUP BY k",
+            [start, end, *accounts, *keys, *accounts, *keys],
+        ).fetchall():
+            if k in out:
+                out[k] = (n_in, n_out)
+        return out
 
     # ---------------------------------------------------------------- profile
 
@@ -396,6 +443,58 @@ class EvidenceStore:
             return None
         names = Profile.model_fields
         return Profile(**dict(zip(names, rows[0], strict=True)))
+
+
+def shape_flags(subject: str, arcs: set[tuple[str, str]],
+                degrees: dict[str, tuple[int, int]], shown: set[str]) -> Shapes:
+    """Shapes around `subject` from window arcs (hops 1-2) and exact hop-1 degrees.
+
+    Only accounts in `shown` (the returned nodes) are named, so every name can be masked."""
+    succ: dict[str, set[str]] = defaultdict(set)
+    pred: dict[str, set[str]] = defaultdict(set)
+    for s, r in arcs:
+        succ[s].add(r)
+        pred[r].add(s)
+    n_in, n_out = degrees.get(subject, (len(pred[subject]), len(succ[subject])))
+
+    def deg(k: str) -> tuple[int, int]:
+        return degrees.get(k, (len(pred[k]), len(succ[k])))
+
+    def named(keys) -> list[str]:
+        return sorted(k for k in keys if k in shown)[:MAX_SHAPE_ITEMS]
+
+    feeds_fan_in = named(r for r in succ[subject] if deg(r)[0] >= FAN_THRESHOLD)
+    fed_by_fan_out = named(p for p in pred[subject] if deg(p)[1] >= FAN_THRESHOLD)
+    hubs = named(k for k in {subject} | succ[subject] | pred[subject]
+                 if min(deg(k)) >= FAN_THRESHOLD)
+
+    # A -> {M1, M2, M3, ...} -> B with SUBJECT as A, as B, or as one of the M.
+    found: dict[tuple[str, str], int] = {}
+    if succ[subject]:  # SUBJECT as source: its receivers that share a sink
+        sinks: dict[str, int] = defaultdict(int)
+        for m in succ[subject]:
+            for b in succ[m] - {subject}:
+                sinks[b] += 1
+        found |= {(subject, b): n for b, n in sinks.items() if n >= SCATTER_GATHER_MIN}
+    if pred[subject]:  # SUBJECT as sink: its senders that share a source
+        sources: dict[str, int] = defaultdict(int)
+        for m in pred[subject]:
+            for a in pred[m] - {subject}:
+                sources[a] += 1
+        found |= {(a, subject): n for a, n in sources.items() if n >= SCATTER_GATHER_MIN}
+    for a in pred[subject]:  # SUBJECT as an intermediate between a and b
+        for b in succ[subject] - {a}:
+            mids = (succ[a] & pred[b]) | {subject}
+            if len(mids) >= SCATTER_GATHER_MIN:
+                found[(a, b)] = max(found.get((a, b), 0), len(mids))
+    scatter_gather = sorted(([a, b, n] for (a, b), n in found.items()
+                             if a in shown and b in shown), key=lambda x: (-x[2], x[0], x[1]))
+    return Shapes(
+        subject_in_degree=n_in, subject_out_degree=n_out, feeds_fan_in=feeds_fan_in,
+        fed_by_fan_out=fed_by_fan_out, gather_scatter_hubs=hubs,
+        scatter_gather=scatter_gather[:MAX_SHAPE_ITEMS],
+        pass_through=n_in > 0 and n_out > 0, high_volume=n_in + n_out >= HIGH_VOLUME,
+    )
 
 
 def _cycles_through(start: str, arcs: set[tuple[str, str]]) -> list[list[str]]:

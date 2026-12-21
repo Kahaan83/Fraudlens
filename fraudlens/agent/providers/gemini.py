@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import itertools
+import logging
+import time
 import uuid
+from collections.abc import Callable
 
 from fraudlens.agent.providers.base import (
     AssistantTurn,
@@ -19,6 +22,8 @@ from fraudlens.agent.providers.base import (
     foreign_call_ids,
     inline_refs,
 )
+
+log = logging.getLogger(__name__)
 
 PROVIDER = "gemini"
 _REFUSAL_REASONS = {
@@ -142,10 +147,23 @@ def map_gemini_error(error: Exception) -> ProviderError:
     return ProviderUnavailable(f"gemini {type(error).__name__}: {error}")
 
 
+# Gemini answers 503 "high demand" in short spikes; one spike used to fail a whole
+# investigation (eval run 2). Retry 5xx briefly; timeouts and 4xx go to the fallback at once.
+SERVER_ERROR_RETRIES_S = (5.0, 15.0)
+
+
+def _transient_server_error(error: Exception) -> bool:
+    from google.genai import errors
+
+    return isinstance(error, errors.APIError) and 500 <= (error.code or 0) < 600
+
+
 class GeminiProvider:
     name = PROVIDER
 
-    def __init__(self, api_key: str, model: str, timeout_s: float = 120.0):
+    def __init__(self, api_key: str, model: str, timeout_s: float = 120.0,
+                 sleep: Callable[[float], None] = time.sleep):
+        self._sleep = sleep
         from google import genai
         from google.genai import types
 
@@ -164,10 +182,16 @@ class GeminiProvider:
             tools=to_gemini_tools(tools) or None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-        try:
-            response = self._client.models.generate_content(
-                model=self.model, contents=to_gemini_contents(messages), config=config
-            )
-        except Exception as e:  # SDK, HTTP and timeout errors all mean "try the next provider"
-            raise map_gemini_error(e) from e
+        contents = to_gemini_contents(messages)
+        for wait in (*SERVER_ERROR_RETRIES_S, None):
+            try:
+                response = self._client.models.generate_content(
+                    model=self.model, contents=contents, config=config
+                )
+                break
+            except Exception as e:  # SDK, HTTP and timeout errors mean "try the next provider"
+                if wait is None or not _transient_server_error(e):
+                    raise map_gemini_error(e) from e
+                log.info("gemini %s, retrying in %s s", getattr(e, "code", "?"), wait)
+                self._sleep(wait)
         return parse_gemini_response(response, self.model)

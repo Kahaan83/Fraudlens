@@ -27,6 +27,13 @@ def test_normalise_quote():
     assert normalise_quote("  “promptly”\n in   writing ") == '"promptly" in writing'
     assert normalise_quote("Money-\nlaundering") == "Money-laundering"
     assert normalise_quote("the bank’s policy – ‘KYC’") == "the bank's policy - 'KYC'"
+    # PDF footnote markers glued to a word are dropped on both sides
+    assert normalise_quote("any other means the bank7 may place") == \
+        "any other means the bank may place"
+    assert normalise_quote("the account holder12, as the case") == "the account holder, as the case"
+    # ids and short tokens keep their digits
+    assert normalise_quote("under s12 and P68 of Rule 8(2)") == "under s12 and P68 of Rule 8(2)"
+    assert normalise_quote("Form 10 within 7 days") == "Form 10 within 7 days"
 
 
 def test_quote_limited_to_300_chars():

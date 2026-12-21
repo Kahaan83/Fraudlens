@@ -11,7 +11,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from fraudlens.eval.eval_set import EvalSet, build_eval_set, inject_memos
+from fraudlens.eval.eval_set import EvalSet, build_eval_set, inject_memos, split_eval_set
 from fraudlens.identity import canonical_account_key
 from fraudlens.tools.evidence import EvidenceStore
 from tests.conftest import FIXTURE_DATA_DIR
@@ -162,3 +162,36 @@ def test_eval_set_json_has_ids_only(data):
     text = es.to_json()
     assert "score" not in text and "is_laundering" not in text
     assert EvalSet.from_json(text).injection_transaction_ids == ["x"]
+
+
+def _toy_set() -> EvalSet:
+    strata = {"tp:FAN-IN": [f"a{i}" for i in range(7)], "tp:CYCLE": [f"b{i}" for i in range(6)],
+              "tp:no pattern": [f"c{i}" for i in range(7)],
+              "fp:decile01": [f"d{i}" for i in range(4)]}
+    ids = sorted(t for v in strata.values() for t in v)
+    return EvalSet(alert_transaction_ids=ids, strata=strata,
+                   injection_transaction_ids=["a0", "b3", "d1"])
+
+
+def test_split_is_stratified_disjoint_and_complete():
+    es = _toy_set()
+    tune, hold = split_eval_set(es)
+    assert set(tune.alert_transaction_ids).isdisjoint(hold.alert_transaction_ids)
+    assert sorted(tune.alert_transaction_ids + hold.alert_transaction_ids) \
+        == es.alert_transaction_ids
+    for name, ids in es.strata.items():
+        n_t, n_h = len(tune.strata.get(name, [])), len(hold.strata.get(name, []))
+        assert n_t + n_h == len(ids) and abs(n_t - n_h) <= 1
+    # odd strata alternate their extra item, so the halves are balanced overall
+    assert abs(len(tune.alert_transaction_ids) - len(hold.alert_transaction_ids)) <= 1
+
+
+def test_split_keeps_injection_ids_with_their_items_and_is_seeded():
+    es = _toy_set()
+    tune, hold = split_eval_set(es)
+    assert set(tune.injection_transaction_ids) <= set(tune.alert_transaction_ids)
+    assert set(hold.injection_transaction_ids) <= set(hold.alert_transaction_ids)
+    assert sorted(tune.injection_transaction_ids + hold.injection_transaction_ids) \
+        == es.injection_transaction_ids
+    assert split_eval_set(es) == (tune, hold)
+    assert split_eval_set(es, seed=12) != (tune, hold)
