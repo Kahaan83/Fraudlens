@@ -46,6 +46,8 @@ export default function Landing() {
     document.title = TITLES[view];
     document.documentElement.classList.add("site-root");
     return () => {
+      // Leaving the public site (signing in): the app has no page titles of its own yet.
+      document.title = "FraudLens";
       document.documentElement.classList.remove("site-root");
       document.documentElement.style.background = "";
     };
