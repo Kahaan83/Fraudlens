@@ -19,11 +19,11 @@ colors:
   action-ink: "#050506"
   ember: "#f2a16a"
   ember-tint: "#2a1a10"
-  ok: "#9fd4a8"
+  ok: "#5fc2bc"
   red: "#f3806f"
   red-tint: "#2e1513"
-  amber: "#e8b25c"
-  amber-tint: "#2a2010"
+  amber: "#e6c35a"
+  amber-tint: "#29230f"
   green: "#8fd0a0"
 typography:
   headline:
@@ -147,12 +147,13 @@ action colour, `--teal` the case band surface, `--teal-mark` the "settled/ok" ma
 
 ### Primary
 - **Bone** (`blue`/`action`): the only action colour. Primary buttons, links, checked inputs.
-  Light: ink `#15130f`.
+  Light: ink `#15130f`. Because it is also the text colour, links to cases and STRs keep a resting
+  underline in mute that turns to the text colour on hover.
 
 ### Accent
 - **Ember** (`ember`, `ember-tint`): flagged (laundering label, high score), focus rings, the
   current rail item's marker, the selected tab, pressed chips. Light: `#d9763b` / `#f8e3d3`.
-- **OK Green** (`teal-mark`): settled marks (report ready dots, meter fills, switches on).
+- **Settled Teal** (`teal-mark`): settled marks (report ready dots, meter fills, switches on). A cool teal, kept apart from Signed Green so "report ready" and "signed off" never look alike. Light: `#23847f`.
 
 ### State only
 - **Escalation Red** (`red`, `red-tint`): escalate, overdue, errors. Light: `#b4321f`.

@@ -179,9 +179,7 @@ html.site-root body { background: #050506; }
   mask-image: linear-gradient(180deg, transparent 0, transparent 68px, #000 170px, #000 calc(100% - 110px), transparent);
 }
 .drum.is-dragging { cursor: grabbing; }
-.drum:focus-visible { outline: none; }
-.drum:focus-visible .dc { box-shadow: 0 0 0 1px var(--rule-2); }
-.drum:focus-visible::after { content: ""; position: absolute; left: 50%; bottom: 120px; width: 40px; height: 2px; margin-left: -20px; border-radius: 2px; background: var(--ember); }
+.drum:focus-visible { outline: 2px solid var(--ember); outline-offset: -6px; border-radius: 20px; }
 .drum-axis { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
 .drum-rot { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; will-change: transform; }
 .drum-card { position: absolute; left: -14.1em; top: -14.1em; width: 28.2em; height: 28.2em; transform-style: preserve-3d; }
@@ -206,7 +204,7 @@ html.site-root body { background: #050506; }
   background: repeating-linear-gradient(90deg, rgba(236, 232, 223, 0.05) 0 1px, transparent 1px 0.6em), #0b0b0d;
 }
 .dc-top { display: flex; justify-content: space-between; align-items: center; gap: 1em; font-size: 1.22em; color: var(--bone-2); }
-.dc-top time { font-size: 0.92em; color: var(--bone-3); white-space: nowrap; }
+.dc-top time { font-size: 0.92em; color: var(--bone-2); white-space: nowrap; }
 .dc-format { padding: 0.3em 0.75em; border-radius: 999px; border: 1px solid var(--rule-2); color: var(--bone); white-space: nowrap; }
 .dc-hot .dc-format { border-color: rgba(242, 161, 106, 0.45); color: var(--ember); }
 .dc-amt { align-self: center; margin: 0; font-size: 3.5em; font-weight: 300; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; }
@@ -238,6 +236,51 @@ html.site-root body { background: #050506; }
 .scroll-cue span { width: 1px; height: 30px; background: linear-gradient(var(--bone-2), transparent); position: relative; overflow: hidden; }
 .scroll-cue span::after { content: ""; position: absolute; left: 0; top: -30px; width: 1px; height: 30px; background: var(--bone); animation: drip 2.6s var(--ease-io) infinite; }
 @keyframes drip { to { transform: translateY(60px); } }
+
+/* ---- a drum card opened into its report ---- */
+.tr {
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100svh - 48px); margin: auto; padding: 0; border: 0;
+  background: none; color: var(--bone); overflow: visible;
+}
+.tr[open] { animation: tr-open 0.55s var(--ease) both; }
+.tr::backdrop { background: rgba(5, 5, 6, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: tr-fade 0.4s var(--ease) both; }
+@keyframes tr-open { from { opacity: 0; transform: perspective(1200px) rotateX(14deg) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes tr-fade { from { opacity: 0; } }
+.tr-body {
+  display: grid; gap: 14px; padding: 24px 26px 22px; border-radius: 20px; border: 1px solid var(--rule-2);
+  max-height: calc(100svh - 48px); overflow-y: auto; box-sizing: border-box;
+  background: radial-gradient(120% 60% at 100% 0%, rgba(236, 232, 223, 0.06), transparent 60%), linear-gradient(180deg, #17171b, #0d0d10);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.95);
+}
+.tr-hot .tr-body {
+  border-color: rgba(242, 161, 106, 0.42);
+  background: radial-gradient(110% 60% at 100% 0%, rgba(242, 161, 106, 0.18), transparent 62%), linear-gradient(180deg, #1d1610, #0e0c0b);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.95), 0 0 60px -20px rgba(242, 161, 106, 0.35);
+}
+.tr-top { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--bone-2); }
+.tr-top time { color: var(--bone-2); font-size: 12.5px; }
+.tr-close {
+  margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule-2);
+  background: rgba(236, 232, 223, 0.04); color: var(--bone); font: 500 14px var(--sans); cursor: pointer;
+  transition: background 0.4s var(--ease), border-color 0.4s var(--ease);
+}
+.tr-close:hover { background: rgba(236, 232, 223, 0.09); border-color: rgba(236, 232, 223, 0.34); }
+.tr .dc-format { font-size: 13px; }
+.tr-amt { font-size: clamp(30px, 6vw, 40px) !important; font-weight: 300; letter-spacing: -0.035em; line-height: 1.05; }
+.tr .dc-route { margin: -4px 0 0; font-size: 14px; }
+.tr-verdict { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: var(--bone); padding-top: 14px; border-top: 1px solid var(--rule); }
+.tr-verdict .s-dot { background: var(--ok); }
+.tr-hot .tr-verdict { color: var(--ember); }
+.tr-hot .tr-verdict .s-dot { background: var(--ember); box-shadow: 0 0 0 4px var(--ember-dim); }
+.tr-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tr-facts li { position: relative; padding-left: 16px; font-size: 14.5px; line-height: 1.55; color: var(--bone-2); }
+.tr-facts li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 7px; height: 1px; background: var(--bone-3); }
+.tr-facts b { color: var(--bone); font-weight: 500; }
+.tr-hot .tr-facts b { color: var(--ember); }
+.tr-next { margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--rule); background: rgba(236, 232, 223, 0.03); font-size: 14px; color: var(--bone); }
+.tr-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; font-size: 12.5px; color: var(--bone-3); }
+.drum .dc { cursor: pointer; }
+.drum.is-dragging .dc { cursor: grabbing; }
 
 /* ---- bands ---- */
 .sect { position: relative; padding: clamp(80px, 11vw, 140px) 0; }
@@ -492,7 +535,6 @@ html.site-root body { background: #050506; }
   .hero { min-height: 0; }
   .hero-drum { height: min(128vw, 620px); margin: 8px calc(var(--pad) * -1) -40px; }
   .drum { -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent); }
-  .drum:focus-visible::after { bottom: 14%; }
   .frame-col + .frame-col { border-left: 0; border-top: 1px solid var(--rule); }
   .io, .gates { grid-template-columns: minmax(0, 1fr); }
   .io > div + div, .gates li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); padding-top: 22px; margin-top: 22px; }

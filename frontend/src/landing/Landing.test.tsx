@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import Landing from "./Landing";
@@ -89,4 +89,16 @@ test("transfer amounts use Indian digit grouping and times read as stored", () =
   expect(rupees(1081839.8)).toBe("₹10,81,839.80");
   expect(when("2022-09-09 04:38")).toBe("9 Sep 2022, 04:38");
   expect(TRANSFERS.filter((t) => t.laundering).every((t) => t.score > 0.8)).toBe(true);
+});
+
+test("Enter on the drum opens a card's short report, which says the agent has not run on it", async () => {
+  at("/");
+  const drum = screen.getByRole("region", { name: /Twelve transfers/ });
+  drum.focus();
+  fireEvent.keyDown(drum, { key: "Enter" });
+  const report = await screen.findByRole("dialog");
+  expect(report).toHaveTextContent(/scored transfers that day/);
+  expect(report).toHaveTextContent(/The agent has not run on this transfer/);
+  fireEvent.click(within(report).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

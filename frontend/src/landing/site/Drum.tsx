@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { TransferReport } from "./TransferReport";
 import { rupees, TRANSFERS, when } from "./transfers";
 
 /* The home hero's drum: twelve transfer cards on a cylinder whose axis runs across the screen, built
@@ -10,6 +12,9 @@ import { rupees, TRANSFERS, when } from "./transfers";
    is 10px * k): cards 282 square, radius R = 698, 30 degrees between cards, the viewer 1510 px in front
    of the front-most point. Card i sits at rotateX(-30i) translateZ(R) inside translateZ(-R)
    rotateX(angle), so the card facing the visitor is drawn at exactly 1:1.
+
+   A click (a press that barely moves) or Enter turns the chosen card to the front and opens it into a
+   short report (`TransferReport`).
 
    Only the drum listens: wheel and drag over it, arrow keys while it has focus. The page keeps its own
    scroll everywhere else. The angle chases a target through a critically damped spring (no overshoot,
@@ -28,6 +33,7 @@ export function Drum() {
   const rot = useRef<HTMLOListElement>(null);
   const faces = useRef<(HTMLElement | null)[]>([]);
   const backs = useRef<(HTMLElement | null)[]>([]);
+  const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {
     const el = stage.current;
@@ -99,7 +105,22 @@ export function Drum() {
 
     const degPerPx = () => STEP / (PX_PER_CARD * k);
 
+    /** Turn card i to the front (the nearest way round) and open its report. */
+    function choose(i: number) {
+      const front = STEP * i + (REST - STEP);
+      target = front + 360 * Math.round((angle - front) / 360);
+      wake();
+      setOpen(i);
+    }
+    /** The card nearest the front at the current angle. */
+    const frontIndex = () => (((Math.round((angle - (REST - STEP)) / STEP) % 12) + 12) % 12);
+
     function onWheel(e: WheelEvent) {
+      // Only the wheel over the front card turns the drum; above and below it the page scrolls, so a
+      // visitor scrolling with the pointer on the right half still reaches the next section.
+      const box = el!.getBoundingClientRect();
+      const half = 160 * k;
+      if (Math.abs(e.clientY - (box.top + box.height / 2)) > half || Math.abs(e.clientX - (box.left + box.width / 2)) > half) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
       target += e.deltaY * unit * degPerPx();
@@ -107,6 +128,11 @@ export function Drum() {
     }
 
     function onKey(e: KeyboardEvent) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        choose(frontIndex());
+        return;
+      }
       const fwd = e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ";
       const back = e.key === "ArrowUp" || e.key === "PageUp";
       if (!fwd && !back) return;
@@ -117,10 +143,10 @@ export function Drum() {
 
     // Drag: mouse and pen turn it with a vertical drag, touch with a sideways swipe, so a vertical
     // swipe on a phone still scrolls the page.
-    let drag: { id: number; touch: boolean; x: number; y: number; t: number; v: number } | null = null;
+    let drag: { id: number; touch: boolean; x: number; y: number; sx: number; sy: number; t: number; v: number } | null = null;
     function onDown(e: PointerEvent) {
       if (e.button !== 0) return;
-      drag = { id: e.pointerId, touch: e.pointerType === "touch", x: e.clientX, y: e.clientY, t: performance.now(), v: 0 };
+      drag = { id: e.pointerId, touch: e.pointerType === "touch", x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), v: 0 };
       target = angle;
       vel = 0;
       el!.setPointerCapture?.(e.pointerId);
@@ -146,6 +172,15 @@ export function Drum() {
     }
     function onUp(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
+      // A press that barely moved is a click: open the card under the pointer, if its face is showing.
+      if (e.type === "pointerup" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".dc");
+        const i = hit ? faces.current.indexOf(hit) : -1;
+        drag = null;
+        el!.classList.remove("is-dragging");
+        if (i >= 0) choose(i);
+        return;
+      }
       const recent = performance.now() - drag.t < 90;
       vel = recent && !reduced ? drag.v : 0;
       target = angle + (vel * 2) / OMEGA;
@@ -184,7 +219,7 @@ export function Drum() {
       tabIndex={0}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Twelve transfers from the synthetic dataset, with the model's score. Use the arrow keys to turn."
+      aria-label="Twelve transfers from the synthetic dataset, with the model's score. Use the arrow keys to turn and Enter to open a card."
     >
       <div className="drum-axis" style={{ perspective: `${PERSPECTIVE}em` }}>
         <ol className="drum-rot" ref={rot}>
@@ -224,6 +259,18 @@ export function Drum() {
           ))}
         </ol>
       </div>
+      {open !== null && createPortal(
+        <TransferReport
+          key={open}
+          transfer={TRANSFERS[open]}
+          onClose={() => {
+            setOpen(null);
+            // After the dialog has closed and handed focus back, put it on the drum the visitor came from.
+            requestAnimationFrame(() => stage.current?.focus({ preventScroll: true }));
+          }}
+        />,
+        document.querySelector(".site") ?? document.body,
+      )}
     </div>
   );
 }

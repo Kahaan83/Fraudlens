@@ -91,7 +91,7 @@ th:first-child, td:first-child { padding-left: 20px; }
 th:last-child, td:last-child { padding-right: 20px; }
 th.r, td.r { text-align: right; }
 .muted { color: var(--mute); }
-a.id { color: var(--blue); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+a.id { color: var(--blue); text-decoration: underline; text-decoration-color: var(--mute); text-underline-offset: 3px; transition: text-decoration-color 0.3s var(--ease); }
 a.id:hover { text-decoration-color: currentColor; }
 tr.linked { cursor: pointer; }
 tr.linked:hover td { background: var(--sunk); }
