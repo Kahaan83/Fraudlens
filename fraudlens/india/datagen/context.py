@@ -14,8 +14,8 @@ from typing import Any
 import numpy as np
 from faker import Faker
 
-from fraudlens.india.datagen.ids import IdPrefix
 from fraudlens.india.datagen.factories.names import NameFactory
+from fraudlens.india.datagen.ids import IdPrefix
 from fraudlens.india.datagen.ledger import LedgerBuilder
 from fraudlens.india.datagen.timebase import DAY_S, Timebase
 

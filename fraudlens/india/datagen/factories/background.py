@@ -17,7 +17,13 @@ import numpy as np
 from fraudlens.india.datagen.context import Account, GenContext
 from fraudlens.india.datagen.factories.personas import HOUR_CURVES, PERSONAS, Persona, Template
 from fraudlens.india.datagen.ledger import CREDIT, DEBIT
-from fraudlens.india.datagen.timebase import DAY_S, HOUR_S, IST_OFFSET_S, ist_midnight_utc, to_datetime
+from fraudlens.india.datagen.timebase import (
+    DAY_S,
+    HOUR_S,
+    IST_OFFSET_S,
+    ist_midnight_utc,
+    to_datetime,
+)
 
 UPI_LIMIT_RUPEES = 100_000
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

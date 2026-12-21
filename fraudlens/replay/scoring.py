@@ -26,8 +26,10 @@ import duckdb
 import psycopg
 
 from fraudlens.config import Settings
+from fraudlens.datasets import Dataset, processed_dir
 from fraudlens.detection.duck import sql_path
 from fraudlens.identity import canonical_account_key_sql
+from fraudlens.india.rules import CASH_ACCOUNT
 
 log = logging.getLogger(__name__)
 
@@ -38,10 +40,12 @@ def duckdb_rows(sql: str, params: dict) -> list[tuple]:
         return con.execute(sql, params).fetchall()
 
 SCORES_FILE = "scores_primary_test.parquet"
+# The Indian dataset's rules-only "model" (migration 0009 registers it, never active).
+INDIA_MODEL = "fl-india-rules-v1"
 
 
-def scores_path(settings: Settings) -> Path:
-    return Path(settings.data_dir) / "processed" / SCORES_FILE
+def scores_path(settings: Settings, dataset: Dataset = "ibm") -> Path:
+    return processed_dir(settings, dataset) / SCORES_FILE
 
 
 @lru_cache(maxsize=64)
@@ -63,14 +67,20 @@ def day_threshold(path: Path, day: date, budget: int) -> float:
     return _threshold(str(path), path.stat().st_mtime_ns, day, budget)
 
 
-def minute_rows(settings: Settings, minute: datetime) -> list[tuple]:
-    """(transaction_id, ts, score, rule_ids, sender_key) of the minute, best score first."""
-    processed = Path(settings.data_dir) / "processed"
+def minute_rows(settings: Settings, minute: datetime, dataset: Dataset = "ibm") -> list[tuple]:
+    """(transaction_id, ts, score, rule_ids, sender_key) of the minute, best score first.
+
+    The alert's subject is the sender, except for an Indian cash-deposit rule hit, where the
+    sender is the branch cash counter and the subject is the account paid in (the receiver)."""
+    processed = processed_dir(settings, dataset)
     scores = sql_path(processed / SCORES_FILE)
     tx = sql_path(processed / "transactions.parquet")
     sender = canonical_account_key_sql("t.sender_bank_id", "t.sender_account_id")
+    receiver = canonical_account_key_sql("t.receiver_bank_id", "t.receiver_account_id")
+    subject = (f"CASE WHEN t.sender_account_id = '{CASH_ACCOUNT}' THEN {receiver} ELSE {sender} END"
+               if dataset == "india" else sender)
     return duckdb_rows(
-        f"SELECT s.transaction_id, s.ts, s.score, coalesce(s.rule_ids, []), {sender}"
+        f"SELECT s.transaction_id, s.ts, s.score, coalesce(s.rule_ids, []), {subject}"
         f" FROM read_parquet({scores}) s"
         f" LEFT JOIN (SELECT * FROM read_parquet({tx})"
         "            WHERE timestamp >= $start AND timestamp < $end) t"
@@ -93,15 +103,16 @@ def enabled_rules(conn: psycopg.Connection) -> set[str]:
     return {r[0] for r in conn.execute("SELECT id FROM rules WHERE enabled")}
 
 
-def _insert(conn, row: tuple, rule_ids: list[str], model: str) -> int | None:
+def _insert(conn, row: tuple, rule_ids: list[str], model: str,
+            dataset: Dataset = "ibm") -> int | None:
     tx_id, ts, score, _, sender_key = row
     if sender_key is None:
         log.warning("transaction %s has no sender in transactions.parquet", tx_id)
     found = conn.execute(
-        "INSERT INTO alerts (transaction_id, ts, score, rule_ids, model_version, sender_key)"
-        " VALUES (%s, %s, %s, %s::text[], %s, %s)"
+        "INSERT INTO alerts (transaction_id, ts, score, rule_ids, model_version, sender_key,"
+        " dataset) VALUES (%s, %s, %s, %s::text[], %s, %s, %s)"
         " ON CONFLICT (transaction_id) DO NOTHING RETURNING id",
-        [tx_id, ts, float(score), rule_ids, model, sender_key],
+        [tx_id, ts, float(score), rule_ids, model, sender_key, dataset],
     ).fetchone()
     return None if found is None else found[0]
 
@@ -118,18 +129,23 @@ def _counter(redis, conn, day: date) -> str:
 
 
 def score_minute(conn: psycopg.Connection, redis, settings: Settings, minute: datetime,
-                 budget_per_day: int) -> list[int]:
-    """Insert the minute's alerts; returns the ids of alerts created now (not ones replayed)."""
+                 budget_per_day: int, dataset: Dataset = "ibm") -> list[int]:
+    """Insert the minute's alerts; returns the ids of alerts created now (not ones replayed).
+
+    The Indian dataset is rules only: its scores file holds rule hits alone and its alerts carry
+    the rules-only model version, so no score alert and no IBM budget slot is ever used."""
     minute = minute.replace(second=0, microsecond=0)
-    model = active_model(conn)
+    model = active_model(conn) if dataset == "ibm" else INDIA_MODEL
     enabled = enabled_rules(conn)
-    threshold = day_threshold(scores_path(settings), minute.date(), budget_per_day)
-    rows = minute_rows(settings, minute)
+    rows = minute_rows(settings, minute, dataset)
     created: list[int] = []
     for row in rows:
         hits = sorted(set(row[3]) & enabled)
-        if hits and (alert_id := _insert(conn, row, hits, model)) is not None:
+        if hits and (alert_id := _insert(conn, row, hits, model, dataset)) is not None:
             created.append(alert_id)
+    if dataset != "ibm":
+        return sorted(created)
+    threshold = day_threshold(scores_path(settings), minute.date(), budget_per_day)
     key = None
     for row in rows:  # best score first
         if set(row[3]) & enabled or row[2] < threshold:

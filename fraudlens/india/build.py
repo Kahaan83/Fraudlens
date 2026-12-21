@@ -78,6 +78,16 @@ BANK_NAMES = {OUR_BANK_PREFIX: "FraudLens Demo Bank"} | {
     p: f"Partner Bank {p}" for p in OTHER_BANK_PREFIXES
 }
 EXTERNAL_BANK = "EXTN0000000"  # merchants and wallets with no IFSC in the generator
+# FraudLens account keys need numeric bank ids (IBM's convention), so each fictional IFSC
+# prefix gets one; the IFSC itself is kept in accounts.parquet.
+BANK_CODES = {OUR_BANK_PREFIX: "9001", "EXTN": "9900"} | {
+    p: str(9002 + i) for i, p in enumerate(OTHER_BANK_PREFIXES)
+}
+
+
+def bank_code(ifsc: str) -> str:
+    """Numeric bank id for an IFSC-style code (``DEMO0200666`` -> ``9001``)."""
+    return BANK_CODES[ifsc[:4]]
 
 # Declared annual income or turnover (rupees) -> the profile band shown to the agent.
 BAND_EDGES = (200_000, 500_000, 1_000_000, 2_500_000, 10_000_000)
@@ -151,11 +161,11 @@ def _party(ctx: GenContext, own: str, cp_type: str, cp_ref: str | None) -> Party
     """The other side of a ledger row, as (bank id, account id)."""
     if cp_type == "account":
         acct = ctx.accounts[cp_ref]
-        return Party(acct.ifsc, acct.account_no)
+        return Party(bank_code(acct.ifsc), acct.account_no)
     if cp_type in ("cash", "atm"):
-        return Party(ctx.accounts[own].ifsc, CASH_ACCOUNT)
+        return Party(bank_code(ctx.accounts[own].ifsc), CASH_ACCOUNT)
     cp = ctx.counterparties[cp_ref]
-    return Party(cp.bank_ifsc or EXTERNAL_BANK, cp.id)
+    return Party(bank_code(cp.bank_ifsc or EXTERNAL_BANK), cp.id)
 
 
 def is_suspicious(scenario_type: str | None) -> bool:
@@ -183,15 +193,17 @@ def transactions(ctx: GenContext, ledger: FinalLedger) -> tuple[pa.Table, pa.Tab
         first = debit if debit is not None else credit
         acct_of = cols["account"][first]
         if debit is not None and credit is not None:  # both sides are our accounts
-            s_acct, r_acct = ctx.accounts[cols["account"][debit]], ctx.accounts[cols["account"][credit]]
-            sender, receiver = Party(s_acct.ifsc, s_acct.account_no), Party(r_acct.ifsc, r_acct.account_no)
+            s_acct = ctx.accounts[cols["account"][debit]]
+            r_acct = ctx.accounts[cols["account"][credit]]
+            sender = Party(bank_code(s_acct.ifsc), s_acct.account_no)
+            receiver = Party(bank_code(r_acct.ifsc), r_acct.account_no)
         elif debit is not None:
             own = ctx.accounts[acct_of]
-            sender = Party(own.ifsc, own.account_no)
+            sender = Party(bank_code(own.ifsc), own.account_no)
             receiver = _party(ctx, acct_of, cols["cp_type"][debit], cols["cp_ref"][debit])
         else:
             own = ctx.accounts[acct_of]
-            receiver = Party(own.ifsc, own.account_no)
+            receiver = Party(bank_code(own.ifsc), own.account_no)
             sender = _party(ctx, acct_of, cols["cp_type"][credit], cols["cp_ref"][credit])
         ts = int(cols["ts"][first])
         rupees = Decimal(int(cols["paise"][first])) / 100
@@ -219,7 +231,8 @@ def transactions(ctx: GenContext, ledger: FinalLedger) -> tuple[pa.Table, pa.Tab
             member_type.append(scenario)
             member_label.append(label)
         i = j
-    tx = pa.table(rows, schema=TX_SCHEMA).sort_by([("timestamp", "ascending"), ("transaction_id", "ascending")])
+    tx = pa.table(rows, schema=TX_SCHEMA).sort_by(
+        [("timestamp", "ascending"), ("transaction_id", "ascending")])
     memos = pa.table({"transaction_id": memo_ids, "memo": memo_text, "is_injection": memo_inj})
     membership = pa.table({"transaction_id": member_ids, "scenario_type": member_type,
                            "label": pa.array(member_label, pa.int32())})
@@ -236,19 +249,21 @@ def accounts_and_profiles(ctx: GenContext) -> tuple[pa.Table, pa.Table]:
                             "declared_annual_band", "risk_rating", "opened_on")}
     for a in sorted(ctx.accounts.values(), key=lambda a: a.account_no):
         cust = ctx.customers[a.customer_id]
-        for k, v in zip(acc, (BANK_NAMES[OUR_BANK_PREFIX], a.ifsc, a.account_no, cust.id, a.holder_name),
+        for k, v in zip(acc, (f"{BANK_NAMES[OUR_BANK_PREFIX]} ({a.ifsc})", bank_code(a.ifsc),
+                              a.account_no, cust.id, a.holder_name),
                         strict=True):
             acc[k].append(v)
         yearly = a.declared_turnover * 12 if a.declared_turnover else cust.declared_income
         business = a.type == "current" or a.persona in ("small_business", "treasurer")
-        for k, v in zip(prof, (canonical_account_key(a.ifsc, a.account_no),
+        for k, v in zip(prof, (canonical_account_key(bank_code(a.ifsc), a.account_no),
                                "sole proprietorship" if business else "individual",
                                cust.occupation, _band(int(yearly)), cust.risk_rating,
                                _ist(a.opened_ts).date()), strict=True):
             prof[k].append(v)
     for cp in sorted(ctx.counterparties.values(), key=lambda c: c.id):
         bank = cp.bank_ifsc or EXTERNAL_BANK
-        for k, v in zip(acc, (BANK_NAMES.get(bank[:4], "Outside party"), bank, cp.id, cp.id,
+        name = f"{BANK_NAMES.get(bank[:4], 'Outside party')} ({bank})"
+        for k, v in zip(acc, (name, bank_code(bank), cp.id, cp.id,
                               cp.display_name), strict=True):
             acc[k].append(v)
     return pa.table(acc), pa.table(prof)
@@ -259,7 +274,7 @@ def truth_table(ctx: GenContext) -> pa.Table:
                            "planted_signals")}
     for t in ctx.truth:
         a = ctx.accounts[t["account_id"]]
-        out["account_key"].append(canonical_account_key(a.ifsc, a.account_no))
+        out["account_key"].append(canonical_account_key(bank_code(a.ifsc), a.account_no))
         out["scenario_type"].append(t["scenario_type"])
         out["label"].append(t["label"])
         out["expected_disposition"].append(t["expected_disposition"])
@@ -307,7 +322,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--customers", type=int)
     p.add_argument("--count-scale", type=int)
     args = p.parse_args(argv)
-    print(json.dumps(write(args.out, args.seed, load_params(), args.customers, args.count_scale), indent=2))
+    summary = write(args.out, args.seed, load_params(), args.customers, args.count_scale)
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

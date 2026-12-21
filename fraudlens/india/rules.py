@@ -119,6 +119,6 @@ def score_window(transactions: Path, start: datetime, end: datetime) -> pa.Table
     con = duckdb.connect()
     try:
         tx = str(transactions).replace("\\", "/").replace("'", "''")
-        return con.execute(_sql(tx), {"start": start, "end": end}).arrow()
+        return con.execute(_sql(tx), {"start": start, "end": end}).fetch_arrow_table()
     finally:
         con.close()
