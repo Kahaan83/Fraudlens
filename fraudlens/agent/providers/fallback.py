@@ -102,13 +102,15 @@ class FallbackProvider:
 
 def _make(name: str, s: Settings) -> LLMProvider | None:
     """One limited provider, or None when its key is missing."""
-    if name == "gemini":
-        if not s.gemini_api_key:
+    if name in ("gemini", "gemini2"):
+        key = s.gemini_api_key if name == "gemini" else s.gemini_api_key_2
+        if not key:
             return None
         from fraudlens.agent.providers.gemini import GeminiProvider
 
-        inner, rpm, tpm = (GeminiProvider(s.gemini_api_key, s.gemini_model, s.llm_timeout_s),
+        inner, rpm, tpm = (GeminiProvider(key, s.gemini_model, s.llm_timeout_s),
                            s.gemini_rpm, s.gemini_tpm)
+        inner.name = name  # audit rows say which key answered
     elif name == "groq":
         if not s.groq_api_key:
             return None
