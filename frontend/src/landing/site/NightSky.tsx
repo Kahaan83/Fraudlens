@@ -12,7 +12,7 @@ export type SkyView = "home" | "how" | "demo" | "trust" | "team" | "login";
 type View = { cam: [number, number, number]; look: [number, number, number]; shift: number; dim: number };
 
 const VIEWS: Record<SkyView, View> = {
-  home: { cam: [0, 1.8, 11.5], look: [0, 0, 0], shift: 5.2, dim: 1 },
+  home: { cam: [0, 1.8, 11.5], look: [0, 0, 0], shift: 1.5, dim: 0.85 },
   how: { cam: [-4, 7, 15], look: [0, 0, 0], shift: 0, dim: 0.42 },
   demo: { cam: [5, -2, 16], look: [0, 0, 0], shift: 0, dim: 0.4 },
   trust: { cam: [0, 10, 12], look: [0, 0, 0], shift: 0, dim: 0.38 },
@@ -201,7 +201,7 @@ export default function NightSky({ view }: { view: SkyView }) {
     const small = window.innerWidth < 760;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setClearColor(0x050506, 1);
     el.appendChild(renderer.domElement);
 
@@ -367,6 +367,8 @@ export default function NightSky({ view }: { view: SkyView }) {
       });
       mats.forEach((m) => m.dispose());
       renderer.dispose();
+      // Give the context back now: each sign-in and sign-out remounts the scene.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, []);

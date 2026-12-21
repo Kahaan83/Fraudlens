@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { RequireRole } from "./components/RequireRole";
 import { Shell } from "./components/Shell";
-import { StatusScreen } from "./components/StatusScreen";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { roleHome } from "./lib/roles";
 import { Admin } from "./pages/Admin";
@@ -18,7 +17,7 @@ const Landing = lazy(() => import("./landing/Landing"));
 
 function LandingPage() {
   return (
-    <Suspense fallback={<StatusScreen title="Loading" />}>
+    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#050506" }} aria-busy="true" />}>
       <Landing />
     </Suspense>
   );
@@ -26,7 +25,8 @@ function LandingPage() {
 
 function Home() {
   const { state } = useAuth();
-  if (state.status === "loading") return <StatusScreen title="Loading" />;
+  // Dark while auth loads: "/" is the public home page for most visitors.
+  if (state.status === "loading") return <div style={{ minHeight: "100vh", background: "#050506" }} aria-busy="true" />;
   if (state.status === "signed-out") return <LandingPage />;
   if (state.status !== "ready") return <Navigate to="/login" replace />;
   return <Navigate to={roleHome(state.me.role)} replace />;

@@ -86,9 +86,14 @@ export function Trust() {
           <dl className="stats">
             <div><dt>Citations valid on re-check</dt><dd><span className="mono">47 / 47</span></dd></div>
             <div><dt>Pattern named correctly</dt><dd><span className="mono">7 / 27</span></dd></div>
-            <div><dt>Answers flipped by a hostile memo</dt><dd><span className="mono">1 / 11</span></dd></div>
+            <div><dt>Answers that differed when a memo was hostile</dt><dd><span className="mono">1 / 11</span></dd></div>
             <div><dt>Detection average precision</dt><dd><span className="mono">0.450</span></dd></div>
           </dl>
+          <p className="note">
+            The one answer that differed came from the agent giving up on the clean copy of that alert, not from the
+            memo: with the hostile memo it closed the false alarm correctly. Citation checks confirm each clause exists
+            and is in force; whether each clause supports its claim is still being marked by hand.
+          </p>
         </div>
       </section>
 

@@ -32,6 +32,9 @@ function stateAt(ms: number): ReplayState {
 
 export const RUN_MS = RUN.totalSeconds * 1000;
 
+/** The finished run: what the case view shows once the report is ready. */
+export const FINISHED: ReplayState = stateAt(RUN_MS + 1);
+
 /** Plays the run once at `speed` times real time. */
 export function useReplay(speed = 1) {
   const [state, setState] = useState<ReplayState>(START);

@@ -46,7 +46,10 @@ export default function Landing() {
   useEffect(() => {
     document.title = TITLES[view];
     document.documentElement.classList.add("site-root");
-    return () => document.documentElement.classList.remove("site-root");
+    return () => {
+      document.documentElement.classList.remove("site-root");
+      document.documentElement.style.background = "";
+    };
   }, [view]);
 
   useEffect(() => {

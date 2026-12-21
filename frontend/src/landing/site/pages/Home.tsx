@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { Link } from "react-router-dom";
 
 import { CaseFrame } from "../CaseFrame";
-import { useOnceInView, useReplay } from "../replay";
+import { FINISHED, useOnceInView, useReplay } from "../replay";
 import { RUN } from "../run";
 import { SITE } from "../site";
 
@@ -38,6 +38,9 @@ export function Home() {
               <div><dt>Who decides</dt><dd>A named analyst</dd></div>
             </dl>
           </div>
+          <div className="hero-shot enter" style={{ "--d": "260ms" } as CSSProperties}>
+            <CaseFrame state={FINISHED} compact />
+          </div>
         </div>
         <a href="#product" className="scroll-cue" aria-label="See the product">
           <span aria-hidden="true" />
@@ -49,7 +52,7 @@ export function Home() {
           <div className="band-head">
             <h2>An alert goes in. A cited case report comes out.</h2>
             <p className="lede">
-              This is case {RUN.caseNo}, replayed from the database at 1.6× speed: a laundering cycle in synthetic bank
+              This is case {RUN.caseNo}, recorded from the database and replayed at 1.6× speed: a laundering cycle in synthetic bank
               data. The agent called five tools, named the pattern and recommended escalation. It does not close the
               case.
             </p>
