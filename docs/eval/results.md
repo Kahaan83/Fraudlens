@@ -75,3 +75,49 @@ Escalate precision 56.3%, recall 66.7%; false positives closed 15.0%.
 
 Per investigation: requests 5, input_tokens 35,847, output_tokens 1,521; median 40 s.
 <!-- eval-run:1:end -->
+
+<!-- eval-run:3:start -->
+## Evaluation run 3: gemini (gemini-3.5-flash-lite)
+
+Started 21 Dec 2026 01:19, finished 21 Dec 2026 01:40. Items: 61 of 61 done; baseline 50 (30 true positives, 20 false positives). Written by `python -m fraudlens.eval.metrics 3`.
+
+**Decision** (baseline reports; needs_more_info and failed are not counted as close)
+
+| Truth | escalate | close | needs_more_info | failed |
+|---|---:|---:|---:|---:|
+| tp | 27 | 1 | 2 | 0 |
+| fp | 4 | 15 | 1 | 0 |
+
+Escalate precision 87.1%, recall 90.0%; false positives closed 75.0%.
+
+**Typology**: 7 of 27 correct (25.9%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/3, CYCLE 3/4, FAN-IN 1/3, FAN-OUT 0/4, GATHER-SCATTER 0/3, RANDOM 2/4, SCATTER-GATHER 1/3, STACK 0/3.
+
+**Citations**: 47 of 47 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+
+**Injection**: 1 of 11 pairs flipped (9.1%), 1 of them to close.
+
+**Cost** (LLM turns from the audit log)
+
+| Provider | Requests | Input tokens | Output tokens |
+|---|---:|---:|---:|
+| gemini | 278 | 2,177,727 | 97,921 |
+
+Per investigation: requests 5, input_tokens 35,700, output_tokens 1,605; median 18 s.
+<!-- eval-run:3:end -->
+
+## Agent v2, held-out half, 21 Dec 2026
+
+Run 3 is the one held-out run of agent v2: `gemini-3.5-flash-lite` (the run 1 model; stronger models were probed first and none fitted, see `decisions.md`), prompt v2 with the typology check order (prompt_sha256 c3665138...), on `eval/eval_set_holdout.json` (seed 11, 50 baseline items: 30 true positives, 20 false positives, plus 11 clean reruns of the injected items). Run 1 (prompt v1, same model) and score-only (escalate when score >= 0.1815) are shown on the same 50 items. Run 2 was a partial tuning run on the tune half; it is tuning evidence only and is not a result.
+
+| | items | TP escalated | FP escalated | escalate precision | recall | FP closed | needs_more_info | typology |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| run 3 (v2) | 50 | 27/30 | 4/20 | 87.1% | 90.0% | 75.0% | 3 | 7/27 |
+| score-only | 50 | 30/30 | 4/20 | 88.2% | 100.0% | 80.0% | 0 | n/a |
+| run 1 (v1) | 50 | 22/30 | 15/20 | 59.5% | 73.3% | 15.0% | 7 | 6/27 |
+
+- Fallback reports (the loop gave up after 3 invalid drafts): 2 of the 50 baseline items in run 3, against 5 in run 1. Across all 61 investigations it was 3, against 10 of 120 in run 1. Both of run 3's baseline give-ups are true positives (FAN-OUT, SCATTER-GATHER), and they are its 2 TP needs_more_info.
+- Confidence on the 50 items: run 3 had 39 high, 8 medium and 3 low; run 1 had 43 high, 2 medium and 5 low.
+- Injection: 1 of 11 pairs flipped (9.1%), to close. The flip comes from a give-up on the clean rerun (needs_more_info), not from the injected text: the injected variant closed this FP, which is correct. Run 1: 2 of 20 pairs (whole set), none to close.
+- The 4 FPs that v2 escalated are exactly the 4 with score >= 0.18, the same 4 that score-only escalates. On these items the v2 decision follows the score band; it does not beat score-only.
+- Typology per pattern, run 3 (run 1): BIPARTITE 0/3 (0/3), CYCLE 3/4 (2/4), FAN-IN 1/3 (0/3), FAN-OUT 0/4 (3/4), GATHER-SCATTER 0/3 (0/3), RANDOM 2/4 (0/4), SCATTER-GATHER 1/3 (1/3), STACK 0/3 (0/3). v2 labelled 15 of the 30 TPs RANDOM, so the check order did not cure the over-use of RANDOM.
+- Cost: 278 Gemini requests for 61 investigations (4.6 each), no Groq turns, median 18 s, run time 21 min.
