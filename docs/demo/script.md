@@ -99,9 +99,21 @@ Don't promise Groq on stage. The safety net is the stored reports.
   the one agent queue, and a rerun that waits over 15 minutes is marked failed.
 - **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
   does not propose one: a hold proposal is an analyst's decision, so it must be made by the analyst
-  account, not by a script in their name. **Still open (Kahaan):** signed in as the analyst, call
-  `POST /cases/233/holds` with a `reason` (the case must be `report_ready` or later), then check **Mule
-  holds** shows it. Don't close case 233 afterwards: the hold would carry on.
+  account, not by a script in their name. **Still open (Kahaan):** on the laptop, signed in as the analyst
+  at `localhost`, open the browser console (F12) and run the call below (the case must be `report_ready` or
+  later), then check **Mule holds** shows it. No countdown starts until the hold is approved and placed, so it can
+  be done days ahead. Don't close case 233 afterwards: the hold would carry on.
+
+  ```js
+  const key = Object.keys(localStorage).find((k) => /^sb-.+-auth-token$/.test(k));
+  const token = JSON.parse(localStorage.getItem(key)).access_token;
+  const res = await fetch("/api/cases/233/holds", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ reason: "Report suggests a mule account; hold proposed for review" }),
+  });
+  console.log(res.status, await res.json()); // 201 and state "proposed"
+  ```
 - Check `curl https://<tunnel>/health` and sign in once from the phone (`docs/demo/deploy.md`).
 
 ## Opening: the public site (about 1 min)
