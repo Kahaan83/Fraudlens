@@ -88,9 +88,10 @@ html.site-root body { background: #050506; }
   animation: glow-drift 46s var(--ease-io) infinite alternate;
 }
 @keyframes glow-drift { to { transform: translate3d(-3%, 2%, 0) scale(1.06); } }
-/* Film grain over everything, so the blacks read as a surface rather than an empty screen. */
+/* Film grain over everything, so the blacks read as a surface rather than an empty screen. Plain alpha,
+   not mix-blend-mode: a blend over the live WebGL canvas is redone for the whole screen every frame. */
 .sky-grain {
-  position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
+  position: absolute; inset: 0; opacity: 0.028;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -98,9 +99,9 @@ html.site-root body { background: #050506; }
 .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; }
 .nav::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(180deg, rgba(5, 5, 6, 0.82), rgba(5, 5, 6, 0.5));
-  backdrop-filter: blur(14px) saturate(120%);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  /* No backdrop-filter: the sky behind redraws every frame, so a blur here was recomputed on every
+     frame of every scroll. A denser gradient reads the same over the dark sky. */
+  background: linear-gradient(180deg, rgba(5, 5, 6, 0.92), rgba(5, 5, 6, 0.74));
   border-bottom: 1px solid var(--rule);
 }
 .nav-row { display: flex; align-items: center; gap: 28px; height: 68px; }
@@ -157,7 +158,8 @@ html.site-root body { background: #050506; }
 .s-page { position: relative; z-index: 1; animation: page-in 0.9s var(--ease) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .enter { animation: rise 1.1s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+/* Opacity and transform only: a blur on large text blocks repaints them on every frame of the entrance. */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
 .site h1, .site h2, .site h3 { color: var(--bone); margin: 0; text-wrap: balance; }
 .site h1 { font-weight: 300; font-size: clamp(2.5rem, 5.4vw, 4.6rem); line-height: 1.02; letter-spacing: -0.035em; }

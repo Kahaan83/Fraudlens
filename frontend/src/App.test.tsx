@@ -56,3 +56,14 @@ test("explains a missing FraudLens account instead of looping to login", async (
   renderAt("/alerts");
   expect(await screen.findByRole("heading", { name: "No FraudLens account" })).toBeInTheDocument();
 });
+
+test("shows the public home page, not sign-in, when a stored session meets an unreachable API", async () => {
+  // The public site on Vercel has no API behind it; a visitor left signed in must still get the home page.
+  vi.mocked(getAccessToken).mockResolvedValue("token");
+  server.use(http.get("*/api/users/me", () => HttpResponse.error()));
+  renderAt("/");
+  expect(
+    await screen.findByRole("heading", { name: "The AML investigator that shows its work." }, { timeout: 8000 }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
+});

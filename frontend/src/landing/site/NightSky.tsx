@@ -204,7 +204,8 @@ export default function NightSky({ view, still = false }: { view: SkyView; still
     const small = window.innerWidth < 760;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    let ratio = Math.min(window.devicePixelRatio, 1.5);
+    renderer.setPixelRatio(ratio);
     renderer.setClearColor(0x050506, 1);
     el.appendChild(renderer.domElement);
 
@@ -323,7 +324,29 @@ export default function NightSky({ view, still = false }: { view: SkyView; still
       renderer.render(scene, camera);
     }
 
+    // Adaptive resolution: when frames run long for over a second (a weak GPU, a big screen, a busy
+    // scroll), draw the sky at a lower pixel ratio, down to 0.75. The sky is soft points and faint
+    // lines, so the change is hard to see, and the page's own scrolling keeps its frames.
+    let avgMs = 16.7;
+    let slowMs = 0;
+    function adapt(ms: number) {
+      avgMs += (Math.min(ms, 100) - avgMs) * 0.1;
+      if (avgMs <= 24 || ratio <= 0.75) {
+        slowMs = 0;
+        return;
+      }
+      slowMs += ms;
+      if (slowMs < 1200) return;
+      ratio = Math.max(0.75, ratio - 0.25);
+      renderer.setPixelRatio(ratio);
+      pointMat.uniforms.uPixel.value = ratio;
+      resize();
+      slowMs = 0;
+      avgMs = 16.7;
+    }
+
     function loop(now: number) {
+      adapt(now - last);
       frame(now);
       if (running) raf = requestAnimationFrame(loop);
     }

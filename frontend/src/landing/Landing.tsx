@@ -1,4 +1,3 @@
-import "@fontsource/hanken-grotesk/300.css";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
@@ -53,7 +52,8 @@ export default function Landing() {
   }, [view]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    // Instant: the site's `scroll-behavior: smooth` is for in-page anchors, not for a new page.
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   const page =
