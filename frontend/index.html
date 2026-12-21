@@ -8,6 +8,8 @@
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>FraudLens</title>
     <script>
+      // Public pages are dark from the first paint, so a scanned QR code never flashes the light app.
+      if (/^\/(how|demo|trust|team|login|about)?\/?$/.test(location.pathname)) document.documentElement.style.background = "#050506";
       try { document.documentElement.dataset.theme = localStorage.getItem("fl-theme") === "dark" ? "dark" : "light"; } catch {}
     </script>
   </head>

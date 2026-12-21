@@ -1,60 +1,143 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import "@fontsource/hanken-grotesk/300.css";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 
-import "./landing.css";
-import { liveDemoOnline } from "./liveDemo";
-import { ScrollStory } from "./ScrollStory";
-import { Close } from "./sections/Close";
-import { Guardrails } from "./sections/Guardrails";
-import { HowItWorks } from "./sections/HowItWorks";
-import { OnYourPhone } from "./sections/OnYourPhone";
-import { Results } from "./sections/Results";
+import { Login } from "../pages/Login";
+import "./site/site.css";
+import { Demo } from "./site/pages/Demo";
+import { Home } from "./site/pages/Home";
+import { How } from "./site/pages/How";
+import { Team } from "./site/pages/Team";
+import { Trust } from "./site/pages/Trust";
+import type { SkyView } from "./site/NightSky";
+import { PAGES, SITE, webglAvailable } from "./site/site";
 
-type Where = "top" | "close";
+const NightSky = lazy(() => import("./site/NightSky"));
+
+const VIEW_BY_PATH: Record<string, SkyView> = {
+  "/": "home", "/about": "home", "/how": "how", "/demo": "demo", "/trust": "trust", "/team": "team", "/login": "login",
+};
+
+const TITLES: Record<SkyView, string> = {
+  home: "FraudLens · AML investigation agent for Indian banks",
+  how: "How it works · FraudLens",
+  demo: "Demo · FraudLens",
+  trust: "Trust · FraudLens",
+  team: "Team · FraudLens",
+  login: "Sign in · FraudLens",
+};
+
+function useSkyEnabled() {
+  const [on] = useState(() => {
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return webglAvailable() && (memory === undefined || memory >= 2);
+  });
+  return on;
+}
 
 export default function Landing() {
-  const navigate = useNavigate();
-  const [checking, setChecking] = useState<Where | null>(null);
-  // The offline note shows beside the button that was pressed.
-  const [offline, setOffline] = useState<Where | null>(null);
+  const { pathname } = useLocation();
+  const view = VIEW_BY_PATH[pathname] ?? "home";
+  const sky = useSkyEnabled();
+  // The menu is open for the page it was opened on, so moving to another page closes it.
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menu = menuPath === pathname;
 
-  async function seeItWork(where: Where) {
-    setChecking(where);
-    setOffline(null);
-    const online = await liveDemoOnline();
-    setChecking(null);
-    if (online) navigate("/login");
-    else setOffline(where);
-  }
+  useEffect(() => {
+    document.title = TITLES[view];
+    document.documentElement.classList.add("site-root");
+    return () => {
+      document.documentElement.classList.remove("site-root");
+      document.documentElement.style.background = "";
+    };
+  }, [view]);
 
-  const noteFor = (where: Where) =>
-    checking === where ? "Checking the live demo…" : offline === where ? "The live demo is offline. Try again later." : "";
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  const page =
+    view === "how" ? <How /> :
+    view === "demo" ? <Demo /> :
+    view === "trust" ? <Trust /> :
+    view === "team" ? <Team /> :
+    view === "login" ? <Login /> :
+    <Home />;
 
   return (
-    <main className="landing">
-      <header className="landing-top nav">
-        <span className="brand">FraudLens</span>
-        <div className="top-action">
-          <p className="landing-note" role="status">{noteFor("top")}</p>
-          <button className="btn btn-primary" onClick={() => void seeItWork("top")} disabled={checking !== null}>See it work</button>
+    <div className={`site view-${view}`}>
+      <a className="skip" href="#content">Skip to content</a>
+      <div className="sky-wrap">
+        {sky ? (
+          <Suspense fallback={<div className="sky sky-still" aria-hidden="true" />}>
+            <NightSky view={view} />
+          </Suspense>
+        ) : (
+          <div className="sky sky-still" aria-hidden="true" />
+        )}
+        <div className="sky-veil" aria-hidden="true" />
+      </div>
+
+      <header className="nav">
+        <div className="wrap nav-row">
+          <Link to="/" className="mark" aria-label="FraudLens home">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="mark-glyph">
+              <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="7.5" cy="9" r="1.6" fill="currentColor" />
+              <circle cx="16" cy="8" r="1.6" fill="currentColor" />
+              <circle cx="12.5" cy="16.5" r="2.1" className="mark-hot" />
+              <path d="M7.5 9 16 8 12.5 16.5Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
+            </svg>
+            <span>FraudLens</span>
+          </Link>
+          <nav aria-label="Pages" className={menu ? "nav-links open" : "nav-links"}>
+            {PAGES.map((p) => (
+              <NavLink key={p.path} to={p.path} className="nav-link">{p.label}</NavLink>
+            ))}
+            <NavLink to="/login" className="nav-link nav-signin">Sign in</NavLink>
+          </nav>
+          <div className="nav-cta">
+            <Link to="/demo" className="btn-site btn-solid">Try it</Link>
+            <button
+              type="button"
+              className="menu-btn"
+              aria-expanded={menu}
+              aria-controls="site-menu"
+              onClick={() => setMenuPath(menu ? null : pathname)}
+            >
+              <span className="sr-only">{menu ? "Close menu" : "Open menu"}</span>
+              <span className="menu-bars" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+        <nav id="site-menu" aria-label="Menu" className={menu ? "sheet open" : "sheet"} hidden={!menu}>
+          {PAGES.map((p) => (
+            <NavLink key={p.path} to={p.path} className="sheet-link">{p.label}</NavLink>
+          ))}
+          <NavLink to="/login" className="sheet-link">Sign in</NavLink>
+        </nav>
       </header>
-      <ScrollStory
-        intro={
-          <>
-            <h1>AML investigation for Indian banks</h1>
-            <p className="intro-sub">
-              FraudLens investigates each flagged transaction the way your analyst would, cites every claim and
-              leaves the decision to a named person.
-            </p>
-          </>
-        }
-      />
-      <HowItWorks />
-      <Guardrails />
-      <OnYourPhone />
-      <Results />
-      <Close onSeeItWork={() => void seeItWork("close")} checking={checking !== null} note={noteFor("close")} />
-    </main>
+
+      <main id="content" key={pathname} className="s-page">
+        {page}
+      </main>
+
+      <footer className="foot">
+        <div className="wrap foot-row">
+          <p>
+            <strong>{SITE.team}</strong> · Booth {SITE.booth} · {SITE.course}
+          </p>
+          <p className="foot-fine">
+            All data shown is synthetic (IBM AML HI-Small). FraudLens is a student prototype, not a certified
+            product, and nothing on this site is financial advice.
+          </p>
+          <p className="foot-links">
+            <a href={SITE.repo} target="_blank" rel="noreferrer">Code on GitHub</a>
+            <a href={SITE.slides} target="_blank" rel="noreferrer">Slides (PDF)</a>
+            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }

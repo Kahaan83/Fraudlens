@@ -1,22 +1,12 @@
 [
   {
-    "check": "section-height",
-    "target": "section.story",
-    "reason": "the scroll story is four screens by design (spec 5.2): its stage sticks while the four beats play; the pitch sections after it are one screen each"
-  },
-  {
-    "check": "hero-screen",
-    "target": "section.story",
-    "reason": "the story's first beat is the hero: its sticky stage is exactly one screen (100svh) and holds the h1; the checker reads the whole 400svh scroll track"
-  },
-  {
     "check": "moment-none",
     "target": "(the page)",
-    "reason": "the live 3D scroll story (Tasks 11.1-11.2) is the page's moment; a second dealt kit moment would break DESIGN.md (no decoration) and the 45 s demo"
+    "reason": "the live 3D night-sky network behind every public page is the site's moment; Kahaan picked it on 21 Dec, a second dealt kit moment would compete with it"
   },
   {
-    "check": "one-heading",
-    "target": "h2#beat-catch",
-    "reason": "the story's four beats are its own h2 steps in one ordered list, kept so screen readers read every beat (P11 review focus: nothing stays hidden)"
+    "check": "shader-lint",
+    "target": "deps/three.js",
+    "reason": "the hits are strings inside three.js's own library source (__THREE__, sampler3D, gl_DrawID), not shaders this page wrote"
   }
 ]
