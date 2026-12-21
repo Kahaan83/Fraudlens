@@ -373,6 +373,24 @@ def test_provider_failure_returns_failed(server, conn):
     assert "every provider failed" in payload["error"]
 
 
+def test_llm_turn_audit_names_the_fallback_provider_that_answered(server, conn):
+    """Both Gemini keys label their turns "gemini" (message replay needs it), so the audit
+    also records which fallback provider answered: here the second key, gemini2."""
+    from fraudlens.agent.providers.base import ProviderRateLimited
+    from fraudlens.agent.providers.fallback import FallbackProvider
+
+    case_id = make_case(conn)
+    first = FakeProvider([ProviderRateLimited(None, "daily quota")])
+    second = FakeProvider([turn(draft(1))])
+    first.name, second.name = "gemini", "gemini2"
+    result = run(server, conn, case_id, FallbackProvider([first, second]))
+    assert result.status == "report_ready"
+    (payload,) = conn.execute(
+        "SELECT payload FROM audit_events WHERE action = 'agent.llm_turn' AND entity_id = %s",
+        [str(case_id)]).fetchone()
+    assert payload["provider"] == "fake" and payload["answered_by"] == "gemini2"
+
+
 def test_model_ending_without_report_is_nudged_then_needs_more_info(server, conn):
     case_id = make_case(conn)
     provider = FakeProvider([turn(text="I think it is fine."), turn(text="Still fine.")])
