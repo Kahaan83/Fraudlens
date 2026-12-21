@@ -1,0 +1,76 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+import Landing from "./Landing";
+import { RUN, toolMs } from "./site/run";
+import { SITE } from "./site/site";
+
+vi.mock("../lib/supabase", () => ({
+  getAccessToken: vi.fn(async () => null),
+  onAuthChange: vi.fn(() => () => {}),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+function at(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Landing />
+    </MemoryRouter>,
+  );
+}
+
+test("home pitches the product, names the team and booth, and offers Try it", () => {
+  at("/");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AML investigator");
+  expect(screen.getAllByText(new RegExp(`${SITE.team} · Booth`)).length).toBeGreaterThan(0);
+  const tryIt = screen.getAllByRole("link", { name: "Try it" });
+  expect(tryIt[0]).toHaveAttribute("href", "/demo");
+});
+
+test("every public page has its own heading and the shared nav", () => {
+  for (const [path, heading] of [
+    ["/how", "How FraudLens works"],
+    ["/demo", "Watch a real run"],
+    ["/trust", "How far to trust it"],
+    ["/team", "Who built FraudLens"],
+  ]) {
+    const { unmount } = at(path);
+    expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    for (const label of ["How it works", "Demo", "Trust", "Team"]) {
+      expect(screen.getAllByRole("link", { name: label }).length).toBeGreaterThan(0);
+    }
+    unmount();
+  }
+});
+
+test("demo labels the data synthetic and warns against real details", () => {
+  at("/demo");
+  expect(screen.getByRole("note")).toHaveTextContent(/Synthetic data/);
+  expect(screen.getByRole("note")).toHaveTextContent(/Don't enter real account details/);
+});
+
+test("how it works names the human approval points", () => {
+  at("/how");
+  expect(screen.getByRole("heading", { name: "Where a person has to approve" })).toBeInTheDocument();
+  expect(screen.getByText("Escalate or close")).toBeInTheDocument();
+});
+
+test("trust carries the disclaimer and the score-only comparison", () => {
+  at("/trust");
+  expect(screen.getByText("Not financial advice.")).toBeInTheDocument();
+  expect(screen.getByText("Score threshold alone")).toBeInTheDocument();
+});
+
+test("team links the repo, slides, email and QR code", () => {
+  at("/team");
+  expect(screen.getByRole("link", { name: /github.com\/Kahaan83\/Fraudlens/ })).toHaveAttribute("href", SITE.repo);
+  expect(screen.getByRole("link", { name: /FraudLens deck/ })).toHaveAttribute("href", SITE.slides);
+  expect(screen.getByRole("img", { name: /QR code/ })).toHaveAttribute("src", "/qr-site.svg");
+});
+
+test("the recorded run adds up", () => {
+  expect(RUN.steps).toHaveLength(5);
+  expect(toolMs).toBe(6100);
+  expect(toolMs).toBeLessThan(RUN.totalSeconds * 1000);
+});

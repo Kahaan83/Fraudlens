@@ -11,7 +11,6 @@ import { AlertQueue } from "./pages/AlertQueue";
 import { CaseView } from "./pages/CaseView";
 import { Evaluation } from "./pages/Evaluation";
 import { Holds } from "./pages/Holds";
-import { Login } from "./pages/Login";
 import { StrDetail } from "./pages/StrDetail";
 import { StrQueue } from "./pages/StrQueue";
 
@@ -38,9 +37,13 @@ export function AppRoutes() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/login" element={<Login />} />
+        <Route path="/login" element={<LandingPage />} />
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<LandingPage />} />
+        <Route path="/how" element={<LandingPage />} />
+        <Route path="/demo" element={<LandingPage />} />
+        <Route path="/trust" element={<LandingPage />} />
+        <Route path="/team" element={<LandingPage />} />
         <Route element={<Shell />}>
           <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AlertQueue /></RequireRole>} />
           <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><CaseView /></RequireRole>} />
