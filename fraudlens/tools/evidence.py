@@ -117,6 +117,8 @@ class Shapes(BaseModel):
     scatter_gather: list[list]  # [source, sink, n intermediates]; SUBJECT is one of the three
     pass_through: bool  # SUBJECT both received and sent in the window
     high_volume: bool  # SUBJECT has HIGH_VOLUME+ distinct counterparties in the window
+    # The first of the prompt's flag checks 1-5 that fires (see check_order), else None
+    check_order: str | None = None
 
 
 class Subgraph(BaseModel):
@@ -401,11 +403,12 @@ class EvidenceStore:
             truncated = True
             edges = edges[:MAX_EDGES]
         cycles = _cycles_through(account_key, {(s, r) for s, r, *_ in edge_rows if s != r})
+        shapes = shape_flags(account_key, arcs, degrees, set(nodes))
+        shapes.check_order = check_order(cycles, fan_out, shapes)
         return Subgraph(
             account=account_key, as_of=as_of, hops=hops, window_hours=hours,
             nodes=[Node(key=k, hop=h) for k, h in nodes.items()], edges=edges, cycles=cycles,
-            fan_in=fan_in, fan_out=fan_out,
-            shapes=shape_flags(account_key, arcs, degrees, set(nodes)), truncated=truncated,
+            fan_in=fan_in, fan_out=fan_out, shapes=shapes, truncated=truncated,
         )
 
     def _degrees(self, cur, keys: list[str], start: datetime, end: datetime
@@ -495,6 +498,23 @@ def shape_flags(subject: str, arcs: set[tuple[str, str]],
         scatter_gather=scatter_gather[:MAX_SHAPE_ITEMS],
         pass_through=n_in > 0 and n_out > 0, high_volume=n_in + n_out >= HIGH_VOLUME,
     )
+
+
+def check_order(cycles: list[list[str]], fan_out: bool, shapes: Shapes) -> str | None:
+    """The typology named by the first flag check that fires, in the prompt's order (v2 steps
+    1-5), or None when no flag fires (the model then decides between BIPARTITE, STACK, RANDOM,
+    NONE and UNCLEAR from the edges). Label-free: computed from get_network's own flags."""
+    if cycles:
+        return "CYCLE"
+    if shapes.scatter_gather:
+        return "SCATTER-GATHER"
+    if shapes.gather_scatter_hubs and not shapes.high_volume:
+        return "GATHER-SCATTER"
+    if shapes.feeds_fan_in:
+        return "FAN-IN"
+    if fan_out and not shapes.high_volume:
+        return "FAN-OUT"
+    return None
 
 
 def _cycles_through(start: str, arcs: set[tuple[str, str]]) -> list[list[str]]:

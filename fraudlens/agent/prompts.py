@@ -6,7 +6,7 @@ import hashlib
 import json
 from typing import Any
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM_PROMPT = """\
 You are an L1/L2 anti-money-laundering analyst at an Indian bank, investigating one alert raised
@@ -69,10 +69,12 @@ Typologies (the IBM AML patterns; SUBJECT is often one spoke, not the centre)
   - STACK: two bipartite layers in a row: senders to a middle group, middle group to receivers.
   - NONE: the evidence shows no suspicious pattern. UNCLEAR: suspicious, but no label fits.
 - Decide in this order and stop at the first that applies; a shape flag beats a general
-  impression of "funds moving along":
+  impression of "funds moving along". get_network has already applied checks 1-5 for you:
+  shapes.check_order is the label of the first of them that fires. When it names a label,
+  use that label; do not replace it with RANDOM. When it is null, no flag fired: use 6-8.
   1. cycles is not empty: CYCLE.
   2. shapes.scatter_gather is not empty: SCATTER-GATHER.
-  3. shapes.gather_scatter_hubs names an account that is not high_volume: GATHER-SCATTER.
+  3. shapes.gather_scatter_hubs is not empty and high_volume is false: GATHER-SCATTER.
   4. shapes.feeds_fan_in is not empty: FAN-IN (even if SUBJECT also passes funds on).
   5. fan_out is true and high_volume is false: FAN-OUT.
   6. No flag above, but SUBJECT pays or is paid by a small group of accounts that also pay
