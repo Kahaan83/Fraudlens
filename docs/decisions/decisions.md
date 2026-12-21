@@ -547,3 +547,15 @@ Agent eval v3, fresh held-out run 7 (Kahaan, 22 Dec 2026, 01:40-03:00 IST): Kaha
 
 
 Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Indian data, P15, P12 follow-up) merged into `claude/p9-agent-eval-v3-13d375` before the PR. `eval_set.py` keeps both `--exclude` and `--dataset`; the docs keep both sides. The IBM prompt stays v3 (sha 0708d8dd..., run 7's) and the Indian prompt is unchanged (8274e36f..., run 6's), because it swaps out the IBM weighing and typology text. P13's guard `test_ibm_prompt_is_unchanged_and_india_prompt_is_indian` now pins 0708d8dd instead of v2's c3665138, and the P13 comment in `prompts.py` now says v3. Full suite 589 passed, 4 skipped; `ruff check` clean.
+
+## 22 Dec 2026: full audit, first fix batch (Kahaan, `build/fix-audit-3`)
+
+- Full read-only audit of `master` dc645e6 plus improvement research. The report stays out of git while some of its findings are open (`work/audit-2026-12-22/REPORT.md` on Kahaan's laptop).
+- Fix: a hold event's own audit keys (from, to, case_id, version, demo_ts) are written last, so the request payload cannot overwrite them - test_payload_cannot_overwrite_the_audit_facts. Rows written before this fix are not re-checked.
+- Fix: tokens get 30 s of clock leeway (`CLOCK_LEEWAY_S`), so a laptop clock slightly behind Supabase's does not refuse a fresh sign-in - test_slow_local_clock_is_tolerated_up_to_the_leeway. Cost: a token lives 30 s longer.
+- Fix: `redis` gets `restart: unless-stopped` in Compose; it was the only service that stayed down after a Docker restart.
+- Correction: run 3 had 3 baseline give-ups, not 2 (case 189 is the clean rerun of an injected false positive, which the baseline uses). `results.md` and the Trust page now say so, and state the limits: tuning exposure, Wilson intervals, 16 of 20 false positives rule-only, 17.5% laundering in the real queue (about 49% precision at run 3's rates), and what "citations valid" proves.
+- Finding: `RBI-FRM-2024` is on RBI's withdrawn list; the Commercial Banks Fraud Risk Management Directions, 2026 (RBI/DoS/2026-27/412, 31 Jul 2026) replaced it. The manifest, `How.tsx` and the index still carry the 2024 text: open.
+- Correction to the P13 Indian eval note: `data/india` holds no injected memos (0 of 227,422), so run 6 did not test an injected remark.
+- Demo script rewritten for the P12 site and cases 230-235; the fallback drill now blocks both Gemini keys, and the `eval_set` step is gone because it would delete the fresh evaluation's 10 injected memos.
+- Merged with `master` after P9 v3 (PR #37): run 7 is now the newest held-out result and v3 the IBM prompt. The Trust page still reports run 3 (agent v2) and no longer calls it current; moving it to run 7 is open. Run 7's "52 of 52 valid" uses the same manifest, so it carries the `RBI-FRM-2024` caveat too.

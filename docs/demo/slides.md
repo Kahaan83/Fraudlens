@@ -31,7 +31,7 @@ Use the diagram in `README.md` ("Architecture"). Say three things:
 
 ## 4. Live demo (about 8 minutes)
 
-Follow `docs/demo/script.md`: landing page (45 s), alert queue, one investigation with its tool trace,
+Follow `docs/demo/script.md`: public site (1 min), alert queue, one investigation with its tool trace,
 the report and citations, analyst approval, phone STR sign-off by a second person, mule hold with
 its clocks, audit log verify. Fallback: cached run, then the screen capture.
 

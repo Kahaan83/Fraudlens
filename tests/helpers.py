@@ -16,6 +16,7 @@ def make_test_token(
     *,
     secret: str = TEST_JWT_SECRET,
     expires_in: int = 3600,
+    issued_in: int = 0,
 ) -> str:
     """An HS256 token shaped like a Supabase access token, for FRAUDLENS_AUTH_MODE=test."""
     now = int(time.time())
@@ -24,7 +25,7 @@ def make_test_token(
         "email": email,
         "aud": "authenticated",
         "role": "authenticated",
-        "iat": now,
+        "iat": now + issued_in,
         "exp": now + expires_in,
     }
     return jwt.encode(claims, secret, algorithm="HS256")

@@ -6,7 +6,7 @@ the API a fixed public HTTPS address. Nothing here changes the code: it is setti
 
 The laptop must be on, with Docker running, during the demo. No terminal window has to stay open:
 Funnel runs in the background and comes back by itself after a reboot. If the laptop is off, the
-landing page, `/about` and `/login` still load and "See it work" says the live demo is offline.
+landing page, `/about` and `/login` still load and "Open the live app" says the live demo is offline.
 
 **Live now (set up 21 Dec):** site `https://fraudlens-isp.vercel.app` (Vercel project `fraudlens`; the old
 `https://isp-2026-inky.vercel.app` still serves the same build, for printed QR codes and slides), API
@@ -106,7 +106,7 @@ From the Vercel address on a real phone:
 3. Sign in as the reviewer, sign off an STR.
 4. Start an investigation on the laptop: the trace streams in the laptop's browser at the Vercel address. (The phone's case view hides the evidence tabs, so the trace is not shown there.)
 5. Turn Funnel off (`tailscale funnel --https=443 off`): reload the landing page (still works) and
-   press "See it work" (says the demo is offline). Turn it on again with `tailscale funnel --bg 8000`.
+   press "Open the live app" (says the demo is offline). Turn it on again with `tailscale funnel --bg 8000`.
 
 ## If something fails
 
@@ -118,6 +118,6 @@ From the Vercel address on a real phone:
 | A request fails with "Failed to fetch" rather than an error message | Funnel or the API is down, or the origin is not allowed. (Unhandled API errors now come back as a JSON 500 with CORS headers, shown as "500: Internal server error"; the API log has the traceback.) |
 | Landing says online but case pages fail | `/health` answers ok even when the database is down. Before the demo, `curl https://<machine>.<tailnet>.ts.net/cases` or sign in and open a case |
 | Trace never streams | Funnel or Tailscale off (`tailscale funnel status`), or token expired (sign in again) |
-| "See it work" says offline though the laptop is up | Run `tailscale funnel status`, then `curl` the `/health` address from the laptop. A new Funnel address can take a few minutes to resolve. Check `VITE_API_BASE` in the built site matches the Funnel address |
+| "Open the live app" says offline though the laptop is up | Run `tailscale funnel status`, then `curl` the `/health` address from the laptop. A new Funnel address can take a few minutes to resolve. Check `VITE_API_BASE` in the built site matches the Funnel address |
 | Any `tailscale` command says `unexpected state: NoState` | Tailscale is idle: run `tailscale up --unattended` (Windows) |
 | `curl` works from the laptop but the site says offline | Make sure the api container runs code with the CORS setting (master since P11) and `.env` lists the Vercel origin; `docker compose up -d --force-recreate api` |

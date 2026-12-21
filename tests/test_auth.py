@@ -65,6 +65,15 @@ def test_expired_token_401(client, conn):
     assert client.get("/me", headers=auth_header(token)).status_code == 401
 
 
+def test_slow_local_clock_is_tolerated_up_to_the_leeway(client, conn):
+    """A laptop clock a few seconds behind Supabase's must not refuse a token issued "now"."""
+    user_id = add_user(conn, "analyst")
+    ahead = make_test_token(user_id, "a@example.test", issued_in=10)
+    far_ahead = make_test_token(user_id, "a@example.test", issued_in=300)
+    assert client.get("/me", headers=auth_header(ahead)).status_code == 200
+    assert client.get("/me", headers=auth_header(far_ahead)).status_code == 401
+
+
 def test_unknown_user_403(client):
     token = make_test_token(uuid.uuid4(), "nobody@example.test")
     assert client.get("/me", headers=auth_header(token)).status_code == 403
