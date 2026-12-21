@@ -247,6 +247,22 @@ def test_three_invalid_drafts_produce_needs_more_info_with_errors(server, conn):
     assert "no '...'" in text, "a too-long quote gets the contiguous-excerpt hint"
 
 
+def test_report_fields_nested_in_network_are_lifted(server, conn):
+    """Run 3 lost 3 investigations to drafts that put summary, timeline, typology,
+    typology_rationale and recommendation inside `network`, three times in a row."""
+    case_id = make_case(conn)
+    body = valid_report()
+    moved = ("summary", "timeline", "typology", "typology_rationale", "recommendation")
+    nested = {k: v for k, v in body.items() if k not in moved}
+    nested["network"] = {**body["network"], **{k: body[k] for k in moved}}
+    provider = FakeProvider([turn(call("draft_report", 1, report=nested))])
+    result = run(server, conn, case_id, provider)
+    assert result.status == "report_ready" and result.steps == 1
+    (row,) = reports(conn, case_id)
+    assert {k: row[1][k] for k in moved} == {k: body[k] for k in moved}
+    assert set(row[1]["network"]) == {"nodes", "edges", "highlighted_patterns"}
+
+
 def test_third_draft_can_still_succeed(server, conn):
     case_id = make_case(conn)
     bad_quote = valid_report(citations=[{"clause_id": "PMLR2005:R8(2)",

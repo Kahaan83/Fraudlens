@@ -170,3 +170,18 @@ def test_draft_report_cannot_change_case_status(server, conn, case_id):
     after = conn.execute("SELECT status, updated_at FROM cases WHERE id = %s",
                          [case_id]).fetchone()
     assert after == before
+
+
+def test_lift_nested_fields_moves_only_missing_top_level_fields():
+    from fraudlens.agent.report_schema import lift_nested_fields
+
+    body = report()
+    nested = {k: v for k, v in body.items() if k not in ("summary", "typology")}
+    nested["network"] = {**body["network"], "summary": body["summary"], "typology": "FAN-IN",
+                         "confidence": "low", "colour": "red"}
+    lifted = lift_nested_fields(nested)
+    assert lifted["summary"] == body["summary"] and lifted["typology"] == "FAN-IN"
+    assert lifted["confidence"] == "medium", "a field already at the top level wins"
+    assert lifted["network"] == {**body["network"], "confidence": "low", "colour": "red"}
+    assert CaseReport.model_validate(lifted).typology == "FAN-IN"
+    assert lift_nested_fields(body) == body and lift_nested_fields("x") == "x"

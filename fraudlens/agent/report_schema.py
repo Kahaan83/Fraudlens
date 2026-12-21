@@ -84,5 +84,22 @@ class CaseReport(BaseModel):
         return self
 
 
+def lift_nested_fields(report: object) -> object:
+    """Move top-level report fields the model put inside `network` back to the top.
+
+    Run 3 (21 Dec) lost 3 investigations to drafts with summary, timeline, typology,
+    typology_rationale and recommendation inside `network`, repeated on every retry. A field
+    already at the top level wins; anything else is left for validation to report.
+    """
+    if not isinstance(report, dict) or not isinstance(report.get("network"), dict):
+        return report
+    top = set(CaseReport.model_fields) - {"network"}
+    stray = {k: v for k, v in report["network"].items() if k in top and k not in report}
+    if not stray:
+        return report
+    network = {k: v for k, v in report["network"].items() if k not in stray}
+    return {**report, **stray, "network": network}
+
+
 __all__ = ["CaseReport", "Citation", "KycMismatch", "NetworkView", "Recommendation",
-           "TimelineEvent", "Typology"]
+           "TimelineEvent", "Typology", "lift_nested_fields"]
