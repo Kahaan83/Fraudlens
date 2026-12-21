@@ -5,6 +5,32 @@ import type { CaseDetail } from "../lib/report";
 
 type Graph = NonNullable<CaseDetail["graph"]>;
 
+/**
+ * The agent writes the network itself, and it sometimes shortens an id (`H44P` for node `ACC-H44P`)
+ * or repeats an edge. Cytoscape throws on either and the whole case page goes blank, so each end is
+ * matched to the one node that ends in it, and edges that still point nowhere or repeat are dropped.
+ */
+export function tidyGraph(graph: Graph): Graph {
+  const ids = graph.nodes.map((n) => n.id);
+  const known = new Set(ids);
+  const resolve = (end: string) => {
+    if (known.has(end)) return end;
+    const matches = ids.filter((id) => id.endsWith(`-${end}`));
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const seen = new Set<string>();
+  const edges: Graph["edges"] = [];
+  for (const e of graph.edges) {
+    const source = resolve(e.source);
+    const target = resolve(e.target);
+    if (!source || !target || seen.has(`${source}->${target}`)) continue;
+    seen.add(`${source}->${target}`);
+    edges.push({ ...e, source, target });
+  }
+  const nodes = graph.nodes.filter((n, i) => ids.indexOf(n.id) === i);
+  return { ...graph, nodes, edges };
+}
+
 /** Edges that lie on a cycle: both ends in the same strongly connected component (Tarjan). */
 export function cycleEdges(graph: Graph): Set<string> {
   const next = new Map<string, string[]>();
@@ -56,11 +82,12 @@ function token(name: string) {
 }
 
 /** The report's network: the subject filled teal, counterparties outlined, cycle edges amber. */
-export default function NetworkGraph({ graph }: { graph: Graph }) {
+export default function NetworkGraph({ graph: raw }: { graph: Graph }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!box.current) return;
+    const graph = tidyGraph(raw);
     const onCycle = cycleEdges(graph);
     const hops = hopsFromSubject(graph);
     const cy = cytoscape({
@@ -95,7 +122,7 @@ export default function NetworkGraph({ graph }: { graph: Graph }) {
       maxZoom: 1.2, // a small network would otherwise zoom its labels to headline size
     });
     return () => cy.destroy();
-  }, [graph]);
+  }, [raw]);
 
-  return <div ref={box} className="graph" role="img" aria-label={`Network of ${graph.nodes.length} accounts`} />;
+  return <div ref={box} className="graph" role="img" aria-label={`Network of ${raw.nodes.length} accounts`} />;
 }

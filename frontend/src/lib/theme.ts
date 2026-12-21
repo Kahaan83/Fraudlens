@@ -2,7 +2,7 @@ export type Theme = "light" | "dark";
 const KEY = "fl-theme";
 
 export function currentTheme(): Theme {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 export function setTheme(theme: Theme): void {

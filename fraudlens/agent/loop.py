@@ -324,6 +324,8 @@ class _Run:
             self.provider_name, self.model = turn.provider, turn.model
             self.audit("agent.llm_turn", {
                 "provider": turn.provider, "model": turn.model, "stop": turn.stop,
+                # which fallback entry answered (gemini or gemini2: same label, two keys)
+                "answered_by": getattr(self.provider, "last_provider", None) or turn.provider,
                 "input_tokens": turn.usage.input_tokens,
                 "output_tokens": turn.usage.output_tokens,
                 "tool_calls": len(turn.tool_calls),

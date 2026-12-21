@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import Landing from "./Landing";
 import { RUN, toolMs } from "./site/run";
 import { SITE } from "./site/site";
+import { reasons } from "./site/TransferReport";
+import { rupees, TRANSFERS, when } from "./site/transfers";
 
 vi.mock("../lib/supabase", () => ({
   getAccessToken: vi.fn(async () => null),
@@ -73,4 +75,39 @@ test("the recorded run adds up", () => {
   expect(RUN.steps).toHaveLength(5);
   expect(toolMs).toBe(6100);
   expect(toolMs).toBeLessThan(RUN.totalSeconds * 1000);
+});
+
+test("home turns a drum of twelve real transfers, four labelled laundering", () => {
+  at("/");
+  const drum = screen.getByRole("region", { name: /Twelve transfers/ });
+  expect(drum).toHaveAttribute("tabindex", "0");
+  expect(within(drum).getAllByRole("article")).toHaveLength(12);
+  expect(within(drum).getAllByText("Labelled laundering")).toHaveLength(4);
+  expect(within(drum).getByText("₹1,18,138.68")).toBeInTheDocument();
+});
+
+test("transfer amounts use Indian digit grouping and times read as stored", () => {
+  expect(rupees(1081839.8)).toBe("₹10,81,839.80");
+  expect(when("2022-09-09 04:38")).toBe("9 Sep 2022, 04:38");
+  expect(TRANSFERS.filter((t) => t.laundering).every((t) => t.score > 0.8)).toBe(true);
+});
+
+test("Enter on the drum opens a plain-language report: what happened, why it was flagged, whether that was right", async () => {
+  at("/");
+  const drum = screen.getByRole("region", { name: /Twelve transfers/ });
+  drum.focus();
+  fireEvent.keyDown(drum, { key: "Enter" });
+  const report = await screen.findByRole("dialog");
+  expect(report).toHaveTextContent(/Account ACC-\w{4} sent ₹[\d,.]+ to account ACC-\w{4} by /);
+  expect(report).toHaveTextContent(/Why it (was|wasn't) flagged/);
+  expect(report).toHaveTextContent(/Was it right\?/);
+  expect(report).toHaveTextContent(/The AI assistant has not looked at this payment/);
+  fireEvent.click(within(report).getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("an unflagged transfer says why it was left alone", () => {
+  const plain = reasons(TRANSFERS[3]);
+  expect(plain[0]).toMatch(/risk score of 0 out of 100.*this one was nowhere near the list\.$/);
+  expect(plain.join(" ")).not.toMatch(/warning sign|hide it/);
 });
