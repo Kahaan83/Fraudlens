@@ -39,6 +39,7 @@ from fraudlens.agent.providers.base import (
     assistant_message,
     tool_message,
 )
+from fraudlens.agent.report_schema import lift_nested_fields
 from fraudlens.audit import log as audit
 from fraudlens.tools.server import TOOL_HIDDEN_PARAMS
 
@@ -157,6 +158,8 @@ class _Run:
             return None, (f"unknown tool {call.name!r}. Available tools: "
                           f"{', '.join(self.schemas)}.")
         args = {k: v for k, v in call.arguments.items() if k not in TOOL_HIDDEN_PARAMS}
+        if call.name == DRAFT_TOOL and "report" in args:
+            args["report"] = lift_nested_fields(args["report"])
         validator = jsonschema.Draft202012Validator(self.schemas[call.name])
         problems = sorted(validator.iter_errors(args), key=lambda e: list(e.absolute_path))
         if problems:
