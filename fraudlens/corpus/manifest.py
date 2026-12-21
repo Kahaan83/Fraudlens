@@ -27,7 +27,8 @@ REQUIRED_DOC_IDS = frozenset({
     "RBI-KYC-CB-2025",
     "RBI-MULE-CB-2026",
     "RBI-MULE-PB-2026",
-    "RBI-FRM-2024",
+    "RBI-FRM-2024",  # withdrawn: kept so citations to it are rejected
+    "RBI-FRM-CB-2026",
     # No FIU-STR-GUIDE: FIU-IND publishes no public STR guidance for banks (its FINnet
     # Reporting Format is a restricted XML spec). STR duties are cited from PMLR2005 Rules 3,
     # 7 and 8 (ruling 14 Dec 2026).

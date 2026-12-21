@@ -104,6 +104,12 @@ def test_real_corpus_key_clauses(corpus):
     assert "Early Warning Signals" in ids["RBI-FRM-2024:P3.1.1"].text
     body = [c for c in corpus["RBI-FRM-2024"] if not c.clause_no.startswith("PAppendix")]
     assert not any(c.text.startswith(("DBS.", "DOS.")) for c in body)
+    # The 2026 fraud directions: the numbered footnotes at the end are not paragraphs.
+    frm26 = {c.clause_no: c.text for c in corpus["RBI-FRM-CB-2026"]}
+    assert "shall be called" in frm26["P1"]
+    assert "stand repealed" in frm26["P67"]
+    assert "Bharatiya Nagarik" not in frm26["P70"]
+    assert not any("Refer to the judgement" in text for text in frm26.values())
     # Amended sections printed as "1[12. ..." and titles like "54. Certain officers ..." parse.
     expected = {"PMLA2002:S12AA(1)", "PMLA2002:S46(1)", "PMLA2002:S54-a", "PMLA2002:S75(1)"}
     assert expected <= ids.keys()

@@ -20,11 +20,9 @@ def test_every_file_exists_and_nonempty(docs):
         assert len(doc.file.read_text(encoding="utf-8").strip()) > 1000, f"{doc.doc_id}: empty"
 
 
-def test_kyc_md_2016_is_withdrawn(docs):
-    by_id = {d.doc_id: d for d in docs}
-    assert by_id["RBI-KYC-MD-2016"].status == "withdrawn"
+def test_only_the_replaced_directions_are_withdrawn(docs):
     withdrawn = {d.doc_id for d in docs if d.status == "withdrawn"}
-    assert withdrawn == {"RBI-KYC-MD-2016"}
+    assert withdrawn == {"RBI-KYC-MD-2016", "RBI-FRM-2024"}
 
 
 def test_duplicate_doc_id_rejected(tmp_path):
