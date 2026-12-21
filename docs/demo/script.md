@@ -74,8 +74,11 @@ Run it after seeding, at least once before the 23 Dec rehearsal:
 2. **Both blocked:** also set `FRAUDLENS_GROQ_API_KEY` wrong, `docker compose up -d agent`,
    re-investigate.
    Expected: the case goes to `investigation_failed`; the case view keeps showing the stored report
-   (the API serves the report the case rests on). **Not built yet:** a "cached run" badge saying the
-   latest run failed and this report is the stored one (see the plan, Task 10.2).
+   (the API serves the report the case rests on), with an amber **Cached run** strip above the
+   recommendation: "The latest investigation failed at <time> (IST). This is the stored report from the
+   earlier run, drafted <time>." While a rerun is still going, a grey line says the shown report is the
+   stored one until the new run finishes. Drill on a slot you will not show on stage: if step 1 succeeds
+   on Groq, that Groq report replaces the stored one for that case, and re-seeding keeps it.
 3. Put both keys back, `docker compose up -d agent`, and re-run `python -m scripts.seed_demo` so every slot is
    `report_ready` again.
 

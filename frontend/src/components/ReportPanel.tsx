@@ -52,12 +52,42 @@ function Waiting({ status }: { status: string }) {
   return <p className="muted">No report yet. The agent has not investigated this alert.</p>;
 }
 
+/**
+ * The case keeps the report it rests on (`cases.report_id`) when a rerun starts or fails,
+ * so a report on an investigating or investigation_failed case is the stored one from an
+ * earlier run (the demo's cached run). Say so, so nobody takes it for the latest run's.
+ */
+function StoredRunNote({ detail }: { detail: CaseDetail }) {
+  if (!detail.report) return null;
+  const drafted = istTime(detail.report.created_at);
+  if (detail.case.status === "investigation_failed") {
+    return (
+      <p className="cached-run" role="status">
+        <span className="dot" aria-hidden="true" /><b>Cached run</b>
+        <span>
+          The latest investigation failed at {istTime(detail.case.updated_at)} (IST). This is the stored report
+          from the earlier run, drafted {drafted}.
+        </span>
+      </p>
+    );
+  }
+  if (detail.case.status === "investigating") {
+    return (
+      <p className="muted" role="status">
+        Investigating again. This is the stored report from {drafted} (IST) until the new run finishes.
+      </p>
+    );
+  }
+  return null;
+}
+
 export function ReportPanel({ detail }: { detail: CaseDetail }) {
   const body = reportBody(detail);
   return (
     <section className="report" aria-label="Agent report">
       {body ? (
         <>
+          <StoredRunNote detail={detail} />
           <div className="rec">
             <span className="label">Agent recommends</span>
             <strong className={`rec-${body.recommendation}`}>{sentenceCase(body.recommendation)}</strong>
