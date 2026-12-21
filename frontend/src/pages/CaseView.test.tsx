@@ -115,6 +115,38 @@ function running() {
     report: null, graph: null, clauses: {} });
 }
 
+const failedCase = () => {
+  const base = caseDetail();
+  return { ...base, case: { ...base.case, status: "investigation_failed" } };
+};
+
+test("an analyst can investigate a failed case again", async () => {
+  renderCase("analyst", failedCase());
+  let sent: unknown;
+  server.use(http.post("*/api/cases/42/investigate", async ({ request }) => {
+    sent = await request.json();
+    server.use(http.get("*/api/cases/42", () => HttpResponse.json({ ...failedCase(), case: { ...failedCase().case, status: "investigating" } })));
+    return HttpResponse.json({ case_id: 42, version: 99, queued: true }, { status: 202 });
+  }));
+  await userEvent.click(await screen.findByRole("button", { name: "Investigate again" }));
+  expect(await screen.findByText("Investigating")).toBeInTheDocument();
+  expect(sent).toEqual({ expected_version: failedCase().case.version });
+  expect(screen.queryByRole("button", { name: "Investigate again" })).not.toBeInTheDocument();
+});
+
+test("a failed case someone else already restarted shows the conflict banner", async () => {
+  renderCase("analyst", failedCase());
+  server.use(http.post("*/api/cases/42/investigate", () => HttpResponse.json({ error: "VersionConflict", detail: "stale" }, { status: 409 })));
+  await userEvent.click(await screen.findByRole("button", { name: "Investigate again" }));
+  expect(await screen.findByText(/This case changed since you opened it/)).toBeInTheDocument();
+});
+
+test("a reviewer cannot restart a failed case", async () => {
+  renderCase("reviewer", failedCase());
+  expect(await screen.findByText("Decisions are open while a report is ready.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Investigate again" })).not.toBeInTheDocument();
+});
+
 test("appends live step from SSE", async () => {
   renderCase("analyst", running());
   await screen.findByText("Investigating");

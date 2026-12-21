@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
+import { LoadBoundary, PageFailed } from "./components/LoadBoundary";
 import { RequireRole } from "./components/RequireRole";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { roleHome } from "./lib/roles";
@@ -21,14 +22,21 @@ const DARK = <div style={{ minHeight: "100vh", background: "#050506" }} aria-bus
 
 function LandingPage() {
   return (
-    <Suspense fallback={DARK}>
-      <Landing />
-    </Suspense>
+    <LoadBoundary fallback={<PageFailed />}>
+      <Suspense fallback={DARK}>
+        <Landing />
+      </Suspense>
+    </LoadBoundary>
   );
 }
 
 function AppPage({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<div className="page" aria-busy="true" />}>{children}</Suspense>;
+  const { pathname } = useLocation();
+  return (
+    <LoadBoundary fallback={<PageFailed />} resetKey={pathname}>
+      <Suspense fallback={<div className="page" aria-busy="true" />}>{children}</Suspense>
+    </LoadBoundary>
+  );
 }
 
 function Home() {
@@ -52,7 +60,7 @@ export function AppRoutes() {
         <Route path="/demo" element={<LandingPage />} />
         <Route path="/trust" element={<LandingPage />} />
         <Route path="/team" element={<LandingPage />} />
-        <Route element={<Suspense fallback={DARK}><Shell /></Suspense>}>
+        <Route element={<LoadBoundary fallback={<PageFailed />}><Suspense fallback={DARK}><Shell /></Suspense></LoadBoundary>}>
           <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AppPage><AlertQueue /></AppPage></RequireRole>} />
           <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><AppPage><CaseView /></AppPage></RequireRole>} />
           <Route path="/str" element={<RequireRole roles={["reviewer", "admin"]}><AppPage><StrQueue /></AppPage></RequireRole>} />

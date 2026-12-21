@@ -1,21 +1,11 @@
-import { Component, lazy, Suspense, useState, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useState, type KeyboardEvent } from "react";
 
 import { reportBody, type CaseDetail, type LiveStep } from "../lib/report";
+import { LoadBoundary } from "./LoadBoundary";
 import { ToolTrace, traceRows } from "./ToolTrace";
 
 // Cytoscape is large and needs a canvas: load it only when the Network tab opens.
 const NetworkGraph = lazy(() => import("./NetworkGraph"));
-
-/** A graph that cannot be drawn says so in its box; without this the whole case page went blank. */
-class GraphFailed extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() {
-    return this.state.failed
-      ? <p className="muted pad">The network could not be drawn. The accounts are listed below.</p>
-      : this.props.children;
-  }
-}
 
 const TABS = ["transactions", "network", "kyc", "trace"] as const;
 type Tab = (typeof TABS)[number];
@@ -62,11 +52,11 @@ export function EvidenceTabs({ detail, live }: { detail: CaseDetail; live: LiveS
         {tab === "network" && (detail.graph
           ? (
             <>
-              <GraphFailed>
+              <LoadBoundary fallback={<p className="muted pad">The network could not be drawn. The accounts are listed below.</p>}>
                 <Suspense fallback={<p className="muted pad">Loading the network&hellip;</p>}>
                   <NetworkGraph graph={detail.graph} />
                 </Suspense>
-              </GraphFailed>
+              </LoadBoundary>
               <p className="legend">
                 <span><i className="key subject" />Subject</span>
                 <span><i className="key" />Counterparty</span>
