@@ -33,6 +33,7 @@ from fraudlens.tools.masking import Pseudonymizer, require_pseudonym_secret
 TOOL_HIDDEN_PARAMS = frozenset({"case_id"})
 SUBJECT = "SUBJECT"
 EDGE_COLUMNS = ["src", "dst", "currency", "count", "total"]
+DESKTOP_PROVIDER = "claude-desktop"
 
 INSTRUCTIONS = (
     "Evidence tools for one AML case. Accounts are case-scoped aliases (ACC-XXXX); use SUBJECT "
@@ -57,7 +58,11 @@ def build_server(
     settings: Settings | None = None,
     store: EvidenceStore | None = None,
     embedder: Embedder | None = None,
+    report_provider: str | None = None,
 ) -> MCPServer:
+    """`report_provider` tags every report `draft_report` saves. The stdio entry (Claude
+    Desktop) passes "claude-desktop"; the Compose toolserver leaves it None because the agent
+    loop stamps the real provider and model on the report itself."""
     settings = settings or get_settings()
     secret = require_pseudonym_secret(settings)
     store = store or EvidenceStore(settings)
@@ -188,9 +193,10 @@ def build_server(
                 raise ToolError(f"unknown case {case_id}")
             errors = [e.model_dump() for e in check_citations(conn, report.citations)]
             (report_id,) = conn.execute(
-                "INSERT INTO reports (case_id, body, valid, errors) VALUES (%s, %s, %s, %s)"
-                " RETURNING id",
-                [case_id, report.model_dump_json(), not errors, json.dumps(errors)],
+                "INSERT INTO reports (case_id, body, valid, errors, provider)"
+                " VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                [case_id, report.model_dump_json(), not errors, json.dumps(errors),
+                 report_provider],
             ).fetchone()
         if not errors:
             return _json({"report_id": report_id})
@@ -209,10 +215,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8100)
     args = parser.parse_args(argv)
-    server = build_server()
     if args.transport == "stdio":
+        server = build_server(report_provider=DESKTOP_PROVIDER)
         server.run("stdio")
     else:
+        server = build_server()
         # Stateless: each worker request stands alone, so a toolserver restart loses nothing.
         server.run(
             "streamable-http", host=args.host, port=args.port, stateless_http=True,

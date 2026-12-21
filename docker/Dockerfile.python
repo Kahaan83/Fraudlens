@@ -31,6 +31,8 @@ TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='/opt/fastembed')" \
 COPY fraudlens ./fraudlens
 COPY ml ./ml
 COPY scripts ./scripts
+# eval/eval_set.json: the evaluation runner and scripts/seed_demo.py read it (Tasks 9.4, 10.2).
+COPY eval ./eval
 COPY supabase ./supabase
 # Editable, so fraudlens.config.REPO is /app in every process (api, celery, scripts).
 RUN pip install --no-deps -e . \

@@ -257,7 +257,8 @@ export interface paths {
         };
         /**
          * Me
-         * @description The signed-in user, for any role: the frontend reads its role from here.
+         * @description The signed-in user, for any role: the frontend reads its role from here. The name comes
+         *     from the token's own account lookup, so this costs no second query.
          */
         get: operations["me_users_me_get"];
         put?: never;
@@ -595,6 +596,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Report Id */
+            report_id?: number | null;
         };
         /**
          * ClauseRef

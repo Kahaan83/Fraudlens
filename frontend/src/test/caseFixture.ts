@@ -4,7 +4,7 @@ import type { Schemas } from "../lib/api";
 export function caseDetail(over: Partial<Schemas["CaseDetail"]> = {}): Schemas["CaseDetail"] {
   return {
     case: { id: 42, alert_id: 7, status: "report_ready", version: 3, as_of: "2022-09-08T19:13:00Z",
-      subject_account_key: "8000ABC10", updated_at: "2022-09-08T19:20:00Z" },
+      subject_account_key: "8000ABC10", updated_at: "2022-09-08T19:20:00Z", report_id: 11 },
     alert: { id: 7, transaction_id: "TX-0007", ts: "2022-09-08T19:13:00Z", score: 0.97, rule_ids: ["R1", "R3"] },
     report: {
       id: 11, valid: true, errors: [], prompt_version: "p1", provider: "gemini", model: "gemini-2.5-flash",

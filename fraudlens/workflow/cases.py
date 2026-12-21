@@ -88,9 +88,10 @@ class Case:
     as_of: datetime | None
     subject_account_key: str | None
     updated_at: datetime
+    report_id: int | None  # the report the status rests on; kept when a rerun fails
 
 
-CASE_COLUMNS = "id, alert_id, status, version, as_of, subject_account_key, updated_at"
+CASE_COLUMNS = "id, alert_id, status, version, as_of, subject_account_key, updated_at, report_id"
 
 
 def get_case(conn: psycopg.Connection, case_id: int) -> Case | None:

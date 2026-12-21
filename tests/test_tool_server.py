@@ -178,6 +178,26 @@ def test_result_size_under_12kb_for_heavy(server, conn):
         assert len(result.content[0].text.encode()) < 12 * 1024, tool
 
 
+@pytest.mark.parametrize(("transport", "tag"), [("stdio", "claude-desktop"), ("http", None)])
+def test_only_the_stdio_entry_tags_reports(monkeypatch, transport, tag):
+    from fraudlens.tools import server as server_mod
+
+    seen = {}
+
+    class Stub:
+        def run(self, *args, **kwargs):
+            seen["run"] = args[0]
+
+    def fake_build(**kwargs):
+        seen["provider"] = kwargs.get("report_provider")
+        return Stub()
+
+    monkeypatch.setattr(server_mod, "build_server", fake_build)
+    server_mod.main(["--transport", transport])
+    assert seen["provider"] == tag
+    assert seen["run"] == ("stdio" if transport == "stdio" else "streamable-http")
+
+
 def test_server_refuses_dev_secret(fixture_settings):
     # Pin the values: a developer's .env may hold a real secret.
     dev = fixture_settings.model_copy(update={

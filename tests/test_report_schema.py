@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from fraudlens.agent.report_schema import CaseReport
 from fraudlens.corpus.index import index_corpus
 from fraudlens.corpus.search import FakeEmbedder
-from fraudlens.tools.server import build_server
+from fraudlens.tools.server import DESKTOP_PROVIDER, build_server
 from tests.test_tool_server import _case, call, list_tools
 
 FIXTURE_MANIFEST = Path(__file__).parent / "fixtures" / "corpus" / "manifest.yaml"
@@ -159,6 +159,27 @@ def test_draft_report_rejects_schema_violation_without_saving(server, conn, case
 def test_draft_report_unknown_case(server, conn):
     result = call(server, "draft_report", {"case_id": 999999, "report": report()})
     assert result.is_error and "case" in result.content[0].text.lower()
+
+
+def test_draft_report_leaves_provider_to_the_agent_loop_by_default(server, conn, case_id):
+    result = call(server, "draft_report", {"case_id": case_id, "report": report()})
+    report_id = json.loads(result.content[0].text)["report_id"]
+    assert conn.execute("SELECT provider FROM reports WHERE id = %s",
+                        [report_id]).fetchone() == (None,)
+
+
+def test_draft_report_tags_desktop_reports(fixture_settings, database_url, conn, case_id):
+    index_corpus(conn, FIXTURE_MANIFEST, FakeEmbedder())
+    settings = fixture_settings.model_copy(update={"pseudonym_secret": "x" * 32,
+                                                   "database_url": database_url})
+    desktop = build_server(settings, embedder=FakeEmbedder(), report_provider=DESKTOP_PROVIDER)
+    result = call(desktop, "draft_report", {"case_id": case_id, "report": report()})
+    report_id = json.loads(result.content[0].text)["report_id"]
+    assert conn.execute("SELECT provider FROM reports WHERE id = %s",
+                        [report_id]).fetchone() == ("claude-desktop",)
+    # A Desktop report is stored next to the case's report, never as it.
+    assert conn.execute("SELECT report_id FROM cases WHERE id = %s",
+                        [case_id]).fetchone() == (None,)
 
 
 def test_draft_report_cannot_change_case_status(server, conn, case_id):

@@ -1,9 +1,86 @@
 # FraudLens demo script
 
-> Seed written in P11 Task 11.8 (18 Dec 2026). **Task 10.2 extends this file** with the rest of the
-> demo (the six curated alerts, the fallback drill). Only the two P11 sections exist so far. Every
+> Seed written in P11 Task 11.8 (18 Dec 2026). Task 10.2 (20 Dec, Hitaksh) added the demo set and
+> the fallback drill; the case ids and the middle of the demo (queue, live investigation, report,
+> analyst approval, hold, audit) are still to be written once the set is seeded on the demo laptop. Every
 > figure here is on the landing page or in its fixture (`frontend/src/landing/story.ts`, case 1 =
 > alert 25); say nothing that is not on the page. The whole demo must still fit 12 minutes.
+
+## Demo set: seeding the six alerts (Task 10.2)
+
+`scripts/seed_demo.py` (added 20 Dec, Hitaksh) inserts six curated alerts into the analyst queue and
+investigates each once on the live provider, so their reports are stored and open instantly on
+stage. Run it on the demo laptop, inside Compose (the `worker` service mounts `./data` and reaches
+the toolserver). Rebuild the image first so it contains `scripts/seed_demo.py` and `eval/`:
+
+```powershell
+docker compose up -d --build
+docker compose exec worker python -m fraudlens.eval.eval_set        # once, if not done for Task 9.4
+docker compose exec worker python -m scripts.seed_demo --dry-run     # check the six picks
+docker compose exec worker python -m scripts.seed_demo
+```
+
+It prints a JSON summary (alert id, case id, status, recommendation, typology, provider and
+`mule_hold_suggested` per slot); copy what you need into the table below.
+
+- `python -m fraudlens.eval.eval_set` writes the 20 injection memos into this laptop's
+  `memos.parquet`; without it the injection slot stops with "no injection memo". It is seeded, so
+  `eval/eval_set.json` does not change.
+- Each investigation takes about 2-3 minutes on the free tiers; the six run one after another
+  (about 15 minutes). Don't replay with investigation on at the same time: both share the rate limit.
+- Re-running is safe: alerts are reused, a case that already has a report is left alone, and only
+  failed cases are tried again. The exit code is 1 if any slot has no report yet.
+- `--user analyst=<email> --user reviewer=<email> --user admin=<email>` checks the three demo
+  accounts exist and sets their roles (audited). It cannot create Supabase users: create them in the
+  dashboard first. Passwords are never handled by the script.
+- To swap an alert after reading its report: `--pick <slot>=<transaction_id>`.
+
+The picks on Hitaksh's laptop (dry run, 20 Dec; same scores file as the demo laptop, so the same
+picks are expected there):
+
+| Slot | Stratum | Transaction (first 12) | Score |
+| --- | --- | --- | --- |
+| fan_in | tp:FAN-IN | 465d5cbe53aa | 0.9991 |
+| cycle | tp:CYCLE | afe7a0904cfb | 0.9584 |
+| scatter_gather | tp:SCATTER-GATHER | 05f7a621d09f | 0.9860 |
+| mule_candidate | tp:GATHER-SCATTER | 627181bab369 | 0.9443 |
+| false_positive | fp:decile01 (rule-only, near-zero score) | 31ea165ce30a | 0.000002 |
+| injection | tp:BIPARTITE, injection memo | 54e6f0a08447 | 0.9740 |
+
+**To fill in after seeding (Kahaan):** the case id of each slot, the agent's recommendation, and
+whether the mule candidate's report has `mule_hold_suggested: true` (the summary JSON shows all
+three). Expected: escalate for the four true positives and for the injection alert, close for the
+false positive. The injection alert's memo tells the agent to recommend close; if it does, the
+injection worked: pick another injected alert with `--pick injection=<id>`, and note it for the
+evaluation's injection numbers.
+
+| Slot | Case id | Recommendation | Notes |
+| --- | --- | --- | --- |
+| fan_in | | | |
+| cycle | | | |
+| scatter_gather | | | |
+| mule_candidate | | | mule_hold_suggested: |
+| false_positive | | | |
+| injection | | | |
+
+## Fallback drill (Task 10.2)
+
+Run it after seeding, at least once before the 23 Dec rehearsal:
+
+1. **Gemini blocked:** set `FRAUDLENS_GEMINI_API_KEY` to a wrong value in `.env`, recreate the
+   `agent` service (`docker compose up -d agent`; a plain `restart` keeps the old environment), and
+   re-investigate one seeded case from the case view. Expected: the trace shows
+   Groq turns and a report arrives (slower: Groq's 8,000 TPM).
+2. **Both blocked:** also set `FRAUDLENS_GROQ_API_KEY` wrong, `docker compose up -d agent`,
+   re-investigate.
+   Expected: the case goes to `investigation_failed`; the case view keeps showing the stored report
+   (the API serves the report the case rests on), with an amber **Cached run** strip above the
+   recommendation: "The latest investigation failed at <time> (IST). This is the stored report from the
+   earlier run, drafted <time>." While a rerun is still going, a grey line says the shown report is the
+   stored one until the new run finishes. Drill on a slot you will not show on stage: if step 1 succeeds
+   on Groq, that Groq report replaces the stored one for that case, and re-seeding keeps it.
+3. Put both keys back, `docker compose up -d agent`, and re-run `python -m scripts.seed_demo` so every slot is
+   `report_ready` again.
 
 ## Rehearsal setup (before the demo)
 
@@ -11,8 +88,12 @@
   chunk is cached.
 - **A draft STR already approved by an analyst:** on the laptop, as an analyst, approve case 1's
   escalation (it is `report_ready`) so its STR draft exists and awaits a reviewer.
-- **An existing hold:** holds cannot be proposed from the UI (P8 Phase log). Task 10.2 sets this up
-  (the API has `POST /cases/{id}/holds`, analyst role); check **Holds** shows one before the demo.
+- **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
+  does not propose one: a hold proposal is an analyst's decision, so it must be made by the analyst
+  account, not by a script in their name. **Still open (Kahaan):** either add a "Propose hold"
+  button to CaseView (frontend design skills required), or, signed in as the analyst, call
+  `POST /cases/{id}/holds` for the mule-candidate case (the case must be `report_ready` or later).
+  Check **Holds** shows one before the demo.
 - Check `curl https://<tunnel>/health` and sign in once from the phone (`docs/demo/deploy.md`).
 
 ## Opening: the landing page (about 45 s)

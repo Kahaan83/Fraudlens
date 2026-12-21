@@ -153,6 +153,20 @@ def test_case_detail_names_the_cited_documents(client, world):
     assert (clause["clause_no"], clause["status"]) == ("8(2)", "current")
 
 
+def test_case_detail_names_the_report_the_case_rests_on(client, conn, world):
+    """A failed rerun keeps cases.report_id, so the case view can mark its report as cached."""
+    detail = client.get(f"/cases/{world['case']}", headers=world["headers"]["analyst"]).json()
+    assert detail["case"]["report_id"] is None  # the seed does not set it; the worker does
+    conn.execute("UPDATE cases SET report_id = (SELECT max(id) FROM reports WHERE case_id = %s)"
+                 " WHERE id = %s", [world["case"], world["case"]])
+    detail = client.get(f"/cases/{world['case']}", headers=world["headers"]["analyst"]).json()
+    assert detail["case"]["report_id"] == detail["report"]["id"]
+    conn.execute("UPDATE cases SET status = 'investigation_failed' WHERE id = %s", [world["case"]])
+    detail = client.get(f"/cases/{world['case']}", headers=world["headers"]["analyst"]).json()
+    assert detail["case"]["status"] == "investigation_failed"
+    assert detail["case"]["report_id"] == detail["report"]["id"]
+
+
 def test_case_detail_404(client, world):
     assert client.get("/cases/999999", headers=world["headers"]["analyst"]).status_code == 404
 
