@@ -4,7 +4,7 @@
   that has had at least 3 such deposits in the 7 days up to and including it. ₹50,000 is where
   RBI KYC Directions 2025 (commercial banks) para 21(5) requires identification of a walk-in
   customer, and para 21(6) names structuring below it.
-* ``IN-R2`` cash just under the ₹10 lakh report: a cash deposit of at least ₹1 lakh after which
+* ``IN-R2`` cash just under the ₹10 lakh report: a cash deposit of at least ₹50,000 after which
   the account's cash deposits in the trailing 30 days number at least 3 and total ₹9-10 lakh.
   PML Rules 2005 Rule 3, clause (A) makes cash over ₹10 lakh a month (integrally connected)
   reportable.
@@ -36,7 +36,7 @@ RULES = {
 }
 
 R1_LOW, R1_HIGH, R1_COUNT, R1_DAYS = 45_000, 50_000, 3, 7
-R2_MIN_DEPOSIT, R2_LOW, R2_HIGH, R2_COUNT, R2_DAYS = 100_000, 900_000, 1_000_000, 3, 30
+R2_MIN_DEPOSIT, R2_LOW, R2_HIGH, R2_COUNT, R2_DAYS = 50_000, 900_000, 1_000_000, 3, 30
 M1_SENDERS, M1_MIN_IN, M1_DRAIN, M1_HOURS, M1_MIN_OUT = 8, 50_000, 0.8, 48, 5_000
 
 
@@ -119,6 +119,9 @@ def score_window(transactions: Path, start: datetime, end: datetime) -> pa.Table
     con = duckdb.connect()
     try:
         tx = str(transactions).replace("\\", "/").replace("'", "''")
-        return con.execute(_sql(tx), {"start": start, "end": end}).fetch_arrow_table()
+        result = con.execute(_sql(tx), {"start": start, "end": end})
+        if hasattr(result, "to_arrow_table"):  # duckdb 2.x
+            return result.to_arrow_table()
+        return result.fetch_arrow_table()
     finally:
         con.close()

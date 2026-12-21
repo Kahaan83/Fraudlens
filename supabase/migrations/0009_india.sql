@@ -20,7 +20,7 @@ INSERT INTO rules (id, description, params, enabled) VALUES
     ('IN-R1', 'Structuring below Rs 50,000: 3+ branch cash deposits of Rs 45,000-49,999 in 7 days',
      '{"low":45000,"high":50000,"min_count":3,"days":7}'::jsonb, true),
     ('IN-R2', 'Cash just under the Rs 10 lakh report: 3+ cash deposits totalling Rs 9-10 lakh in 30 days',
-     '{"min_deposit":100000,"low":900000,"high":1000000,"min_count":3,"days":30}'::jsonb, true),
+     '{"min_deposit":50000,"low":900000,"high":1000000,"min_count":3,"days":30}'::jsonb, true),
     ('IN-M1', 'Mule pattern: 8+ senders in 48h and 80%+ of the money paid out again within 48h',
      '{"min_senders":8,"min_in":50000,"drain":0.8,"hours":48,"min_out":5000}'::jsonb, true)
 ON CONFLICT (id) DO NOTHING;

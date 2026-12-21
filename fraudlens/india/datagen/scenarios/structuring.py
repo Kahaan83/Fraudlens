@@ -102,9 +102,10 @@ class StructuringScenario(Scenario):
                 break
             self._deposit(acct, when, rupees)
             balance += rupees
-            if balance > p["pay_supplier_over"]:
+            pay_at = when + self.rint([2, 5]) * DAY_S
+            if balance > p["pay_supplier_over"] and pay_at < tb.end_ts:
                 who = suppliers[int(self.rng.integers(len(suppliers)))]
                 part = int(balance * self.runif([0.6, 0.8])) // 100 * 100
-                self.pay(acct, when + self.rint([2, 5]) * DAY_S, part * 100, who, "neft",
+                self.pay(acct, pay_at, part * 100, who, "neft",
                          f"NEFT/{self.ref()}/{self.ctx.cp_name(who)}/stock purchase")
                 balance -= part

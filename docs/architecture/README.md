@@ -17,10 +17,10 @@
 | Guardrails | 5.11 |
 | Evaluation, DevOps, demo safety | 5.12, 5.13, 5.14 |
 
-Proposals, not yet planned:
+Proposals:
 
 - [2026-12-21-indian-data-design.md](2026-12-21-indian-data-design.md): synthetic Indian transaction data
-  (UPI/IMPS/NEFT/RTGS, Indian thresholds and mule typologies) alongside IBM HI-Small, for after the 24 Dec review.
+  (UPI/IMPS/NEFT/RTGS, Indian thresholds and mule typologies) alongside IBM HI-Small; being built as P13.
 
 Code lives in `fraudlens/` (`agent`, `api`, `audit`, `corpus`, `detection`, `eval`, `replay`, `tools`, `worker`, `workflow`),
 `frontend/`, `ml/` and `supabase/migrations/`.

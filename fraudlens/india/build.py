@@ -18,8 +18,9 @@ Writes, under ``<out>/processed/`` (the same names the tools, replay and evaluat
 
 and, outside ``processed/`` so no tool can read them:
 
-* ``labels/membership.parquet``: ``transaction_id, scenario_type, label`` for every transfer a
-  planted scenario made (evaluation only, like IBM's patterns file).
+* ``labels/membership.parquet``: ``transaction_id, scenario_type, typology, label`` for every
+  transfer a planted scenario made (evaluation only, like IBM's patterns file; ``typology`` is
+  the expected report label: MULE, STRUCTURING or NONE).
 * ``labels/truth.parquet``: one row per planted account (``account_key``, scenario, expected
   disposition, planted signals).
 
@@ -172,6 +173,15 @@ def is_suspicious(scenario_type: str | None) -> bool:
     return scenario_type is not None and scenario_type.startswith(SUSPICIOUS)
 
 
+def expected_typology(scenario_type: str) -> str:
+    """The report typology a planted scenario should get (the eval's typology ground truth)."""
+    if scenario_type.startswith("structuring.under_"):
+        return "STRUCTURING"
+    if is_suspicious(scenario_type):
+        return "MULE"
+    return "NONE"
+
+
 def transactions(ctx: GenContext, ledger: FinalLedger) -> tuple[pa.Table, pa.Table, pa.Table]:
     """(transactions, memos, membership): one transaction row per transfer group."""
     cols = ledger.cols
@@ -235,6 +245,7 @@ def transactions(ctx: GenContext, ledger: FinalLedger) -> tuple[pa.Table, pa.Tab
         [("timestamp", "ascending"), ("transaction_id", "ascending")])
     memos = pa.table({"transaction_id": memo_ids, "memo": memo_text, "is_injection": memo_inj})
     membership = pa.table({"transaction_id": member_ids, "scenario_type": member_type,
+                           "typology": [expected_typology(t) for t in member_type],
                            "label": pa.array(member_label, pa.int32())})
     return tx, memos, membership
 

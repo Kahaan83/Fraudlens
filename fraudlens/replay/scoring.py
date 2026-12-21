@@ -112,7 +112,10 @@ def _insert(conn, row: tuple, rule_ids: list[str], model: str,
         "INSERT INTO alerts (transaction_id, ts, score, rule_ids, model_version, sender_key,"
         " dataset) VALUES (%s, %s, %s, %s::text[], %s, %s, %s)"
         " ON CONFLICT (transaction_id) DO NOTHING RETURNING id",
-        [tx_id, ts, float(score), rule_ids, model, sender_key, dataset],
+        # The Indian dataset has no model score (its scores file counts rule hits), so its
+        # alerts store none and sort after IBM's in the score-ordered queue.
+        [tx_id, ts, float(score) if dataset == "ibm" else None, rule_ids, model, sender_key,
+         dataset],
     ).fetchone()
     return None if found is None else found[0]
 
