@@ -156,3 +156,16 @@ test("on a phone the filters sit behind a Filters button", async () => {
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByRole("group", { name: "Filter by status" })).toBeInTheDocument();
 });
+
+test("tags Indian-dataset alerts and shows no score for them", async () => {
+  const INDIA = alert({ id: 11, transaction_id: "TX-IN-11", score: null, rule_ids: ["IN-M1"],
+    model_version: "fl-india-rules-v1", dataset: "india", typology: "MULE" });
+  server.use(http.get("*/api/alerts", () => HttpResponse.json({ items: [READY, INDIA], next_cursor: null })));
+  renderQueue();
+  const row = (await screen.findByText("TX-IN-11")).closest("tr")!;
+  expect(within(row).getByText("India")).toBeInTheDocument();
+  expect(within(row).getByText("IN-M1")).toBeInTheDocument();
+  expect(within(row).getByText("Mule")).toBeInTheDocument();
+  const ibm = (await screen.findByText("TX-0007")).closest("tr")!;
+  expect(within(ibm).queryByText("India")).not.toBeInTheDocument();
+});

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     data_dir: Path = REPO / "data"
     work_dir: Path = REPO / "work"
     models_dir: Path = REPO / "models"
+    # The synthetic Indian dataset (P13, built by ``python -m fraudlens.india.build``). When set,
+    # the evidence tools read it next to IBM's data, and replay can run it with --dataset india.
+    india_data_dir: Path | None = None
 
     # Stores. The defaults are local development values, not secrets.
     database_url: str = "postgresql://postgres:postgres@localhost:5432/fraudlens"

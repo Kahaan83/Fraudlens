@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -29,7 +30,13 @@ import anyio
 import jsonschema
 import psycopg
 
-from fraudlens.agent.prompts import PROMPT_SHA256, PROMPT_VERSION, SYSTEM_PROMPT, wrap_tool_result
+from fraudlens.agent.prompts import (
+    PROMPT_SHA256,
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    system_prompt,
+    wrap_tool_result,
+)
 from fraudlens.agent.providers.base import (
     AssistantTurn,
     LLMProvider,
@@ -42,6 +49,8 @@ from fraudlens.agent.providers.base import (
 from fraudlens.agent.report_schema import lift_nested_fields
 from fraudlens.audit import log as audit
 from fraudlens.tools.server import TOOL_HIDDEN_PARAMS
+
+log = logging.getLogger(__name__)
 
 AGENT_TOOLS = (
     "get_transactions", "get_network", "get_customer_profile", "search_regulations",
@@ -123,6 +132,9 @@ class _Run:
         self.schemas: dict[str, dict] = {}
         self.provider_name = getattr(provider, "name", "unknown")
         self.model = getattr(provider, "model", "unknown")
+        self.dataset = "ibm"
+        self.prompt, self.prompt_version, self.prompt_sha256 = (
+            SYSTEM_PROMPT, PROMPT_VERSION, PROMPT_SHA256)
 
     # --- bookkeeping ---------------------------------------------------------------------
 
@@ -198,8 +210,8 @@ class _Run:
                 "tool_call_id": row_id, "step": self.steps, "tool": call.name,
                 "args_sha256": _sha256(args), "result_bytes": summary["bytes"],
                 "is_error": is_error, "latency_ms": latency_ms, "provider": turn.provider,
-                "model": turn.model, "prompt_version": PROMPT_VERSION,
-                "prompt_sha256": PROMPT_SHA256,
+                "model": turn.model, "prompt_version": self.prompt_version,
+                "prompt_sha256": self.prompt_sha256,
             })
         return row_id
 
@@ -209,7 +221,7 @@ class _Run:
         self.conn.execute(
             "UPDATE reports SET provider = %s, model = %s, prompt_version = %s"
             " WHERE id = %s AND case_id = %s",
-            [turn.provider, turn.model, PROMPT_VERSION, report_id, self.case_id],
+            [turn.provider, turn.model, self.prompt_version, report_id, self.case_id],
         )
 
     def save_needs_more_info(self, reason: str) -> int:
@@ -233,7 +245,7 @@ class _Run:
         (report_id,) = self.conn.execute(
             "INSERT INTO reports (case_id, body, prompt_version, provider, model, valid, errors)"
             " VALUES (%s, %s, %s, %s, %s, false, %s) RETURNING id",
-            [self.case_id, json.dumps(body), PROMPT_VERSION, self.provider_name, self.model,
+            [self.case_id, json.dumps(body), self.prompt_version, self.provider_name, self.model,
              json.dumps(self.errors)],
         ).fetchone()
         return report_id
@@ -259,7 +271,12 @@ class _Run:
             " WHERE c.id = %s", [self.case_id],
         ).fetchone()
         alert = ""
-        if row is not None:
+        if row is not None and self.dataset == "india":
+            ts, _, rules = row
+            alert = (f" The alert was raised at {ts.isoformat() if ts else 'unknown time'}"
+                     f" by rule hits {', '.join(rules or []) or 'none'} (no model score for"
+                     " this dataset).")
+        elif row is not None:
             ts, score, rules = row
             alert = (f" The alert was raised at {ts.isoformat() if ts else 'unknown time'}"
                      f" with model score {score_text(score)}"
@@ -267,11 +284,24 @@ class _Run:
         return (f"Investigate the alerted account SUBJECT.{alert} Gather the evidence you need, "
                 "then call draft_report.")
 
+    def load_dataset(self) -> None:
+        """Pick the prompt for the alert's dataset (P13); IBM when the alert says nothing else."""
+        try:
+            row = self.conn.execute(
+                "SELECT a.dataset FROM cases c JOIN alerts a ON a.id = c.alert_id WHERE c.id = %s",
+                [self.case_id]).fetchone()
+        except Exception:  # a database without migration 0009
+            log.warning("could not read the alert's dataset for case %s; using IBM", self.case_id)
+            row = None
+        self.dataset = "india" if row is not None and row[0] == "india" else "ibm"
+        self.prompt, self.prompt_version, self.prompt_sha256 = system_prompt(self.dataset)
+
     async def run(self) -> InvestigationResult:
+        self.load_dataset()
         await self.load_tools()
         self.audit("agent.investigation_started", {
             "provider": self.provider_name, "model": self.model,
-            "prompt_version": PROMPT_VERSION, "prompt_sha256": PROMPT_SHA256,
+            "prompt_version": self.prompt_version, "prompt_sha256": self.prompt_sha256,
             "tools": [s.name for s in self.specs], "max_tool_calls": self.max_tool_calls,
             "timeout_s": self.timeout_s,
         })
@@ -285,7 +315,7 @@ class _Run:
             t0 = time.monotonic()
             try:
                 turn = await anyio.to_thread.run_sync(
-                    self.provider.complete, SYSTEM_PROMPT, messages, self.specs)
+                    self.provider.complete, self.prompt, messages, self.specs)
             except ProviderError as e:
                 self.audit("agent.investigation_failed", {
                     "error": f"{type(e).__name__}: {e}"[:500], "steps": self.steps})

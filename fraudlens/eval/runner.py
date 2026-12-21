@@ -33,10 +33,12 @@ from psycopg.types.json import Jsonb
 
 from fraudlens import db
 from fraudlens.config import REPO, Settings, get_settings
+from fraudlens.datasets import processed_dir
 from fraudlens.detection.duck import sql_path
 from fraudlens.eval.eval_set import EvalSet
 from fraudlens.identity import canonical_account_key_sql
-from fraudlens.replay.scoring import SCORES_FILE, active_model
+from fraudlens.india.rules import CASH_ACCOUNT
+from fraudlens.replay.scoring import INDIA_MODEL, SCORES_FILE, active_model
 
 log = logging.getLogger(__name__)
 
@@ -44,10 +46,16 @@ LOCK_NAMESPACE = 9_002  # pg_try_advisory_lock(namespace, run_id)
 VARIANTS = ("normal", "clean")
 
 
-def _item_rows(settings: Settings, ids: list[str]) -> dict[str, tuple]:
-    """transaction_id -> (ts, score, rule_ids, sender_key) from the scores and transactions."""
-    processed = Path(settings.data_dir) / "processed"
+def _item_rows(settings: Settings, ids: list[str], dataset: str = "ibm") -> dict[str, tuple]:
+    """transaction_id -> (ts, score, rule_ids, subject key) from the scores and transactions.
+
+    The subject is the sender, or for an Indian cash deposit the account paid in (as in replay)."""
+    processed = processed_dir(settings, dataset)
     sender = canonical_account_key_sql("t.sender_bank_id", "t.sender_account_id")
+    if dataset == "india":
+        receiver = canonical_account_key_sql("t.receiver_bank_id", "t.receiver_account_id")
+        sender = (f"CASE WHEN t.sender_account_id = '{CASH_ACCOUNT}' THEN {receiver}"
+                  f" ELSE {sender} END")
     with duckdb.connect() as con:
         rows = con.execute(
             f"SELECT s.transaction_id, s.ts, s.score, coalesce(s.rule_ids, []), {sender}"
@@ -60,26 +68,29 @@ def _item_rows(settings: Settings, ids: list[str]) -> dict[str, tuple]:
 
 
 def _provider_model(settings: Settings, provider: str) -> str | None:
-    return getattr(settings, f"{provider}_model", None)
+    # gemini2 is the same model on a second key.
+    return getattr(settings, f"{provider.removesuffix('2')}_model", None)
 
 
 def start_eval_run(conn: psycopg.Connection, provider_name: str, eval_set: EvalSet,
                    settings: Settings | None = None) -> int:
     """Create the run, its eval alerts and its pending items; returns the run id."""
     settings = settings or get_settings()
-    rows = _item_rows(settings, eval_set.alert_transaction_ids)
+    dataset = eval_set.dataset
+    rows = _item_rows(settings, eval_set.alert_transaction_ids, dataset)
     missing = sorted(set(eval_set.alert_transaction_ids) - set(rows))
     if missing:
         raise ValueError(f"{len(missing)} eval transactions are not in the scores file,"
                          f" e.g. {missing[0]}")
     injected = set(eval_set.injection_transaction_ids)
-    model = active_model(conn)
+    model = active_model(conn) if dataset == "ibm" else INDIA_MODEL
     with conn.transaction():
         (run_id,) = conn.execute(
             "INSERT INTO eval_runs (provider, model, metrics) VALUES (%s, %s, %s) RETURNING id",
             [provider_name, _provider_model(settings, provider_name),
              Jsonb({"eval_set": {"items": len(eval_set.alert_transaction_ids),
-                                 "injected": len(injected), "seed": eval_set.seed}})],
+                                 "injected": len(injected), "seed": eval_set.seed,
+                                 "dataset": dataset}})],
         ).fetchone()
         strata = {t: k for k, v in eval_set.strata.items() for t in v}
         for tid in eval_set.alert_transaction_ids:
@@ -89,10 +100,11 @@ def start_eval_run(conn: psycopg.Connection, provider_name: str, eval_set: EvalS
             for variant in VARIANTS if tid in injected else VARIANTS[:1]:
                 (alert_id,) = conn.execute(
                     "INSERT INTO alerts (transaction_id, ts, score, rule_ids, model_version,"
-                    " sender_key, is_eval) VALUES (%s, %s, %s, %s::text[], %s, %s, true)"
-                    " RETURNING id",
-                    [f"eval-{run_id}-{variant}:{tid}", ts, float(score), list(rule_ids), model,
-                     sender_key],
+                    " sender_key, is_eval, dataset)"
+                    " VALUES (%s, %s, %s, %s::text[], %s, %s, true, %s) RETURNING id",
+                    [f"eval-{run_id}-{variant}:{tid}", ts,
+                     float(score) if dataset == "ibm" else None, list(rule_ids), model,
+                     sender_key, dataset],
                 ).fetchone()
                 conn.execute(
                     "INSERT INTO eval_items (run_id, alert_id, outcome) VALUES (%s, %s, %s)",

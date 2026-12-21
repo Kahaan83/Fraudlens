@@ -73,3 +73,7 @@ extend-exclude = ["ml", "*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Adapted from MuleScope (MIT); keeps upstream's 160-character lines so diffs against it stay small.
+"fraudlens/india/datagen/**" = ["E501"]
