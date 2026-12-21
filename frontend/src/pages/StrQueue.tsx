@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 
 import { api, ApiError, type Schemas } from "../lib/api";
 import { istTime } from "../lib/format";
+import { useIsPhone } from "../lib/useIsPhone";
 
 type StrSummary = Schemas["StrSummary"];
 
@@ -14,6 +15,7 @@ const FILTERS: [string, string][] = [["draft", "Waiting for sign-off"], ["signed
 type Loaded = { key: string; items: StrSummary[]; error: string | null };
 
 export function StrQueue() {
+  const phone = useIsPhone();
   const [params, setParams] = useSearchParams();
   const filter = params.get("status") ?? "draft";
   const navigate = useNavigate();
@@ -51,6 +53,36 @@ export function StrQueue() {
         ))}
       </div>
 
+      {phone ? (
+        <div aria-busy={current === null}>
+          {current === null && <p className="muted">Loading STRs&hellip;</p>}
+          {current?.error && (
+            <div className="row-error" role="alert">
+              <span>STRs did not load: {current.error}</span>
+              <button type="button" className="btn" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+            </div>
+          )}
+          {current && !current.error && current.items.length === 0 && (
+            <p className="muted">{filter === "draft" ? "No drafts are waiting for sign-off." : "No STRs with this status."}</p>
+          )}
+          <ul className="alert-cards" aria-label="STR drafts">
+            {current?.items.map((s) => (
+              <li key={s.id} className="alert-card">
+                <div className="ac-top">
+                  <span className={`status str-${s.status}`}><span className="dot" aria-hidden="true" />{STR_STATUS[s.status] ?? s.status}</span>
+                  <Link className="id ac-link" to={`/str/${s.id}`} state={back}>STR {s.id}</Link>
+                </div>
+                <div className="ac-meta muted">
+                  <span>Prepared by {s.prepared_by ?? "–"}</span>
+                  <span className="tn">{istTime(s.created_at)}</span>
+                  {s.signed_off_by && <span>Signed off by {s.signed_off_by}</span>}
+                </div>
+                <Link className="id ac-case" to={`/cases/${s.case_id}`}>Case {s.case_id}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
       <div className="table-card">
         <table aria-label="STR drafts" aria-busy={current === null}>
           <thead>
@@ -94,6 +126,7 @@ export function StrQueue() {
           </tbody>
         </table>
       </div>
+      )}
     </main>
   );
 }

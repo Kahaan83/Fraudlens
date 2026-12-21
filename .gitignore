@@ -22,3 +22,7 @@ Thumbs.db
 .ruff_cache/
 *.egg-info/
 *.tsbuildinfo
+
+# design-taste-frontend gate runs: keep only the waivers
+frontend/.taste-skill/*
+!frontend/.taste-skill/waivers.json

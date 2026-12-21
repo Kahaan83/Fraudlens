@@ -8,6 +8,7 @@ import time
 
 import redis
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from fraudlens.api.deps import _pool
@@ -41,6 +42,7 @@ class RedactTokenFilter(logging.Filter):
 
 
 logging.getLogger("uvicorn.access").addFilter(RedactTokenFilter())
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="FraudLens API")
 
@@ -48,11 +50,41 @@ app = FastAPI(title="FraudLens API")
 @app.middleware("http")
 async def server_timing(request: Request, call_next):
     """Time spent inside the API, as a Server-Timing header the browser's devtools show: tells
-    a slow database apart from a slow network or proxy."""
+    a slow database apart from a slow network or proxy.
+
+    It also turns an unhandled error into a JSON 500 here, inside CORSMiddleware: Starlette's own
+    500 is built outside every middleware, so it carried no CORS header and a cross-origin browser
+    showed "Failed to fetch" instead of the error."""
     start = time.perf_counter()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        response = JSONResponse(
+            {"detail": "Internal server error", "error": "InternalError"}, status_code=500
+        )
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - start) * 1000:.1f}"
     return response
+
+
+def add_cors(app: FastAPI, origins: list[str]) -> None:
+    """Let the deployed frontend (another origin) call this API from a browser. Nothing is added
+    for an empty list, so a local run behind the Vite proxy is unchanged. Origins are trimmed and
+    lose any trailing slash: the browser's Origin header has neither, so `https://x.app/` in the
+    env would otherwise never match."""
+    origins = [o.strip().rstrip("/") for o in origins if o.strip()]
+    if not origins:
+        return
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Server-Timing"],
+    )
+
+
+add_cors(app, get_settings().cors_origins)
 
 for module in (alerts, cases, events, str_router, admin, eval, demo, holds):
     app.include_router(module.router)

@@ -27,6 +27,24 @@ Cross-checks (the code never reads labels; this check is done in analysis only):
 - The real file's headers carry suffixes (`FAN-OUT:  Max 16-degree Fan-Out`) and its bank ids are
   zero-padded (`021174`). Both are handled and covered by tests.
 
+## Detection coverage by payment format (limitation), 18 Dec 2026
+
+From `docs/ml/phase010/final_metrics.json` (selected model `fl-xgb-graph-9b5806c1`, threshold 0.133 chosen on
+validation, primary_test scored once):
+
+| Payment format | Positives | Alerts at threshold | True positives | Recall |
+|---|---:|---:|---:|---:|
+| ACH | 834 | 1,262 | 463 | 0.555 |
+| Cheque | 60 | 0 | 0 | 0 |
+| Credit Card | 33 | 0 | 0 | 0 |
+| Cash | 19 | 0 | 0 | 0 |
+| Bitcoin | 10 | 2 | 0 | 0 |
+
+No detector catches non-ACH laundering: 0 of 122 non-ACH positives at the threshold. Rules R1-R3 add 7 primary_test
+positives in total, and graph features didn't change the picture. tail_stress is all ACH (655 positives), so it can't
+test this. The agent evaluation below inherits this: its alerts come from this detector, so its numbers describe
+ACH-heavy alerts. Report it as a limitation; building a non-ACH detector is out of scope for the 24 Dec review.
+
 ## First live investigation (Task 4.3 Step 4), 15 Dec 2026
 
 Compose on Kahaan's laptop against Supabase, `docker compose exec worker python -m fraudlens.worker.tasks investigate 1`.

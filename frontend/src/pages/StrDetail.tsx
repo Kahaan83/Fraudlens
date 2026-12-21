@@ -5,6 +5,7 @@ import { api, ApiError, type Schemas } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { istTime, sentenceCase } from "../lib/format";
 import { openPrintable } from "../lib/printable";
+import { usePinnedBar } from "../lib/usePinnedBar";
 import { STR_STATUS } from "./StrQueue";
 
 type StrOut = Schemas["StrOut"];
@@ -35,6 +36,7 @@ function errorText(e: unknown) {
 export function StrDetail() {
   const { id = "" } = useParams();
   const me = useMe();
+  const { phone, barRef, bannerRef } = usePinnedBar();
   const backTo = (useLocation().state as { from?: string } | null)?.from ?? "/str";
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -75,6 +77,12 @@ export function StrDetail() {
   const canAct = me.role === "reviewer" && str.status === "draft";
   const ownEscalation = str.prepared_by !== null && str.prepared_by === me.email;
 
+  let fourEyesLine = "Sign-off is recorded under your name in the audit log.";
+  if (ownEscalation) fourEyesLine = "You approved this escalation, so another reviewer must sign it off (four-eyes rule).";
+  else if (phone) fourEyesLine = str.prepared_by
+    ? `${str.prepared_by} approved this escalation. You sign it off as the second reviewer (four-eyes rule).`
+    : "A second reviewer signs this off (four-eyes rule).";
+
   async function decide(payload: Record<string, unknown>) {
     setBusy(true);
     setProblem(null);
@@ -102,6 +110,13 @@ export function StrDetail() {
       setPrintError(errorText(e));
     }
   }
+
+  const conflict = problem?.kind === "conflict" && (
+    <div className="banner" role="alert" ref={bannerRef}>
+      <span>This case changed since you opened the STR. Reload to see the latest before you sign.</span>
+      <button type="button" className="btn" onClick={reload}>Reload STR</button>
+    </div>
+  );
 
   return (
     <main className="case">
@@ -142,7 +157,7 @@ export function StrDetail() {
             <thead><tr><th scope="col">Reference</th><th scope="col">Time</th><th scope="col">Description</th></tr></thead>
             <tbody>
               {body.transactions.map((t) => (
-                <tr key={t.reference}><td className="id">{t.reference}</td><td className="tn">{t.ts.replace("T", " ").slice(0, 16)}</td><td>{t.description}</td></tr>
+                <tr key={t.reference}><td className="id" data-label="Reference">{t.reference}</td><td className="tn" data-label="Time">{t.ts.replace("T", " ").slice(0, 16)}</td><td data-label="Description">{t.description}</td></tr>
               ))}
             </tbody>
           </table>
@@ -164,13 +179,9 @@ export function StrDetail() {
         </section>
       </article>
 
-      <footer className="decide">
-        {problem?.kind === "conflict" && (
-          <div className="banner" role="alert">
-            <span>This case changed since you opened the STR. Reload to see the latest before you sign.</span>
-            <button type="button" className="btn" onClick={reload}>Reload STR</button>
-          </div>
-        )}
+      {phone && conflict}
+      <footer className="decide" ref={barRef}>
+        {!phone && conflict}
         {problem?.kind === "error" && <p className="form-error" role="alert">The decision was not saved: {problem.text}</p>}
         {printError && <p className="form-error" role="alert">The printable copy did not load: {printError}</p>}
 
@@ -191,9 +202,7 @@ export function StrDetail() {
               {!canAct && (str.status === "draft"
                 ? "A reviewer signs off drafts."
                 : str.status === "signed_off" ? "Signed off." : "Returned to the analyst.")}
-              {canAct && (ownEscalation
-                ? "You approved this escalation, so another reviewer must sign it off (four-eyes rule)."
-                : "Sign-off is recorded under your name in the audit log.")}
+              {canAct && fourEyesLine}
             </p>
             <button type="button" className="btn" onClick={() => void printable()}>Open printable copy</button>
             {canAct && <button type="button" className="btn" onClick={() => { setReturning(true); setProblem(null); }}>Return to analyst</button>}

@@ -39,3 +39,33 @@ test("identical GETs in flight share one request, later ones fetch again", async
   await api.get("/alerts");
   expect(calls).toBe(2);
 });
+
+describe("API_BASE", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+
+  test("defaults to the /api prefix the dev server forwards", async () => {
+    vi.stubEnv("VITE_API_BASE", "");
+    vi.resetModules();
+    expect((await import("./api")).API_BASE).toBe("/api");
+  });
+
+  test("uses VITE_API_BASE when set", async () => {
+    vi.stubEnv("VITE_API_BASE", "https://tunnel.example.com");
+    vi.resetModules();
+    const fresh = await import("./api");
+    expect(fresh.API_BASE).toBe("https://tunnel.example.com");
+    let url = "";
+    server.use(http.get("https://tunnel.example.com/users/me", ({ request }) => {
+      url = request.url;
+      return HttpResponse.json({ ok: true });
+    }));
+    await fresh.api.get("/users/me");
+    expect(url).toBe("https://tunnel.example.com/users/me");
+  });
+
+  test("drops trailing slashes so paths do not get a double slash", async () => {
+    vi.stubEnv("VITE_API_BASE", "https://tunnel.example.com//");
+    vi.resetModules();
+    expect((await import("./api")).API_BASE).toBe("https://tunnel.example.com");
+  });
+});

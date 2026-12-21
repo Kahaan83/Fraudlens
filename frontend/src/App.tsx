@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { RequireRole } from "./components/RequireRole";
@@ -14,9 +15,20 @@ import { Login } from "./pages/Login";
 import { StrDetail } from "./pages/StrDetail";
 import { StrQueue } from "./pages/StrQueue";
 
+const Landing = lazy(() => import("./landing/Landing"));
+
+function LandingPage() {
+  return (
+    <Suspense fallback={<StatusScreen title="Loading" />}>
+      <Landing />
+    </Suspense>
+  );
+}
+
 function Home() {
   const { state } = useAuth();
   if (state.status === "loading") return <StatusScreen title="Loading" />;
+  if (state.status === "signed-out") return <LandingPage />;
   if (state.status !== "ready") return <Navigate to="/login" replace />;
   return <Navigate to={roleHome(state.me.role)} replace />;
 }
@@ -28,6 +40,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<LandingPage />} />
         <Route element={<Shell />}>
           <Route path="/alerts" element={<RequireRole roles={["analyst", "admin"]}><AlertQueue /></RequireRole>} />
           <Route path="/cases/:id" element={<RequireRole roles={["analyst", "reviewer", "admin"]}><CaseView /></RequireRole>} />
