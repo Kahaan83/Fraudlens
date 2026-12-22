@@ -164,8 +164,8 @@ Signed in as the **analyst**.
 the score alone yet (it caught 25 of 30 laundering cases, the score 29), it named the pattern right in 5 of 27,
 and most of the false alarms it closed were easy ones.
 
-The app's **Evaluation** page shows the same run as the Trust page (run 7), once the stack is rebuilt from
-`master`. Check that it says "Run 7" before you open it on stage.
+The app's **Evaluation** page shows the same run as the Trust page (run 7) (stack rebuilt from
+`master` on 22 Dec). Check that it says "Run 7" before you open it on stage.
 
 ## Phone sign-off
 
