@@ -197,5 +197,5 @@ fills `docs/eval/results.md` and writes a 30-citation sample for manual marking.
   certified FIU-IND or NCRP formats, and nothing is filed.
 - **Mule-hold clocks** skip weekends only; national and bank holidays are not modelled. The
   directions cover banks, not NBFCs.
-- **Small timed study.** The efficiency study is 20 alerts worked by two people, reported as a small
+- **Small timed study.** The efficiency study (not run yet) is 10 alerts, each worked by two people, reported as a small
   sample.

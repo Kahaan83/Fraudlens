@@ -56,9 +56,12 @@ Checked on arxiv.org on 20 Dec 2026. All three ids exist.
 | 2609.37155 | Shahbazi et al., "Explainable and Trustworthy AI for Anti-Money Laundering: A Graph-based Hybrid Framework for Real-World Financial Crime Detection" (cs.CE) | 29 Sep 2026 |
 | 2503.24259 | Deprez et al., "Advances in Continual Graph Learning for Anti-Money Laundering Systems: A Comprehensive Review" (cs.LG) | 31 Mar 2025 |
 
-**Still to do (Kahaan, who has the proposal):** compare these titles with what the proposal says
-each id is. If the proposal cites the IBM dataset by either of the two later ids, change it to
-2306.16424. If it describes them as something other than the titles above, fix the description.
+**Compared with the proposal on 22 Dec 2026.** Its Data section cites the IBM dataset by the two later
+ids, which are other papers. **Still to do (Kahaan):** change both links to
+`https://arxiv.org/pdf/2306.16424`:
+
+- "The core dataset is ... HI-Small variant" links to 2609.37155;
+- "Pattern labels: it marks eight laundering patterns" links to 2503.24259.
 
 ## 5. Numbers to quote, and limitations to state
 

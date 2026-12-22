@@ -571,3 +571,11 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Trust page moved from run 3 to run 7 (agent v3). The v1 row is gone because it was scored on other alerts; the page says that v2 had higher recall on its own set, and that the run used more than one free Gemini key.
 - Live re-index run 22 Dec after the tests passed (99 embedded, 1,724 clauses, 568 withdrawn). Checked after: a quote from the 2024 directions is refused as withdrawn, one from the 2026 directions is accepted, and the citations of demo cases 230-235 all still pass.
 - Merged via PR #39 (b416a99); Compose rebuilt from it on 22 Dec. Checked: api, worker, agent, beat and toolserver share image 9d83a6df0b19 with no restarts; prompt v3 (sha 0708d8dd); `/health` ok; `GET /eval/latest`'s query returns run 7; cases 230-235 are report_ready and their citations pass; the toolserver sees `/data/india`. Not checked: pages behind sign-in, and "Investigate again" on a live case. The previous image is kept as `fraudlens-python:pre-pr39`.
+
+## 22 Dec 2026: timed study prepared, citation first pass (Kahaan, `build/p9-timed-study`)
+
+- Finding: the app has no raw-data view (`EvidenceTabs` shows the agent's own timeline), so the by-hand half of the timed study cannot use it. Ruling: `scripts/timed_study.py` writes raw packs per alert from the label-free `txn` view, without shape flags; no change to the app this close to the demo.
+- Ruling: 10 run 7 alerts, seed 24, 3 laundering and 2 false alarms per set, injected and memo-suppressed variants left out, not filtered on the agent's answer. Labels go to a separate key, opened after scoring.
+- Verified: packs built on the demo laptop (10 cases, none newer than the case's as-of time, no label in the case pages); `pytest tests/test_timed_study.py` 2 passed; `ruff check scripts tests` clean. Full test suite not run (nothing existing changed).
+- Citation sample: an AI first pass over all 90 rows is in `docs/eval/citation_first_pass.md`. `supports_ok` stays blank, because the metric is reported as a manual check. 29 of run 7's 30 sampled citations are the general duty to report.
+- Proposal: both arXiv links in its Data section point to other papers; see `docs/proposal-updates.md` section 4.
