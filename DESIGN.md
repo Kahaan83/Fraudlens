@@ -269,7 +269,9 @@ The five public pages and sign-in share the live `NightSky` scene (three.js, one
 static fallback, reduced motion respected), a warm glow layer and grain. The home hero's right
 side is the transfer drum (`Drum.tsx`): twelve real transfers from the scored test split on a CSS
 3D cylinder, turned by wheel or drag over it and by arrow keys when focused, eased by a critically
-damped spring, never by page scroll.
+damped spring, never by page scroll. In the stacked layout (860px and under) and on touch screens the
+drum lies on its side: a sideways swipe turns it one card at a time, both neighbours peek in at the
+edges, and a vertical swipe always scrolls the page.
 
 ## Do's and Don'ts
 
