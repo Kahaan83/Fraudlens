@@ -600,3 +600,4 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Verified: audit chain ok (7,092 events); cases 1 and 230-235, STR 1 and hold 1 unchanged; new tests plus the holds, cases, STR, NCRP, audit and seed tests pass (121); Mule holds and the filled queue tabs checked signed in as analyst at 1440 px; reviewer and admin endpoints return 200, pages not looked at.
 - App tables except `regulation_chunks` were copied to Kahaan's `work/backup-2026-12-22/` first.
 - Alert queue: the 64-character transaction id is cut with an ellipsis (full id in the tooltip), because it pushed Status out of view at 1440 px.
+- Fixed: Mule holds offered "Open NCRP pack" on every released or archived hold, but one released without a referral has no pack (409). The button now follows `referred_at`.

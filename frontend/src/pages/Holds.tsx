@@ -26,8 +26,6 @@ const EVENT_LABELS: Record<HoldEvent, string> = {
 };
 const ROLE_NAMES: Record<string, string> = { analyst: "an analyst", reviewer: "a reviewer", admin: "an admin" };
 const TONE_WORDS = { ok: "On time", soon: "Due soon", overdue: "Overdue" } as const;
-// The pack exists once the bank refers the hold (the API answers 409 before that).
-const REFERRED: Hold["state"][] = ["referred_ncrp", "release_due", "released", "archived"];
 
 function errorText(e: unknown) {
   return e instanceof ApiError ? e.detail : "Could not reach the FraudLens API.";
@@ -213,7 +211,8 @@ function HoldCard({ detail, role, now, onChanged }: { detail: Detail; role: Role
                 title={early ? "Release opens on the date above" : undefined} onClick={() => start(e)}>{EVENT_LABELS[e]}</button>
             );
           })}
-          {REFERRED.includes(hold.state) && (
+          {/* The pack exists only for a hold the bank referred; one released directly has none (409). */}
+          {hold.referred_at !== null && (
             <button type="button" className="btn" onClick={() => openPrintable(`/holds/${hold.id}/ncrp.html`).catch((e) => setProblem(errorText(e)))}>
               Open NCRP pack
             </button>

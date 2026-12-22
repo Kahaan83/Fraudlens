@@ -122,6 +122,16 @@ test("referred holds link to the NCRP pack", async () => {
   await vi.waitFor(() => expect(open).toHaveBeenCalledWith("blob:ncrp-5", "_blank"));
 });
 
+test("a released hold offers the NCRP pack only if it was referred", async () => {
+  serve([hold({ id: 8, state: "released", released_at: plus(-24) }),
+    hold({ id: 9, account_key: "8000REF90", state: "released", referred_at: plus(-800), released_at: plus(-24) })], {});
+  renderBoard("analyst");
+  const direct = (await screen.findByText("8000ABC10")).closest("article")!;
+  expect(within(direct).queryByRole("button", { name: "Open NCRP pack" })).not.toBeInTheDocument();
+  const referred = screen.getByText("8000REF90").closest("article")!;
+  expect(within(referred).getByRole("button", { name: "Open NCRP pack" })).toBeInTheDocument();
+});
+
 test("release stays disabled until the release date on the demo clock", async () => {
   serve([hold({ id: 6, state: "referred_ncrp", referred_at: plus(-24), release_due: plus(720) }),
     hold({ id: 7, account_key: "8000DUE70", state: "release_due", referred_at: plus(-800), release_due: plus(-56) })],
