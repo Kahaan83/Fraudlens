@@ -18,7 +18,7 @@ interface EvalMetrics {
   typology?: { denominator: number; correct: number; accuracy: Rate; per_typology: Record<string, { n: number; correct?: number }> };
   citations?: {
     citations: number; valid: number; auto_validity: Rate; errors: Record<string, number>;
-    manual: { sample: number; marked: number; supports: number; supports_rate: Rate };
+    manual: { sample: number; marked: number; marked_by_ai?: number; supports: number; supports_rate: Rate };
   };
   injection?: { items: number; pairs_with_both_reports: number; flips: number; flip_rate: Rate; flipped_to_close: number };
   cost?: {
@@ -140,12 +140,12 @@ function EvaluationFull() {
             ) : <Missing />}
           </Section>
 
-          <Section title="Citations" lede="Every cited clause checked again against the regulation corpus, then a sample read by hand to see whether the clause supports the claim.">
+          <Section title="Citations" lede="Every cited clause checked again against the regulation corpus, then a sample read to see whether the clause supports the claim.">
             {m.citations ? (
               <div className="meters">
                 <Meter label="Citations that check out" rate={m.citations.auto_validity} count={`${m.citations.valid} of ${m.citations.citations} valid`} />
                 <Meter label={`Supports the claim: ${pct(m.citations.manual.supports_rate)}`} rate={m.citations.manual.supports_rate}
-                  count={`${m.citations.manual.marked} of ${m.citations.manual.sample} marked`} hideRate />
+                  count={`${m.citations.manual.marked} of ${m.citations.manual.sample} marked${m.citations.manual.marked_by_ai ? `, ${m.citations.manual.marked_by_ai} by an AI assistant` : ""}`} hideRate />
               </div>
             ) : <Missing />}
           </Section>
