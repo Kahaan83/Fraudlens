@@ -90,6 +90,16 @@ replaces the stored one for that case.
 
 Don't promise Groq on stage. The safety net is the stored reports.
 
+**Run on 22 Dec 2026, about 12:00 IST.** With both Gemini keys wrong, Groq took over, made four tool calls in
+four minutes, then refused the fifth request as too large (413: 8,746 tokens against 8,000 a minute). The case
+went to `investigation_failed` and showed the **Cached run** strip, the stored report and **Investigate again**,
+as designed. Step 2 was not needed. Step 3 is **not finished**: with the real keys back, both had used up
+their 500 free requests for the day. Press **Investigate again** on case 232 after 13:30 IST.
+
+**The daily limit matters for the live run.** Each Gemini key allows 500 requests a day and resets at 13:30 IST.
+A demo on the morning of 24 Dec uses what is left from 13:30 on 23 Dec, so run no evaluation or replay with
+investigation after that, and keep reruns in the rehearsals few (about 5 requests each).
+
 ## Rehearsal setup (before the demo)
 
 - **Warm the 3D background:** open the public site once on the demo laptop, so the lazy chunk is cached.
@@ -99,7 +109,7 @@ Don't promise Groq on stage. The safety net is the stored reports.
   the one agent queue, and a rerun that waits over 15 minutes is marked failed.
 - **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
   does not propose one: a hold proposal is an analyst's decision, so it must be made by the analyst
-  account, not by a script in their name. **Still open (Kahaan):** on the laptop, signed in as the analyst
+  account, not by a script in their name. **Done 22 Dec: hold 1 on case 233, state "proposed".** How it was made: on the laptop, signed in as the analyst
   at `localhost`, open the browser console (F12) and run the call below (the case must be `report_ready` or
   later), then check **Mule holds** shows it. No countdown starts until the hold is approved and placed, so it can
   be done days ahead. Don't close case 233 afterwards: the hold would carry on.
