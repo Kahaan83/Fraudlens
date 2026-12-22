@@ -64,6 +64,36 @@ evaluation's injection numbers.
 
 _Seeded 21 Dec 2026, 17:16-17:18 IST (live, after the 13:30 IST reset): all six report_ready, valid, gemini-3.5-flash-lite on the first key (30 turns, no gemini2 or Groq turns), prompt v2. The demo shows the typology weakness honestly: at seeding, two of the four labelled true positives got RANDOM. Since the 22 Dec rerun, case 232 says FAN-OUT, which is still not the labelled pattern._
 
+## Filled tabs (22 Dec)
+
+`scripts/fill_demo_tabs.py` fills the tabs the six demo cases leave empty. The agent reports are real; the
+decisions on them were made by the script under Kahaan's three sign-ins (his ruling), with made-up
+customer explanations. **If a mentor asks, say these decisions are sample data.** Each case has a
+`demo.seeded` event in the audit log.
+
+| Where | Cases |
+| --- | --- |
+| Alert queue, Closed | 473 (chit fund), 474 (its memo tried to force a close; ignored), 475 |
+| Alert queue, STR signed off | 467, 471, 478 (structuring), 479 |
+| Alert queue, Investigation failed | 464 (forced with wrong keys), 470, 481, 482 (real Gemini 503s). **Investigate again** works on them |
+| STR review | draft 232 (untouched), signed off 467, 471, 478, 479, returned 468 |
+| Mule holds | 233 proposed (untouched), 484 approved, 463 awaiting explanation, 465 overdue, 466 under decision, 471 referred to NCRP, 472 released, 480 archived |
+
+- **Investigating** is empty until a run is live: the case 230 rerun fills it. It cannot be seeded, because a
+  stale run is marked failed after about 15 minutes.
+- **Placed, notice pending**: place case 484's hold with the *offline* notice. **Release due**: as admin press
+  +7 days twice; case 471 moves within 60 s. The clock cannot be turned back in the app, and other holds move too.
+- A good story: on case 472 the agent called a footwear shop a mule, and the bank released the hold.
+  The case itself is still open, so **Close with reason** can be shown live.
+- Don't open 469, 476 or 477 as good examples: the agent recommended close on accounts planted as suspicious.
+  483 has no valid report (needs more info).
+
+Check or re-apply (safe to repeat; the image needs a rebuild to include the script):
+
+```powershell
+docker compose exec worker python -m scripts.fill_demo_tabs
+```
+
 ## Fallback drill (Task 10.2)
 
 Run it after seeding, at least once before the 23 Dec rehearsal, on **case 232** (not shown on stage).

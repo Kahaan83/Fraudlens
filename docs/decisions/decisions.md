@@ -590,3 +590,13 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Run 7 rescored in the `worker` container: only the citation sample fields changed (30 of 30 marked, all by AI), and the Evaluation page shows it. The command saved to the database, then failed writing `docs/eval/results.md` (the image has no `docs/`). The repo's copy already has the same numbers. Finding: rescore from the repo root on the laptop, not in the container.
 - Case 232 was approved from Kahaan's analyst account at 14:24 IST (`str_draft`, STR 1), so the spare STR for the reviewer is ready.
 - Checked signed in as analyst at 1440 px: cases 230, 231, 234 and 235 with all four evidence tabs, the alert queue, Mule holds, and the Evaluation page showing run 7. No console errors. Not checked: reviewer and admin steps, a real phone, timings.
+
+## 22 Dec 2026: demo tabs filled (Kahaan, `build/demo-fill-tabs`)
+
+- Ruling (Kahaan): the seeded decisions and holds carry the three real demo sign-ins. This overrides the demo script's rule that a script must not propose a hold in an analyst's name. A `demo.seeded` system audit event marks each case as seeded.
+- Reports are real: 21 queued alerts went through the agent queue. 18 got a report, 3 failed on Gemini 503s and stay in Investigation failed. A 22nd was failed on purpose in a one-off process with wrong keys (`.env` and the `agent` service untouched). No eval case was used.
+- A seeded decision may not contradict its report. So 469, 476 and 477 (agent said close, planted as suspicious) and 483 (no valid report) stay undecided. These are three more agent misses.
+- Hold steps are dated back with a shifted clock passed to the workflow; the shared demo clock is still at 0. Release due is not seeded: it needs a referral before the 27 Nov directions existed.
+- Verified: audit chain ok (7,092 events); cases 1 and 230-235, STR 1 and hold 1 unchanged; new tests plus the holds, cases, STR, NCRP, audit and seed tests pass (121); Mule holds and the filled queue tabs checked signed in as analyst at 1440 px; reviewer and admin endpoints return 200, pages not looked at.
+- App tables except `regulation_chunks` were copied to Kahaan's `work/backup-2026-12-22/` first.
+- Alert queue: the 64-character transaction id is cut with an ellipsis (full id in the tooltip), because it pushed Status out of view at 1440 px.
