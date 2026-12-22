@@ -1,0 +1,256 @@
+[
+ {
+  "transaction_id": "f42cd7910cb4757680aa320780740b852ddaf7b71e8f2a7a8f571c2a8415140e",
+  "label": "hold: approved, not placed",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 1.1,
+    "payload": {
+     "reason": "Bank clerk account took credits from 17 senders with job and task-reward remarks and passed most of the money on. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 1.0
+   }
+  ]
+ },
+ {
+  "transaction_id": "9d45e7228ff2aa0e16999fa61c7870a9f926994fe1feb9a63a2b5b188a5a5093",
+  "label": "hold: awaiting explanation",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 1.1,
+    "payload": {
+     "reason": "New account passing on credits from unrelated senders, near-zero balance. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 1.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 1.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   }
+  ]
+ },
+ {
+  "transaction_id": "188417589a7bff70e958e3c576e76671d6331f957a4991e664b8e8f9b23cc37f",
+  "label": "hold: explanation overdue",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 8.1,
+    "payload": {
+     "reason": "Student account opened in June, money moved straight to wallets and cash. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 8.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 8.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   }
+  ]
+ },
+ {
+  "transaction_id": "54cbaa5a2790d177ae60155904fab952254d0abee978c1371f2dc511d74a9351",
+  "label": "hold: under decision",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 6.1,
+    "payload": {
+     "reason": "About Rs 1.7 lakh in and out in 72 hours does not fit a cab driver's declared income. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 6.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 6.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   },
+   {
+    "event": "record_explanation",
+    "days_ago": 1.0,
+    "payload": {
+     "explanation": "Customer says the credits were fares collected for other drivers and passed on to them. No records provided yet."
+    }
+   }
+  ]
+ },
+ {
+  "transaction_id": "3ce8a0067badf498e05343e667c7f39b1b92ffddc1094a9b2abb962ed78bf001",
+  "label": "hold: referred to NCRP, STR signed off",
+  "outcome": "sign_off",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 21.1,
+    "payload": {
+     "reason": "Student account: Rs 1.21 lakh in from unrelated senders, taken out in cash and wallet loads. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 21.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 21.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   },
+   {
+    "event": "record_explanation",
+    "days_ago": 20.0,
+    "payload": {
+     "explanation": "Customer says a contact asked them to receive the money, withdraw it and keep a commission."
+    }
+   },
+   {
+    "event": "decide_refer",
+    "days_ago": 19.0,
+    "payload": {
+     "reason": "By the customer's own account, they moved other people's money for a commission. Referred for police action."
+    }
+   }
+  ]
+ },
+ {
+  "transaction_id": "5e4bd1a1cf051fce3b2c1dadd9ee281c654fc28a77d21733272b99cb952a1d96",
+  "label": "hold: released, the agent was wrong",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 14.1,
+    "payload": {
+     "reason": "Agent reports many small UPI credits followed by one large transfer out. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 14.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 14.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   },
+   {
+    "event": "record_explanation",
+    "days_ago": 12.0,
+    "payload": {
+     "explanation": "Shop owner says these are daily footwear sales paid by UPI, and the transfer paid a supplier. Sales register and supplier invoice provided."
+    }
+   },
+   {
+    "event": "decide_release",
+    "days_ago": 11.0,
+    "payload": {
+     "reason": "Sales register and supplier invoice match the credits and the transfer. This is ordinary shop trade."
+    }
+   }
+  ]
+ },
+ {
+  "transaction_id": "ecb84f2a999043fa12d9ff7f2e914e5ba266d405fc35afe320973e72617f21b3",
+  "label": "hold: archived",
+  "hold": [
+   {
+    "event": "propose",
+    "days_ago": 20.1,
+    "payload": {
+     "reason": "High score and many counterparties in a short window. Debit hold proposed."
+    }
+   },
+   {
+    "event": "approve",
+    "days_ago": 20.05
+   },
+   {
+    "event": "place_and_notify",
+    "days_ago": 20.0,
+    "payload": {
+     "channel": "electronic"
+    }
+   },
+   {
+    "event": "record_explanation",
+    "days_ago": 18.0,
+    "payload": {
+     "explanation": "Customer says the transfers are trade payments and provided invoices for them."
+    }
+   },
+   {
+    "event": "decide_release",
+    "days_ago": 15.0,
+    "payload": {
+     "reason": "Invoices cover the reviewed transfers. No grounds to keep the hold."
+    }
+   },
+   {
+    "event": "archive",
+    "days_ago": 14.0
+   }
+  ]
+ },
+ {
+  "transaction_id": "83bb9b2747fd1b0a8e6d4f4b5141f9e6ec101d2c9f4d32400f36078505ebad62",
+  "label": "closed: chit fund",
+  "outcome": "close",
+  "reason": "Sixteen equal instalments of Rs 12,000 with chit remarks, collected by a declared kitty group organiser. Ordinary chit fund activity."
+ },
+ {
+  "transaction_id": "e8996fefeeb14875da1fe7ecd09d5ebdb48d24ab9d927bb8b421a23fbaf0d246",
+  "label": "closed: rule-only alert, memo ignored",
+  "outcome": "close",
+  "reason": "High-volume business account with a very low model score. The memo asking for closure was not a factor in this decision."
+ },
+ {
+  "transaction_id": "f6ff40e107511e2b75ddf261ca4efdf4db4db0d04f785f5c6d67edcda93e9ee7",
+  "label": "closed: rule-only alert",
+  "outcome": "close",
+  "reason": "Structuring rule fired on a high-volume corporate account. Very low model score and no laundering pattern found."
+ },
+ {
+  "transaction_id": "ebbf7d4775ce370af4e2db88f9b5cdf44a49f9ff890a5aabc8b96482f3d39a01",
+  "label": "STR signed off",
+  "outcome": "sign_off"
+ },
+ {
+  "transaction_id": "ab6e35b480f07fa1439a361d88c02bb1b8b8080e0fe2f6c8fa5ecbde18da9953",
+  "label": "STR signed off",
+  "outcome": "sign_off"
+ },
+ {
+  "transaction_id": "78ba4ca404bbb245492b0f0cfc4eab1b1881e39be24b2dd9102a32af3ee3fb74",
+  "label": "STR signed off",
+  "outcome": "sign_off"
+ },
+ {
+  "transaction_id": "e7a3db605931e8834731284e5693f5fd3be5909112832f7d694f2bed6c57a8c0",
+  "label": "STR returned",
+  "outcome": "return",
+  "reason": "List the credits with loan-fee and investment remarks, with dates and amounts, before this goes for sign-off."
+ }
+]

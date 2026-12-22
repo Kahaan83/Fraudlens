@@ -176,7 +176,7 @@ export function AlertQueue() {
                     ? <span className="muted">No case yet</span>
                     : <Link className="id" to={`/cases/${a.case_id}`} state={back}>Case {a.case_id}</Link>}
                 </td>
-                <td className="id">{a.transaction_id}</td>
+                <td className="id tx-cell" title={a.transaction_id}>{a.transaction_id}</td>
                 <td className="tn">{istTime(a.ts)}</td>
                 <td className="r tn">{a.score === null ? <span className="muted">&ndash;</span> : a.score.toFixed(2)}</td>
                 <td>

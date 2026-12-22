@@ -92,6 +92,8 @@ td { height: 48px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); w
 tbody tr:last-child td { border-bottom: 0; }
 th:first-child, td:first-child { padding-left: 20px; }
 th:last-child, td:last-child { padding-right: 20px; }
+/* A 64-character hash pushed the status column out of view; the whole id is in the tooltip. */
+.tx-cell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 th.r, td.r { text-align: right; }
 .muted { color: var(--mute); }
 a.id { color: var(--blue); text-decoration: underline; text-decoration-color: var(--mute); text-underline-offset: 3px; transition: text-decoration-color 0.3s var(--ease); }
