@@ -16,13 +16,13 @@ Written 20 Dec 2026 (Hitaksh, Task 10.4).
 - **Add the documents the corpus actually holds** (`corpus/sources/manifest.yaml`): PMLA 2002; the
   PML (Maintenance of Records) Rules 2005 as amended; the RBI KYC Directions 2025 for commercial
   banks; the RBI mule-account debit-hold directions of 27 Nov 2026 (the KYC amendment directions for
-  commercial banks and for payments banks); the RBI Fraud Risk Management Master Directions of
-  15 Jul 2024; the FATF Recommendations. The SEBI AML circular (a stretch goal) is not indexed. The FIU-IND STR guidance was dropped (no usable public text);
+  commercial banks and for payments banks); the RBI Fraud Risk Management Directions of
+  31 Jul 2026 for commercial banks (they replaced the 15 Jul 2024 ones, kept as withdrawn); the FATF Recommendations. The SEBI AML circular (a stretch goal) is not indexed. The FIU-IND STR guidance was dropped (no usable public text);
   STR duties are cited from the PML Rules.
 - **STR timing:** an STR is filed "promptly" under PML Rule 8(2), as amended by G.S.R. 745(E) of
   17 Oct 2023. Remove any "7 working days" wording.
-- The withdrawn 2016 Direction stays in the index tagged `withdrawn`, so the citation checker can be
-  shown rejecting it (1,625 clauses indexed, 463 of them withdrawn).
+- The withdrawn 2016 KYC and 2024 fraud directions stay in the index tagged `withdrawn`, so the citation checker can be
+  shown rejecting it (1,724 clauses indexed, 568 of them withdrawn).
 
 ## 2. LLM: model-agnostic, not "Claude API"
 

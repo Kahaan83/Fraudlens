@@ -156,6 +156,17 @@ def setup_database(conn: psycopg.Connection) -> None:
                         FakeEmbedder()) > 0
 
 
+def wait_for_alerts(conn: psycopg.Connection, timeout_s: float = 60) -> tuple:
+    """The replay only queues the scoring task; the worker writes the alerts a moment later."""
+    end = time.monotonic() + timeout_s
+    while True:
+        row = conn.execute("SELECT count(*), bool_and(sender_key IS NOT NULL),"
+                           " bool_and(model_version = %s) FROM alerts", [MODEL]).fetchone()
+        if row[0] or time.monotonic() > end:
+            return row
+        time.sleep(0.5)
+
+
 def wait_for_case(conn: psycopg.Connection) -> int:
     end = time.monotonic() + INVESTIGATION_TIMEOUT_S
     while time.monotonic() < end:
@@ -186,8 +197,7 @@ def test_smoke_end_to_end(stack):
                          "--from", start.isoformat(), "--to", end.isoformat(),
                          "--speedup", "0", "--budget", "1", timeout=300)
         print(replay.stdout[-2000:])
-        alerts = conn.execute("SELECT count(*), bool_and(sender_key IS NOT NULL),"
-                              " bool_and(model_version = %s) FROM alerts", [MODEL]).fetchone()
+        alerts = wait_for_alerts(conn)
         assert alerts[0] >= 1 and alerts[1] and alerts[2], f"alerts after replay: {alerts}"
 
         case_id = wait_for_case(conn)

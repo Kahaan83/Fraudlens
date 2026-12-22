@@ -23,7 +23,8 @@ export function DecisionBar({ detail, body, role, onDecided, onReload }: {
   const [problem, setProblem] = useState<Problem>(null);
 
   const canDecide = role === "analyst" && detail.case.status === "report_ready" && body !== null;
-  if (!canDecide) {
+  const canRetry = role === "analyst" && detail.case.status === "investigation_failed";
+  if (!canDecide && !canRetry) {
     return (
       <footer className="decide" ref={barRef}>
         <p>{detail.case.status === "report_ready"
@@ -33,11 +34,15 @@ export function DecisionBar({ detail, body, role, onDecided, onReload }: {
     );
   }
 
-  async function send(payload: Record<string, unknown>) {
+  function send(payload: Record<string, unknown>) {
+    return post("transition", payload);
+  }
+
+  async function post(path: "transition" | "investigate", payload: Record<string, unknown>) {
     setBusy(true);
     setProblem(null);
     try {
-      await api.post(`/cases/${detail.case.id}/transition`, { expected_version: detail.case.version, ...payload });
+      await api.post(`/cases/${detail.case.id}/${path}`, { expected_version: detail.case.version, ...payload });
       setMode(null);
       onDecided();
     } catch (e) {
@@ -70,7 +75,7 @@ export function DecisionBar({ detail, body, role, onDecided, onReload }: {
   const bar = (
     <footer className="decide" ref={barRef}>
       {!phone && conflict}
-      {problem?.kind === "error" && <p className="form-error" role="alert">The decision was not saved: {problem.text}</p>}
+      {problem?.kind === "error" && <p className="form-error" role="alert">{canRetry ? "The investigation did not start" : "The decision was not saved"}: {problem.text}</p>}
 
       {mode !== null && (
         <form className="decide-form" onSubmit={submit}>
@@ -103,7 +108,15 @@ export function DecisionBar({ detail, body, role, onDecided, onReload }: {
         </form>
       )}
 
-      {mode === null && (
+      {canRetry && (
+        <div className="decide-row">
+          <p>The last investigation failed. Run it again, or come back later if the AI provider is busy.</p>
+          <button type="button" className="btn btn-primary" disabled={busy}
+            onClick={() => void post("investigate", {})}>Investigate again</button>
+        </div>
+      )}
+
+      {canDecide && mode === null && (
         <div className="decide-row">
           <p>The agent recommends. You decide, and the decision is recorded in the audit log.</p>
           <button type="button" className="btn" onClick={() => open("edit")}>Edit report</button>

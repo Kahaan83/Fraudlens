@@ -319,3 +319,18 @@ def test_str_html_is_html(client, world):
 def test_openapi_served(client):
     spec = client.get("/openapi.json").json()
     assert "/cases/{case_id}/transition" in spec["paths"]
+
+
+def test_latest_eval_skips_unscored_and_indian_runs(client, world):
+    conn = world["conn"]
+    scored = {"decision": {}, "eval_set": {"seed": 23}}
+    runs = [conn.execute(
+        "INSERT INTO eval_runs (provider, metrics, finished_at)"
+        " VALUES ('gemini', %s::jsonb, now() + make_interval(hours => %s)) RETURNING id",
+        [json.dumps(metrics), hours]).fetchone()[0] for hours, metrics in enumerate([
+            {"decision": {}}, scored,
+            {"eval_set": {"seed": 7}},  # finished but never scored (a tuning run)
+            {"decision": {}, "eval_set": {"dataset": "india"}},
+        ])]
+    got = client.get("/eval/latest", headers=world["headers"]["analyst"]).json()["run"]
+    assert got["id"] == runs[1]

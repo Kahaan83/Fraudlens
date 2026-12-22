@@ -72,12 +72,24 @@ documents:
     issuer: Reserve Bank of India
     number: RBI/DOS/2024-25/118 DOS.CO.FMG.SEC.No.5/23.04.001/2024-25
     date: 2024-07-15
-    version_note: As shown on the RBI Master Directions page on retrieval
+    version_note: Repealed for commercial banks on 31 Jul 2026 by RBI-FRM-CB-2026. Kept only so citations to it are rejected.
     url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12702
-    status: current
+    status: withdrawn
     file: RBI-FRM-2024.txt
     profile: rbi_direction
     retrieved: 2026-12-14
+
+  - doc_id: RBI-FRM-CB-2026
+    title: Reserve Bank of India (Commercial Banks – Fraud Risk Management) Directions, 2026
+    issuer: Reserve Bank of India
+    number: RBI/DoS/2026-27/412 DoS.CO.FMG.6/23.04.001/2026-27
+    date: 2026-07-31
+    version_note: As issued; in force from 31 Jul 2026 (paragraph 2). Replaces RBI-FRM-2024 for commercial banks (paragraph 67).
+    url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13641
+    status: current
+    file: RBI-FRM-CB-2026.txt
+    profile: rbi_direction
+    retrieved: 2026-12-22
 
   # No FIU-STR-GUIDE (ruling 14 Dec 2026): FIU-IND's only public STR document is the FINnet
   # 2.0 Reporting Format v1.14, 6 MB of XML field layouts marked "not for general

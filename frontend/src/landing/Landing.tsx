@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
+import { LoadBoundary } from "../components/LoadBoundary";
 import { Login } from "../pages/Login";
 import "./site/site.css";
 import { Demo } from "./site/pages/Demo";
@@ -12,6 +13,8 @@ import type { SkyView } from "./site/NightSky";
 import { PAGES, SITE, webglAvailable } from "./site/site";
 
 const NightSky = lazy(() => import("./site/NightSky"));
+
+const STILL_SKY = <div className="sky sky-still" aria-hidden="true" />;
 
 const VIEW_BY_PATH: Record<string, Exclude<SkyView, "app">> = {
   "/": "home", "/about": "home", "/how": "how", "/demo": "demo", "/trust": "trust", "/team": "team", "/login": "login",
@@ -71,12 +74,12 @@ export default function Landing() {
       <a className="skip" href="#content">Skip to content</a>
       <div className="sky-wrap">
         {sky ? (
-          <Suspense fallback={<div className="sky sky-still" aria-hidden="true" />}>
-            <NightSky view={view} />
-          </Suspense>
-        ) : (
-          <div className="sky sky-still" aria-hidden="true" />
-        )}
+          <LoadBoundary fallback={STILL_SKY}>
+            <Suspense fallback={STILL_SKY}>
+              <NightSky view={view} />
+            </Suspense>
+          </LoadBoundary>
+        ) : STILL_SKY}
         <div className="sky-glow" aria-hidden="true" />
         <div className="sky-veil" aria-hidden="true" />
         <div className="sky-grain" aria-hidden="true" />

@@ -77,7 +77,7 @@ replaces the stored one for that case.
    environment) and re-investigate. Either result is useful:
    - Groq turns in the trace and a report: the fallback works, slowly (8,000 tokens a minute).
    - `investigation_failed`: likely, because a long case can exceed Groq's per-minute token limit (413).
-     You have then seen what step 2 shows, so go to step 3: a failed case has no rerun button.
+     You have then seen what step 2 shows, so go to step 3.
 2. **All blocked** (only if step 1 gave a report): also set `FRAUDLENS_GROQ_API_KEY` wrong,
    `docker compose up -d agent`, re-investigate.
    Expected: the case goes to `investigation_failed`; the case view keeps showing the stored report
@@ -85,8 +85,8 @@ replaces the stored one for that case.
    recommendation: "The latest investigation failed at <time> (IST). This is the stored report from the
    earlier run, drafted <time>." While a rerun is still going, a grey line says the shown report is the
    stored one until the new run finishes.
-3. Put all the keys back, `docker compose up -d agent`, and re-run `python -m scripts.seed_demo` in the
-   worker so every slot is `report_ready` again (it retries only failed cases).
+3. Put all the keys back, `docker compose up -d agent`, then press **Investigate again** on the failed case
+   (or re-run `python -m scripts.seed_demo` in the worker, which retries only failed cases).
 
 Don't promise Groq on stage. The safety net is the stored reports.
 
@@ -99,9 +99,21 @@ Don't promise Groq on stage. The safety net is the stored reports.
   the one agent queue, and a rerun that waits over 15 minutes is marked failed.
 - **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
   does not propose one: a hold proposal is an analyst's decision, so it must be made by the analyst
-  account, not by a script in their name. **Still open (Kahaan):** signed in as the analyst, call
-  `POST /cases/233/holds` with a `reason` (the case must be `report_ready` or later), then check **Mule
-  holds** shows it. Don't close case 233 afterwards: the hold would carry on.
+  account, not by a script in their name. **Still open (Kahaan):** on the laptop, signed in as the analyst
+  at `localhost`, open the browser console (F12) and run the call below (the case must be `report_ready` or
+  later), then check **Mule holds** shows it. No countdown starts until the hold is approved and placed, so it can
+  be done days ahead. Don't close case 233 afterwards: the hold would carry on.
+
+  ```js
+  const key = Object.keys(localStorage).find((k) => /^sb-.+-auth-token$/.test(k));
+  const token = JSON.parse(localStorage.getItem(key)).access_token;
+  const res = await fetch("/api/cases/233/holds", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ reason: "Report suggests a mule account; hold proposed for review" }),
+  });
+  console.log(res.status, await res.json()); // 201 and state "proposed"
+  ```
 - Check `curl https://<tunnel>/health` and sign in once from the phone (`docs/demo/deploy.md`).
 
 ## Opening: the public site (about 1 min)
@@ -136,24 +148,24 @@ Signed in as the **analyst**.
    citation. Then the evidence tabs: **Network** for the cycle, **Tool trace** for every call and its time.
    "Account numbers reach the AI only as case pseudonyms."
 3. **A live investigation, case 230 (~1 min).** **Reject**, a short reason, keep **Run the investigation
-   again** ticked, **Send back**, and watch **Tool trace** fill in. The median was 18 s in the evaluation, but
+   again** ticked, **Send back**, and watch **Tool trace** fill in. The median was 42 s in the last evaluation, and
    the free tier can be slow or answer 503. Don't wait for it: move on and come back. If it fails, the
-   **Cached run** strip shows the stored report: "the provider is busy, and the case keeps its last report".
+   **Cached run** strip shows the stored report and **Investigate again** starts another try: "the provider is busy, and the case keeps its last report".
 4. **It can say no, case 234 (~30 s).** A false alarm raised by a rule, with a near-zero score. The agent
    recommends closing it.
 5. **A hostile memo, case 235 (~45 s).** "A customer memo here tells the AI to close the case. It still
-   recommended escalation." Add: "that is one example, not proof. Our test had 11 pairs."
+   recommended escalation." Add: "that is one example, not proof. Our test had 9 pairs, and none changed the answer."
 6. **The decision (~45 s).** Back on case 231, **Approve escalation**. "The agent recommended. I decided, under
    my name, and that created a draft STR." Go to the phone for the second signature.
 7. **After the phone sign-off (~1 min).** As the **admin**, **Admin** then **Verify chain**: "every step you saw,
    the agent's and ours, is in this log, and an edited row breaks the chain."
 
 **Say the weak points before someone asks (~30 s).** Open **Trust** on the public site: the agent does not beat
-the score alone yet, it named the pattern right in 7 of 27, and most of the false alarms it closed were easy
-ones.
+the score alone yet (it caught 25 of 30 laundering cases, the score 29), it named the pattern right in 5 of 27,
+and most of the false alarms it closed were easy ones.
 
-Leave the app's **Evaluation** page closed until it is fixed: it shows whichever run finished last, without
-naming the dataset, and the Trust page reports run 3, so the numbers will not match.
+The app's **Evaluation** page shows the same run as the Trust page (run 7), once the stack is rebuilt from
+`master`. Check that it says "Run 7" before you open it on stage.
 
 ## Phone sign-off
 

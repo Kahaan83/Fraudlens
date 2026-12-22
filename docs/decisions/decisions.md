@@ -558,4 +558,15 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Finding: `RBI-FRM-2024` is on RBI's withdrawn list; the Commercial Banks Fraud Risk Management Directions, 2026 (RBI/DoS/2026-27/412, 31 Jul 2026) replaced it. The manifest, `How.tsx` and the index still carry the 2024 text: open.
 - Correction to the P13 Indian eval note: `data/india` holds no injected memos (0 of 227,422), so run 6 did not test an injected remark.
 - Demo script rewritten for the P12 site and cases 230-235; the fallback drill now blocks both Gemini keys, and the `eval_set` step is gone because it would delete the fresh evaluation's 10 injected memos.
-- Merged with `master` after P9 v3 (PR #37): run 7 is now the newest held-out result and v3 the IBM prompt. The Trust page still reports run 3 (agent v2) and no longer calls it current; moving it to run 7 is open. Run 7's "52 of 52 valid" uses the same manifest, so it carries the `RBI-FRM-2024` caveat too.
+- Merged with `master` after P9 v3 (PR #37): run 7 is now the newest held-out result and v3 the IBM prompt. The Trust page moved to run 7 in the second batch below. Merged via PR #38 (d3031ce).
+
+## 22 Dec 2026: full audit, second fix batch (Kahaan, `build/audit-fixes-4`)
+
+- Corpus: `RBI-FRM-CB-2026` added (99 clauses, extracted from RBI's page, notification 13641) and `RBI-FRM-2024` marked withdrawn, so search skips it and a citation to it is rejected. Nine sources, 1,724 clauses. A read-only comparison with the live index before indexing showed only the 99 new clauses to embed.
+- Only 4 stored reports cite `RBI-FRM-2024`, all evaluation items (2 in run 3, 2 in run 4); none of the demo cases 230-235 and none in run 7. Ruling: don't re-score runs 3 and 4, their recorded numbers belong to the corpus of their day.
+- Fix: `GET /eval/latest` returns the latest run that is scored and on the IBM data - test_latest_eval_skips_unscored_and_indian_runs. Before, the last run to finish won, even a tuning or Indian one.
+- Feature: analysts get "Investigate again" on a case whose investigation failed (the existing `POST /cases/{id}/investigate`).
+- Fix: `LoadBoundary` round the public site, the 3D sky, the app shell and each app page: a failed download shows a message (or the still sky) instead of a blank page. React keeps a failed lazy import, so the way back is a full reload.
+- Fix: the smoke test waits up to 60 s for the worker to write the replay's alerts. PR #38's first smoke run failed on that race (the task finished about 0.2 s after the check).
+- Trust page moved from run 3 to run 7 (agent v3). The v1 row is gone because it was scored on other alerts; the page says that v2 had higher recall on its own set, and that the run used more than one free Gemini key.
+- Live re-index run 22 Dec after the tests passed (99 embedded, 1,724 clauses, 568 withdrawn). Checked after: a quote from the 2024 directions is refused as withdrawn, one from the 2026 directions is accepted, and the citations of demo cases 230-235 all still pass.
