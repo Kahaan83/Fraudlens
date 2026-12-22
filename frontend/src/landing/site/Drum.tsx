@@ -16,17 +16,26 @@ import { rupees, TRANSFERS, when } from "./transfers";
    A click (a press that barely moves) or Enter turns the chosen card to the front and opens it into a
    short report (`TransferReport`).
 
+   On phones and touch screens the drum lies on its side (site.css sets --flat: 1), so its cards pass
+   sideways: a sideways swipe turns it one card at a time and a vertical swipe always scrolls the page.
+   Site.css also gives that drum a smaller radius (--r), so the neighbouring cards show at the edges.
+
    Only the drum listens: wheel and drag over it, arrow keys while it has focus. The page keeps its own
-   scroll everywhere else. The angle chases a target through a critically damped spring (no overshoot,
-   no snapping), and the frame loop runs only while the drum is moving. */
+   scroll everywhere else. The angle chases a target through a critically damped spring (no overshoot;
+   only the sideways drum settles on a card), and the frame loop runs only while the drum is moving. */
 
 const STEP = 30;
-const R = 69.8;
 const PERSPECTIVE = 151;
-const REST = 34.35;
+/** Where the drum comes to rest: card 1 in front, leaning a little past centre on the upright drum. */
+const LEAN = 4.35;
+const REST = STEP + LEAN;
 const OMEGA = 8.5;
 /** One card of wheel travel at k = 1: the screen distance between neighbouring cards. */
 const PX_PER_CARD = 329;
+const PX_PER_CARD_FLAT = 288;
+
+/** Turn by `deg` about whichever axis the stylesheet picked: --up is 1 for the upright drum, --flat for the sideways one. */
+const turn = (deg: number) => `rotateX(calc(var(--up) * ${deg}deg)) rotateY(calc(var(--flat) * ${-deg}deg))`;
 
 export function Drum() {
   const stage = useRef<HTMLDivElement>(null);
@@ -42,6 +51,9 @@ export function Drum() {
     const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let k = 1;
+    let flat = false;
+    /** The front card's angle past dead centre: none on the sideways drum, so both neighbours show. */
+    let lean = LEAN;
     let angle = reduced ? REST : REST - 60;
     let target = REST;
     let vel = 0;
@@ -52,7 +64,7 @@ export function Drum() {
     function draw() {
       if (angle === drawn) return;
       drawn = angle;
-      spin!.style.transform = `translateZ(${-R}em) rotateX(${angle}deg)`;
+      spin!.style.transform = `translateZ(calc(var(--r) * -1em)) ${turn(angle)}`;
       // Cards further round the drum dim a little, so the front one reads first.
       for (let i = 0; i < TRANSFERS.length; i++) {
         const c = Math.cos(((angle - STEP * i) * Math.PI) / 180);
@@ -93,29 +105,38 @@ export function Drum() {
       raf = requestAnimationFrame(tick);
     }
 
+    function readAxis() {
+      flat = getComputedStyle(el!).getPropertyValue("--flat").trim() === "1";
+      lean = flat ? 0 : LEAN;
+    }
+
     function size() {
+      readAxis();
       const w = el!.clientWidth;
       const h = el!.clientHeight;
       if (!w || !h) return;
-      // Phones: the stage is shorter than a desktop screen, so fill more of it (the far cards still fit).
-      const tall = w < 600 ? 720 : 900;
-      k = Math.max(0.45, Math.min(h / tall, (w * 0.66) / 282));
+      // Sideways: the front card takes 72% of the width, which leaves its neighbours in sight.
+      k = flat
+        ? Math.max(0.45, Math.min((h - 48) / 282, (w * 0.72) / 282, 1.2))
+        : Math.max(0.45, Math.min(h / 900, (w * 0.66) / 282));
       el!.style.setProperty("--k", String(k));
     }
 
-    const degPerPx = () => STEP / (PX_PER_CARD * k);
+    const degPerPx = () => STEP / ((flat ? PX_PER_CARD_FLAT : PX_PER_CARD) * k);
 
     /** Turn card i to the front (the nearest way round) and open its report. */
     function choose(i: number) {
-      const front = STEP * i + (REST - STEP);
+      const front = STEP * i + lean;
       target = front + 360 * Math.round((angle - front) / 360);
       wake();
       setOpen(i);
     }
     /** The card nearest the front at the current angle. */
-    const frontIndex = () => (((Math.round((angle - (REST - STEP)) / STEP) % 12) + 12) % 12);
+    const frontIndex = () => (((Math.round((angle - lean) / STEP) % 12) + 12) % 12);
 
     function onWheel(e: WheelEvent) {
+      // The sideways drum takes only a sideways wheel (a trackpad swipe).
+      if (flat && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       // Only the wheel over the front card turns the drum; above and below it the page scrolls, so a
       // visitor scrolling with the pointer on the right half still reaches the next section.
       const box = el!.getBoundingClientRect();
@@ -123,7 +144,7 @@ export function Drum() {
       if (Math.abs(e.clientY - (box.top + box.height / 2)) > half || Math.abs(e.clientX - (box.left + box.width / 2)) > half) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
-      target += e.deltaY * unit * degPerPx();
+      target += (flat ? e.deltaX : e.deltaY) * unit * degPerPx();
       wake();
     }
 
@@ -133,20 +154,42 @@ export function Drum() {
         choose(frontIndex());
         return;
       }
-      const fwd = e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ";
-      const back = e.key === "ArrowUp" || e.key === "PageUp";
+      const fwd = e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ";
+      const back = e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp";
       if (!fwd && !back) return;
       e.preventDefault();
       target += fwd ? STEP : -STEP;
       wake();
     }
 
-    // Drag: mouse and pen turn it with a vertical drag, touch with a sideways swipe, so a vertical
-    // swipe on a phone still scrolls the page.
-    let drag: { id: number; touch: boolean; x: number; y: number; sx: number; sy: number; t: number; v: number } | null = null;
+    // Drag: the upright drum turns with a vertical drag, the sideways one with a sideways drag. Touch is
+    // always sideways: the browser keeps vertical swipes for the page (touch-action: pan-y) and sends
+    // pointercancel when it takes one.
+    let drag: { id: number; across: boolean; x: number; y: number; sx: number; sy: number; from: number; t: number; v: number } | null = null;
+
+    /** The card a finished press landed on, opened by the click that follows it. Opening on pointerup
+        instead lets a phone's click land on the new report, closing it or following a link in it. */
+    let pressed = -1;
+    function onClick() {
+      if (pressed >= 0) choose(pressed);
+      pressed = -1;
+    }
+
+    /** The angle that brings a card to the front after a sideways swipe: where the throw would end, but
+        at least one card on when the swipe clearly moved, so a short slow swipe is not undone. */
+    function settle(from: number, thrown: number) {
+      const at = (a: number) => Math.round((a - lean) / STEP);
+      const moved = angle - from;
+      let n = at(thrown);
+      if (n === at(from) && Math.abs(moved) > STEP * 0.12) n += Math.sign(moved);
+      return lean + STEP * n;
+    }
+
     function onDown(e: PointerEvent) {
-      if (e.button !== 0) return;
-      drag = { id: e.pointerId, touch: e.pointerType === "touch", x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), v: 0 };
+      if (e.button !== 0 || drag) return;
+      readAxis();
+      pressed = -1;
+      drag = { id: e.pointerId, across: flat || e.pointerType === "touch", from: angle, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), v: 0 };
       target = angle;
       vel = 0;
       el!.setPointerCapture?.(e.pointerId);
@@ -154,7 +197,7 @@ export function Drum() {
     }
     function onMove(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
-      const d = drag.touch ? e.clientX - drag.x : e.clientY - drag.y;
+      const d = drag.across ? e.clientX - drag.x : e.clientY - drag.y;
       const now = performance.now();
       const step = -d * degPerPx();
       const dt = Math.max(1, now - drag.t) / 1000;
@@ -173,23 +216,29 @@ export function Drum() {
     function onUp(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
       // A press that barely moved is a click: open the card under the pointer, if its face is showing.
-      if (e.type === "pointerup" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) {
+      if (e.type === "pointerup" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < (e.pointerType === "touch" ? 10 : 6)) {
         const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".dc");
-        const i = hit ? faces.current.indexOf(hit) : -1;
+        pressed = hit ? faces.current.indexOf(hit) : -1;
+        if (flat) target = settle(angle, angle);
         drag = null;
         el!.classList.remove("is-dragging");
-        if (i >= 0) choose(i);
+        wake();
         return;
       }
+      // A cancelled press is the page starting to scroll: no throw, back to the card it was on.
+      const cancelled = e.type === "pointercancel";
       const recent = performance.now() - drag.t < 90;
-      vel = recent && !reduced ? drag.v : 0;
-      target = angle + (vel * 2) / OMEGA;
+      vel = recent && !reduced && !cancelled ? drag.v : 0;
+      const thrown = angle + (vel * 2) / OMEGA;
+      target = !flat ? thrown : cancelled ? settle(drag.from, drag.from) : settle(drag.from, thrown);
       drag = null;
       el!.classList.remove("is-dragging");
       wake();
     }
 
     size();
+    target = STEP + lean;
+    if (reduced) angle = target;
     draw();
     wake();
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(size) : null;
@@ -200,6 +249,7 @@ export function Drum() {
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
+    el.addEventListener("click", onClick);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
@@ -209,6 +259,7 @@ export function Drum() {
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("click", onClick);
     };
   }, []);
 
@@ -224,7 +275,7 @@ export function Drum() {
       <div className="drum-axis" style={{ perspective: `${PERSPECTIVE}em` }}>
         <ol className="drum-rot" ref={rot}>
           {TRANSFERS.map((t, i) => (
-            <li key={t.id} className="drum-card" style={{ transform: `rotateX(${-STEP * i}deg) translateZ(${R}em)` }}>
+            <li key={t.id} className="drum-card" style={{ transform: `${turn(-STEP * i)} translateZ(calc(var(--r) * 1em))` }}>
               <article
                 ref={(n) => { faces.current[i] = n; }}
                 className={t.laundering ? "dc dc-hot" : "dc"}

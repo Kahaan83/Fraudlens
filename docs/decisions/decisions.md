@@ -601,3 +601,10 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - App tables except `regulation_chunks` were copied to Kahaan's `work/backup-2026-12-22/` first.
 - Alert queue: the 64-character transaction id is cut with an ellipsis (full id in the tooltip), because it pushed Status out of view at 1440 px.
 - Fixed: Mule holds offered "Open NCRP pack" on every released or archived hold, but one released without a referral has no pack (409). The button now follows `referred_at`.
+
+## 22 Dec 2026: home hero on phones (Kahaan, `build/fix-mobile-hero`)
+
+- Cause: the upright drum turned only with a sideways swipe, so a vertical swipe on a card scrolled the page and left the drum still. At 320 px the facts row was also wider than the screen, so the page slid sideways.
+- Ruling: at 860 px and under, and on touch screens, the drum lies on its side. The other option, a vertical swipe on the front card turning the drum, was rejected: a readable card fills most of a phone's width, so page scrolling would get stuck on it.
+- Fixed on the way: a card opened on finger-up, and the click that follows could land on the new report and close it; cards now open on the click. The night sky keeps the full screen height, so a phone's address bar sliding away should not redraw the canvas (reasoned from the code, not measured).
+- Verified with Chromium touch emulation at 320, 360, 390, 844x390 and 1024x768 (swipes up, down, left, right, tap), and the mouse at 1440. Not checked: a real iPhone or Android phone.

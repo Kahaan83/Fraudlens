@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import Landing from "./Landing";
@@ -84,6 +84,40 @@ test("home turns a drum of twelve real transfers, four labelled laundering", () 
   expect(within(drum).getAllByRole("article")).toHaveLength(12);
   expect(within(drum).getAllByText("Labelled laundering")).toHaveLength(4);
   expect(within(drum).getByText("₹1,18,138.68")).toBeInTheDocument();
+});
+
+test("on a phone a short sideways swipe turns the drum one card, and a swipe the page takes leaves it alone", async () => {
+  at("/");
+  const drum = screen.getByRole("region", { name: /Twelve transfers/ });
+  drum.style.setProperty("--flat", "1");
+  const turned = () => Number(/rotateX\(calc\(var\(--up\) \* ([-\d.]+)deg/.exec(drum.querySelector<HTMLElement>(".drum-rot")!.style.transform)![1]);
+  const touch = (x: number, y: number) => ({ pointerId: 1, pointerType: "touch", button: 0, clientX: x, clientY: y });
+  await waitFor(() => expect(turned()).toBeCloseTo(34.35, 2), { timeout: 4000 });
+
+  fireEvent.pointerDown(drum, touch(200, 300));
+  fireEvent.pointerMove(drum, touch(150, 300));
+  await new Promise((r) => setTimeout(r, 120)); // held still, so there is no throw
+  fireEvent.pointerUp(drum, touch(150, 300));
+  await waitFor(() => expect(turned()).toBeCloseTo(60, 2), { timeout: 4000 });
+
+  fireEvent.pointerDown(drum, touch(200, 300));
+  fireEvent.pointerMove(drum, touch(190, 290));
+  fireEvent.pointerCancel(drum, touch(190, 290));
+  await waitFor(() => expect(turned()).toBeCloseTo(60, 2), { timeout: 4000 });
+}, 15000);
+
+test("a tapped card opens on the click, not on finger-up, so that click cannot land on the new report", () => {
+  at("/");
+  const drum = screen.getByRole("region", { name: /Twelve transfers/ });
+  const card = within(drum).getAllByRole("article")[1];
+  document.elementFromPoint = () => card;
+  const touch = { pointerId: 1, pointerType: "touch", button: 0, clientX: 200, clientY: 300 };
+  fireEvent.pointerDown(drum, touch);
+  fireEvent.pointerUp(drum, touch);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(drum);
+  expect(screen.getByRole("dialog")).toHaveTextContent("₹1,18,138.68");
+  Reflect.deleteProperty(document, "elementFromPoint");
 });
 
 test("transfer amounts use Indian digit grouping and times read as stored", () => {
