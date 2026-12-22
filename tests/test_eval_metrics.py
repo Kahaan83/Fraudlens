@@ -234,6 +234,17 @@ def test_new_run_sample_keeps_other_runs_rows(tmp_path, monkeypatch):
     assert metrics._citation_sample(None, 1, [], sample, seed=7)["supports"] == 1
 
 
+def test_ai_marks_are_counted_apart_from_a_persons(tmp_path):
+    sample = tmp_path / "citation_sample.csv"
+    with sample.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=metrics.SAMPLE_COLUMNS)
+        writer.writeheader()
+        for mark, by in (("y", "ai"), ("n", "AI"), ("y", "Kahaan"), ("", "ai")):
+            writer.writerow({"run_id": "1", "supports_ok": mark, "marked_by": by})
+    out = metrics._citation_sample(None, 1, [], sample, seed=7)
+    assert (out["marked"], out["marked_by_ai"], out["supports"]) == (3, 2, 2)
+
+
 def test_score_only_baseline():
     def item(aid, stratum):
         return metrics.Item(alert_id=aid, transaction_id=f"t{aid}", variant="normal",

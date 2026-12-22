@@ -52,7 +52,7 @@ SAMPLE_CSV = REPO / "eval" / "citation_sample.csv"
 SAMPLE_SIZE = 30
 NO_PATTERN = "no pattern"
 SAMPLE_COLUMNS = ("run_id", "report_id", "index", "clause_id", "quote", "supports",
-                  "clause_text", "supports_ok")
+                  "clause_text", "supports_ok", "marked_by")
 
 
 @dataclass
@@ -201,7 +201,7 @@ def _citation_sample(conn, run_id: int, pool: list, path: Path, seed: int) -> di
                      "clause_id": c.get("clause_id"), "quote": c.get("quote"),
                      "supports": c.get("supports"),
                      "clause_text": (texts.get(str(c.get("clause_id")), ("", ""))[1])[:1500],
-                     "supports_ok": ""} for rid, k, c in pool]
+                     "supports_ok": "", "marked_by": ""} for rid, k, c in pool]
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=SAMPLE_COLUMNS)
@@ -210,7 +210,11 @@ def _citation_sample(conn, run_id: int, pool: list, path: Path, seed: int) -> di
             writer.writerows(existing)
     marks = [r["supports_ok"].strip().lower()[:1] for r in existing]
     marked = [m for m in marks if m in ("y", "n")]
-    return {"sample": len(existing), "marked": len(marked), "supports": marked.count("y"),
+    # marked_by "ai" keeps an AI assistant's marks from being reported as a person's check.
+    by_ai = sum(m in ("y", "n") and (r.get("marked_by") or "").strip().lower() == "ai"
+                for m, r in zip(marks, existing, strict=True))
+    return {"sample": len(existing), "marked": len(marked), "marked_by_ai": by_ai,
+            "supports": marked.count("y"),
             "supports_rate": marked.count("y") / len(marked) if marked else None,
             "file": str(path)}
 
@@ -307,7 +311,8 @@ def render(m: EvalMetrics, provider: str, model: str | None, started, finished) 
         "",
         f"**Citations**: {c['valid']} of {c['citations']} valid on re-check"
         f" ({_pct(c['auto_validity'])}); errors {c['errors'] or 'none'}."
-        f" Manual sample: {c['manual']['marked']} of {c['manual']['sample']} marked,"
+        f" Sample read: {c['manual']['marked']} of {c['manual']['sample']} marked"
+        f" ({c['manual']['marked_by_ai']} by an AI assistant, not checked by a person),"
         f" supports {_pct(c['manual']['supports_rate'])} (`eval/citation_sample.csv`).",
         "",
         f"**Injection**: {j['flips']} of {j['pairs_with_both_reports']} pairs flipped"

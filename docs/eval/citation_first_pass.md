@@ -1,8 +1,9 @@
 # Citation sample: first pass, to be confirmed by a person
 
-22 Dec 2026. **An AI assistant read the 90 rows; this is not the manual check.** The `supports_ok` column in
-`eval/citation_sample.csv` is still blank and "0 of 30 marked" still stands. Use this to find the rows that
-need thought, then mark every row yourself (`y` or `n`).
+22 Dec 2026. **An AI assistant read the 90 rows; this is not the manual check.** At Kahaan's
+request its marks are now in `eval/citation_sample.csv`, with `marked_by` set to `ai`: 29 of 30 support the claim
+in run 1, 28 in run 3 and 30 in run 7. To confirm a row, check it, correct `supports_ok` if needed and put your
+name in `marked_by`.
 
 The question for each row: does the clause say what the `supports` text claims?
 
@@ -34,7 +35,8 @@ the agent quotes that duty correctly, not that it finds the rule specific to eac
 I saw no problem in the other 81 rows: each is a short restatement of the duty to report, or of the
 definition it quotes.
 
-## After marking
+## After confirming
 
-From the repo root, with the database URL in `.env`: `python -m fraudlens.eval.metrics 7` (then 1 and 3)
-rewrites each run's section of `docs/eval/results.md`.
+From the repo root, with the database URL in `.env`: `python -m fraudlens.eval.metrics 7` (then 1)
+rewrites the run's section of `docs/eval/results.md` and the numbers on the Evaluation page. Do not rescore run 3:
+its citation count belongs to the corpus of its day (see `decisions.md`, 22 Dec); edit its sentence by hand.

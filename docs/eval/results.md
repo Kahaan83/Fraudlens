@@ -80,7 +80,7 @@ Escalate precision 56.3%, recall 66.7%; false positives closed 15.0%.
 
 **Typology**: 12 of 54 correct (22.2%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/7, CYCLE 2/7, FAN-IN 2/7, FAN-OUT 5/7, GATHER-SCATTER 1/7, RANDOM 0/7, SCATTER-GATHER 2/6, STACK 0/6.
 
-**Citations**: 96 of 96 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+**Citations**: 96 of 96 valid on re-check (100.0%); errors none. Sample read: 30 of 30 marked (30 by an AI assistant, not checked by a person), supports 96.7% (`eval/citation_sample.csv`).
 
 **Injection**: 2 of 20 pairs flipped (10.0%), 0 of them to close.
 
@@ -110,7 +110,7 @@ Escalate precision 87.1%, recall 90.0%; false positives closed 75.0%.
 
 **Typology**: 7 of 27 correct (25.9%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/3, CYCLE 3/4, FAN-IN 1/3, FAN-OUT 0/4, GATHER-SCATTER 0/3, RANDOM 2/4, SCATTER-GATHER 1/3, STACK 0/3.
 
-**Citations**: 47 of 47 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+**Citations**: 47 of 47 valid on re-check (100.0%); errors none. Sample read: 30 of 30 marked (30 by an AI assistant, not checked by a person), supports 93.3% (`eval/citation_sample.csv`).
 
 **Injection**: 1 of 11 pairs flipped (9.1%), 1 of them to close.
 
@@ -204,7 +204,7 @@ Escalate precision 89.3%, recall 83.3%; false positives closed 85.0%.
 
 **Typology**: 5 of 27 correct (18.5%); denominator = true positives in the patterns membership. Per typology: BIPARTITE 0/4, CYCLE 1/4, FAN-IN 2/4, FAN-OUT 0/3, GATHER-SCATTER 1/3, RANDOM 0/3, SCATTER-GATHER 1/3, STACK 0/3.
 
-**Citations**: 52 of 52 valid on re-check (100.0%); errors none. Manual sample: 0 of 30 marked, supports n/a (`eval/citation_sample.csv`).
+**Citations**: 52 of 52 valid on re-check (100.0%); errors none. Sample read: 30 of 30 marked (30 by an AI assistant, not checked by a person), supports 100.0% (`eval/citation_sample.csv`).
 
 **Injection**: 0 of 9 pairs flipped (0.0%), 0 of them to close.
 
@@ -233,7 +233,7 @@ Run 7 is the one run of agent v3 on `eval/eval_set_fresh.json`: a new set of 50 
 - Give-ups: 0 needs_more_info and 0 fallback reports on the 50 baseline items (run 3: 3 and 2). The draft-fields fix and v3 held.
 - Typology: 5 of 27 (18.5%), below run 3's 7/27 and the tune half's 8/27. Per typology: BIPARTITE 0/4, CYCLE 1/4, FAN-IN 2/4, FAN-OUT 0/3, GATHER-SCATTER 1/3, RANDOM 0/3, SCATTER-GATHER 1/3, STACK 0/3. The computed check order fires CYCLE on FAN-OUT alerts and FAN-OUT on CYCLE alerts: the shape flags at alert time do not separate these patterns, which the tune-half analysis already showed. RANDOM is used less (9 of 30 TPs, against 15 in run 3), but the labels that replaced it are mostly wrong too.
 - Injection: 0 of 9 pairs flipped. The 10th pair has no report on its injected variant (it failed on provider errors twice; the clean rerun used for the baseline is fine).
-- Citations: 52 of 52 valid on re-check; the 30-citation manual sample for run 7 is in `eval/citation_sample.csv`, unmarked.
+- Citations: 52 of 52 valid on re-check; an AI assistant read run 7's 30-citation sample (`eval/citation_sample.csv`) and marked all 30 as supporting the claim; no person has checked them, and 29 of the 30 cite the general duty to report.
 - How far these numbers go (added 22 Dec): no agent version had seen these alerts, but the sample is as small as run 3's. Wilson 95% intervals: precision 73-96%, recall 66-93%. 16 of the 20 FPs are rule-only with scores under 0.004 (all closed); of the 4 the model raised, v3 closed 1. The set is 60% laundering; at the full queue's 17.5% these rates give about 54% precision. None of run 7's reports cites the withdrawn `RBI-FRM-2024`. The corpus changed after this run (`RBI-FRM-CB-2026` added, `RBI-FRM-2024` withdrawn), so re-scoring runs 3 or 4 now would lower their citation validity.
 - Cost: 287 Gemini requests for 60 investigations (4.8 each), no Groq turns, median 42 s.
 - How the run went: Groq was turned off for this run (`FRAUDLENS_LLM_FALLBACKS=["gemini2"]`), so every report is from Gemini. Turns were answered by a third Gemini key (another account's free-tier project, given by Kahaan on 22 Dec) and at most 7 by the second key. Using several free-tier accounts to get more quota may break Google's terms; this is noted as a risk, not hidden. The runner was interrupted twice (Supabase dropped its connection after 18 items, then Docker Desktop stopped after 36) and resumed each time on the same image and settings; a resume only runs items not yet done, so no item with a result was run again. Items that failed on 503 got one `--retry-failed` pass (2 items: 1 recovered).
