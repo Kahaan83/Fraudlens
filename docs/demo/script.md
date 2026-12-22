@@ -106,7 +106,8 @@ investigation after that, and keep reruns in the rehearsals few (about 5 request
 
 - **Warm the 3D background:** open the public site once on the demo laptop, so the lazy chunk is cached.
 - **A spare STR for the phone:** as the analyst, approve one `report_ready` case you won't show, so a
-  draft STR is waiting for a reviewer even if the live approval on stage goes wrong.
+  draft STR is waiting for a reviewer even if the live approval on stage goes wrong. **Done 22 Dec: case 232,
+  STR 1.** The case is past `report_ready`, so it can't be used for another drill.
 - **Nothing else running:** no replay with investigation on and no evaluation during the demo. They share
   the one agent queue, and a rerun that waits over 15 minutes is marked failed.
 - **An existing hold:** holds cannot be proposed from the UI (P8 Phase log), and `seed_demo.py`
