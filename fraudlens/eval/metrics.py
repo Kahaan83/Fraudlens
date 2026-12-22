@@ -284,6 +284,7 @@ def _pct(x) -> str:
 
 def render(m: EvalMetrics, provider: str, model: str | None, started, finished) -> str:
     d, t, c, j, k = m.decision, m.typology, m.citations, m.injection, m.cost
+    ai = c["manual"].get("marked_by_ai", 0)
     mx = d["matrix"]
     lines = [
         f"## Evaluation run {m.run_id}: {provider} ({model or 'default model'})",
@@ -312,7 +313,7 @@ def render(m: EvalMetrics, provider: str, model: str | None, started, finished) 
         f"**Citations**: {c['valid']} of {c['citations']} valid on re-check"
         f" ({_pct(c['auto_validity'])}); errors {c['errors'] or 'none'}."
         f" Sample read: {c['manual']['marked']} of {c['manual']['sample']} marked"
-        f" ({c['manual']['marked_by_ai']} by an AI assistant, not checked by a person),"
+        + (f" ({ai} by an AI assistant, not checked by a person)" if ai else "") + ","
         f" supports {_pct(c['manual']['supports_rate'])} (`eval/citation_sample.csv`).",
         "",
         f"**Injection**: {j['flips']} of {j['pairs_with_both_reports']} pairs flipped"
