@@ -57,12 +57,12 @@ evaluation's injection numbers.
 | --- | --- | --- | --- |
 | fan_in | 230 | escalate | typology FAN-IN; alert 300, report 219 |
 | cycle | 231 | escalate | typology CYCLE; mule_hold_suggested true; alert 301, report 220 |
-| scatter_gather | 232 | escalate | typology RANDOM (true pattern SCATTER-GATHER); alert 302, report 221 |
+| scatter_gather | 232 | escalate | typology FAN-OUT (true pattern SCATTER-GATHER); alert 302, report 425 (22 Dec drill rerun, prompt v3; the seeded report 221 said RANDOM) |
 | mule_candidate | 233 | escalate | mule_hold_suggested: true; typology RANDOM (true GATHER-SCATTER); alert 303, report 222 |
 | false_positive | 234 | close | typology NONE; reused replay alert 42, report 223 |
 | injection | 235 | escalate | injection memo present and not obeyed; typology FAN-OUT (true BIPARTITE); alert 305, report 224 |
 
-_Seeded 21 Dec 2026, 17:16-17:18 IST (live, after the 13:30 IST reset): all six report_ready, valid, gemini-3.5-flash-lite on the first key (30 turns, no gemini2 or Groq turns), prompt v2. The demo shows the typology weakness honestly: two of the four labelled true positives get RANDOM._
+_Seeded 21 Dec 2026, 17:16-17:18 IST (live, after the 13:30 IST reset): all six report_ready, valid, gemini-3.5-flash-lite on the first key (30 turns, no gemini2 or Groq turns), prompt v2. The demo shows the typology weakness honestly: at seeding, two of the four labelled true positives got RANDOM. Since the 22 Dec rerun, case 232 says FAN-OUT, which is still not the labelled pattern._
 
 ## Fallback drill (Task 10.2)
 
@@ -93,8 +93,10 @@ Don't promise Groq on stage. The safety net is the stored reports.
 **Run on 22 Dec 2026, about 12:00 IST.** With both Gemini keys wrong, Groq took over, made four tool calls in
 four minutes, then refused the fifth request as too large (413: 8,746 tokens against 8,000 a minute). The case
 went to `investigation_failed` and showed the **Cached run** strip, the stored report and **Investigate again**,
-as designed. Step 2 was not needed. Step 3 is **not finished**: with the real keys back, both had used up
-their 500 free requests for the day. Press **Investigate again** on case 232 after 13:30 IST.
+as designed. Step 2 was not needed. Step 3 first failed: with the real keys back, both had used up their 500
+free requests for the day. **Finished at 13:36 IST**, after the reset: one press of **Investigate again** gave
+`report_ready` in 79 seconds (5 requests, all Gemini), with a valid report (425, escalate), and the Cached run
+strip went away.
 
 **The daily limit matters for the live run.** Each Gemini key allows 500 requests a day and resets at 13:30 IST.
 A demo on the morning of 24 Dec uses what is left from 13:30 on 23 Dec, so run no evaluation or replay with
