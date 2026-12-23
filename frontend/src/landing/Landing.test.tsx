@@ -67,7 +67,7 @@ test("trust carries the disclaimer and the score-only comparison", () => {
 test("team links the repo, both emails and QR code, and no slides", () => {
   at("/team");
   expect(screen.getByRole("link", { name: /github.com\/Kahaan83\/Fraudlens/ })).toHaveAttribute("href", SITE.repo);
-  for (const email of ["kahaanshah83@gmail.com", "hitaksh.t@ahduni.edu.in"]) {
+  for (const email of ["kahaanshah83@gmail.com", "hitakshthaker@gmail.com"]) {
     // The Team page's row and the footer.
     const links = screen.getAllByRole("link", { name: new RegExp(email) });
     expect(links).toHaveLength(2);
