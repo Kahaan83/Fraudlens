@@ -36,13 +36,15 @@ export function Team() {
                   <span aria-hidden="true" className="links-go">↗</span>
                 </a>
               </li>
-              <li>
-                <a href={`mailto:${SITE.email}`}>
-                  <span className="links-k">Email</span>
-                  <span className="links-v">{SITE.email}</span>
-                  <span aria-hidden="true" className="links-go">→</span>
-                </a>
-              </li>
+              {SITE.emails.map((email) => (
+                <li key={email}>
+                  <a href={`mailto:${email}`}>
+                    <span className="links-k">Email</span>
+                    <span className="links-v">{email}</span>
+                    <span aria-hidden="true" className="links-go">→</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
           <figure className="qr">

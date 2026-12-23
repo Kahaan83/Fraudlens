@@ -64,9 +64,15 @@ test("trust carries the disclaimer and the score-only comparison", () => {
   expect(screen.getByText("Score threshold alone")).toBeInTheDocument();
 });
 
-test("team links the repo, email and QR code, and no slides", () => {
+test("team links the repo, both emails and QR code, and no slides", () => {
   at("/team");
   expect(screen.getByRole("link", { name: /github.com\/Kahaan83\/Fraudlens/ })).toHaveAttribute("href", SITE.repo);
+  for (const email of ["kahaanshah83@gmail.com", "hitaksh.t@ahduni.edu.in"]) {
+    // The Team page's row and the footer.
+    const links = screen.getAllByRole("link", { name: new RegExp(email) });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", `mailto:${email}`);
+  }
   expect(screen.queryByRole("link", { name: /slides|deck/i })).not.toBeInTheDocument();
   expect(screen.getByRole("img", { name: /QR code/ })).toHaveAttribute("src", "/qr-site.svg");
 });

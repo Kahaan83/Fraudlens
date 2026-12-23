@@ -50,7 +50,7 @@ _Last updated: 23 Dec 2026 (Kahaan, `build/remove-slides-link`: old slides link 
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 
-- **P12 Slides link removed (23 Dec, Kahaan)**: `build/remove-slides-link`, not merged yet. The Team page and the footer no longer link the old slides PDF. Left: push, PR and merge (Kahaan).
+- **P12 Slides link removed (23 Dec, Kahaan)**: `build/remove-slides-link`, not merged yet. The Team page and the footer no longer link the old slides PDF, and both now list Hitaksh's email next to Kahaan's. Left: push, PR and merge (Kahaan).
 - **P12 Mobile hero fix (22 Dec, Kahaan)**: `build/fix-mobile-hero`, merged to `master` via PR #42 (9df0245), CI green on d9fd948. On phones and touch screens the drum lies on its side and turns with a sideways swipe; vertical swipes scroll the page. Left (Kahaan): a check on a real phone (only Chromium touch emulation was used).
 - **P10 Demo tabs filled (22 Dec, Kahaan)**: merged to `master` via PR #41 (f1524a1), CI green on ca4f7d4. 21 real investigations, one forced failure and 14 seeded decisions are in the live database (`docs/demo/script.md`, "Filled tabs"). Left (Kahaan): rebuild the Compose image if `fill_demo_tabs` should be in it (the running copy was added by hand; the data needs no rebuild); look at STR review and Admin signed in as the reviewer and the admin (only their endpoints were checked).
 - **P9 Timed study preparation, citation marks and fallback drill (22 Dec, Kahaan)**: `build/p9-timed-study` merged to `master` via PR #40 (e8db806). Compose rebuilt from the merge, run 7 rescored in the database. Left:
