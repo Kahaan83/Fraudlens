@@ -7,9 +7,8 @@ export const SITE = {
     { name: "Kahaan Shah", role: "Agent, tool server, backend, web app, evaluation runs" },
     { name: "Hitaksh Thaker", role: "Detection model, regulatory corpus, replay, mule holds, evaluation design" },
   ],
-  email: "kahaanshah83@gmail.com",
+  emails: ["kahaanshah83@gmail.com", "hitaksh.t@ahduni.edu.in"],
   repo: "https://github.com/Kahaan83/Fraudlens",
-  slides: "/fraudlens-slides.pdf",
   url: "https://fraudlens-isp.vercel.app/",
   course: "ISP 2026 · final review 24 Dec 2026",
 };

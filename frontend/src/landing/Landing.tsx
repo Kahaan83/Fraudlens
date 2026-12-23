@@ -140,8 +140,9 @@ export default function Landing() {
           </p>
           <p className="foot-links">
             <a href={SITE.repo} target="_blank" rel="noreferrer">Code on GitHub</a>
-            <a href={SITE.slides} target="_blank" rel="noreferrer">Slides (PDF)</a>
-            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            {SITE.emails.map((email) => (
+              <a key={email} href={`mailto:${email}`}>{email}</a>
+            ))}
           </p>
         </div>
       </footer>
