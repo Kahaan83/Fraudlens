@@ -8,16 +8,22 @@ platform.
 
 ISP project, final review 24 December 2026. Team: Kahaan Shah and Hitaksh Thaker.
 
+Public site: <https://fraudlens-isp.vercel.app>. The landing pages and a recorded investigation
+(`/demo`) work at any time; signing in to the app needs the API running on the demo laptop.
+
 - Design spec: `docs/architecture/2026-12-11-fraudlens-design.md`
 - Implementation plan and progress: `docs/planning/2026-12-11-fraudlens-implementation.md`
 - Decisions log: `docs/decisions/decisions.md`
 - Model card: `docs/ml/model_card.md`; evaluation results: `docs/eval/results.md`
 - Demo script and deploy notes: `docs/demo/script.md`, `docs/demo/deploy.md`
+- Claude Desktop setup: `docs/demo/claude_desktop.md`; timed study protocol: `docs/eval/timed_study.md`
 
 ## What it does
 
 1. Transactions from the IBM AML HI-Small dataset replay in time order. Rules plus an XGBoost model
    with graph features score them, and a daily alert budget turns the top scores into alerts.
+   A second, synthetic Indian dataset (UPI, IMPS, NEFT, RTGS, cash, card, wallet) replays on rules
+   alone (`IN-R1`, `IN-R2`, `IN-M1`) and covers mule accounts and structuring.
 2. The agent investigates an alert with five tools: transactions, network, KYC profile, regulation
    search and report drafting. Every tool call is shown and logged.
 3. The report has a timeline, a network graph, a suspected typology, clause-level citations to
@@ -50,7 +56,8 @@ decision needs a signed-in person.
  [beat: tick_holds every 60 s]               [api: FastAPI, JWT + roles, SSE]
                                                     ^
                                     [frontend: React + TypeScript + Vite]
-                                    landing page /about, phone screens (PWA)
+                                    Vercel -> Tailscale Funnel -> laptop API
+                                    public pages, app, phone screens (PWA)
 
  Claude Desktop (bonus demo) -- MCP stdio --> same toolserver entry point
 ```
@@ -65,13 +72,31 @@ keys reach the LLM only as case-scoped pseudonyms.
 | Detection (rules, graph features, XGBoost, alert budget) | `fraudlens/detection/`, `ml/training/` |
 | Replay and scoring | `fraudlens/replay/`, `fraudlens/worker/` |
 | Evidence tools (MCP) and masking | `fraudlens/tools/` |
+| Synthetic Indian data and its rules | `fraudlens/india/` |
 | Regulatory corpus, search, citation checker | `fraudlens/corpus/`, `corpus/sources/` |
 | Agent loop and providers | `fraudlens/agent/` |
 | Case, STR and hold workflows | `fraudlens/workflow/` |
 | API (FastAPI) | `fraudlens/api/` |
+| Audit log | `fraudlens/audit/` |
 | Evaluation | `fraudlens/eval/` |
 | Database schema | `supabase/migrations/` |
 | Frontend | `frontend/` |
+
+## Results
+
+The last held-out run (run 7, prompt v3, `gemini-3.5-flash-lite`, 50 alerts: 30 laundering, 20 false
+positives) against the baseline of escalating every alert with a score of 0.1815 or more:
+
+| | Escalate precision | Recall | False positives closed |
+| --- | ---: | ---: | ---: |
+| Agent | 89.3% | 83.3% | 85.0% |
+| Score only | 87.9% | 96.7% | 80.0% |
+
+The agent closes one more false positive and misses four more laundering cases, so it does not beat
+the score on catching laundering. It named the right typology on 5 of 27. All 52 citations were valid
+on re-check; an AI assistant read a sample of 30 and no person has. The sample is small (Wilson 95%
+intervals: precision 73-96%, recall 66-93%) and 60% laundering, far above a real queue. Earlier runs,
+the Indian data run and all caveats are in `docs/eval/results.md`.
 
 ## Running locally
 
@@ -123,9 +148,17 @@ The model, score files (`scores_<split>.parquet`), synthetic KYC profiles and me
 (`docs/ml/p1_completion_report.md`). Splits are fixed: train `[2022-09-01, 09-08)`, validation
 `[09-08, 09-09)`, primary_test `[09-09, 09-11)`, tail_stress `[09-11, 09-19)`.
 
+The synthetic Indian data is generated, not downloaded:
+
+```powershell
+python -m fraudlens.india.build --out data/india
+```
+
+Compose reads it from `/data/india`. Outside Compose, set `FRAUDLENS_INDIA_DATA_DIR=data/india`.
+
 ### Database
 
-Apply `supabase/migrations/` in filename order (`0001` to `0008`, then `9001_supabase_auth.sql`,
+Apply `supabase/migrations/` in filename order (`0001` to `0009`, then `9001_supabase_auth.sql`,
 which is Supabase-only). Tests and CI apply the same files to plain Postgres + pgvector, skipping
 `9xxx`. Then index the regulatory corpus (it re-embeds only clauses that changed):
 
@@ -146,7 +179,7 @@ docker compose exec worker celery -A fraudlens.worker.app inspect ping
 
 Services: `redis`, `api` (port 8000), `worker` (scoring), `agent` (investigations, one at a time so
 the LLM rate limit holds), `beat` (the mule-hold deadline ticker), and `toolserver` (the MCP evidence
-tools). `api` and `worker` mount `./data` read-only at `/data`.
+tools). `api`, `worker` and `toolserver` mount `./data` read-only at `/data`.
 
 Replay an hour of primary_test, then investigate a case:
 
@@ -155,10 +188,13 @@ docker compose exec worker python -m fraudlens.replay --from 2022-09-09T00:00 --
 docker compose exec worker python -m fraudlens.worker.tasks investigate 1
 ```
 
-Without `--no-investigate`, every alert in the replayed minutes is queued for the agent.
+Without `--no-investigate`, every alert in the replayed minutes is queued for the agent. For the
+Indian data add `--dataset india` and pick times between 2026-11-17 and 2026-12-01.
 
 CI runs the same stack with `docker-compose.ci.yml`, which adds a local Postgres and uses test auth,
-a fake LLM and the fixture data in `tests/fixtures/small`.
+a fake LLM and the fixture data in `tests/fixtures/small`. The end-to-end smoke test runs with
+`$env:RUN_E2E=1; python -m pytest -q -rs -s tests/e2e`; stop the demo stack first, since it uses
+port 8000.
 
 ### Frontend
 
@@ -169,9 +205,11 @@ npm run dev
 ```
 
 The dev server forwards `/api` to `VITE_API_PROXY_TARGET` (default `http://localhost:8000`). Checks:
-`npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run check:chunks`. The landing
-page is at `/about`. Deploying it to Vercel with a tunnel to the laptop's API is in
-`docs/demo/deploy.md`.
+`npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run check:chunks`.
+
+Public pages: `/` (home, for signed-out visitors), `/how`, `/demo`, `/trust`, `/team`. The signed-in
+app: `/alerts`, `/cases/:id`, `/str`, `/holds`, `/evaluation`, `/admin`, each limited by role.
+Deploying to Vercel, with Tailscale Funnel to the laptop's API, is in `docs/demo/deploy.md`.
 
 ### Evaluation
 
@@ -188,14 +226,15 @@ fills `docs/eval/results.md` and writes a 30-citation sample for manual marking.
 
 - **Detection only finds ACH laundering.** The selected model (`fl-xgb-graph-9b5806c1`) flags none of the 122 non-ACH laundering transactions on primary_test (Cheque 60, Credit Card 33, Cash 19, Bitcoin 10). Their mean score is 0.001-0.005, against 0.317 for ACH positives; at the threshold it raises 2 non-ACH alerts (both Bitcoin, both false). Rules R1-R3 fire on 7 primary_test positives in total, so they don't close the gap. Graph features raised overall AP but didn't change this. All 463 true positives at the threshold are ACH. Every alert the agent investigates, and so every evaluation number, comes from ACH-heavy detection. A non-ACH detector (for example per-format models or format-specific rules) is not built. Details: `docs/ml/model_card.md` (Phase 010 findings) and `docs/eval/results.md`.
 - **Synthetic data.** IBM HI-Small is synthetic, and the KYC profiles and memos are generated. Its
-  laundering patterns are not Indian UPI patterns, so numbers here say nothing about a real bank's
-  alerts.
+  laundering patterns are not Indian UPI patterns. The Indian dataset is our own generator, scored by
+  our own rules and prompt, so its numbers partly measure our consistency. Nothing here says how
+  FraudLens would do on a real bank's alerts.
 - **Free-tier LLMs.** Gemini and Groq free tiers may keep inputs for training, so only synthetic,
-  pseudonymised data is ever sent. Their rate limits make an investigation slow (the first live run
-  took 154 s against a 2-minute target).
+  pseudonymised data is ever sent. Their rate limits can make an investigation slow: the median in
+  run 7 was 42 s, and the first live run took 154 s against a 2-minute target.
 - **Drafts, not filings.** STR drafts and NCRP referral packs mirror the fields; they are not
   certified FIU-IND or NCRP formats, and nothing is filed.
 - **Mule-hold clocks** skip weekends only; national and bank holidays are not modelled. The
   directions cover banks, not NBFCs.
-- **Small timed study.** The efficiency study (not run yet) is 10 alerts, each worked by two people, reported as a small
-  sample.
+- **Timed study not run.** The efficiency study is prepared (10 alerts, each worked by two people)
+  but has no results, so we claim no time saving.
