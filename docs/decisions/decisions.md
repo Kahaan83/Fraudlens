@@ -615,3 +615,8 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Hitaksh's email added next to Kahaan's on the Team page and in the footer (Kahaan's request).
 - Live run on case 464 through the agent queue (`rerun_investigation`, logged as system): `report_ready` in 71 s, 7 tool calls, all on the first Gemini key. Report 445 is valid and recommends close; its one citation (PMLR2005 R8(2), prompt filing) does little to support a close. Audit chain ok (7,110 events).
 - Verified: frontend tests (113), typecheck, lint, build and `check:chunks` pass; the Team page looked at in the browser. Not checked: signing in, and the app's own Investigate again button on this run.
+
+## 23 Dec 2026: Hitaksh's site email (Kahaan, `build/p10-contact-email`)
+
+- Ruling (Kahaan): the public site lists hitakshthaker@gmail.com for Hitaksh, not the university address.
+- Verified: landing tests (13) and typecheck pass.
