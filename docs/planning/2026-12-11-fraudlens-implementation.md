@@ -50,7 +50,7 @@ _Last updated: 24 Dec 2026 (Kahaan, `build/p10-readme`: README brought up to dat
 
 **Phase log** (one entry per finished phase: what's left, why, and who can finish it; see CLAUDE.md)
 
-- **README update (24 Dec, Kahaan)**: `build/p10-readme`, not yet merged. README now covers the public site, the Indian dataset, run 7's results, migration 0009, the routes and the smoke test. Docs only. Nothing left but the merge.
+- **README update (24 Dec, Kahaan)**: `build/p10-readme`, merged to `master` by pull request. README now covers the public site, the Indian dataset, run 7's results, migration 0009, the routes and the smoke test. Docs only. Nothing left.
 - **P12 Contact email (23 Dec, Kahaan)**: `build/p10-contact-email`, merged to `master` by pull request. The Team page and footer list hitakshthaker@gmail.com instead of the university address. Nothing left.
 - **P12 Slides link removed (23 Dec, Kahaan)**: `build/remove-slides-link`, merged to `master` via PR #43 (695a7d4), CI green on cd71ccd. The Team page and the footer no longer link the old slides PDF, and both now list Hitaksh's email next to Kahaan's. Nothing left.
 - **P12 Mobile hero fix (22 Dec, Kahaan)**: `build/fix-mobile-hero`, merged to `master` via PR #42 (9df0245), CI green on d9fd948. On phones and touch screens the drum lies on its side and turns with a sideways swipe; vertical swipes scroll the page. Left (Kahaan): a check on a real phone (only Chromium touch emulation was used).
