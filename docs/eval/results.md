@@ -148,7 +148,7 @@ Run 3 is the one held-out run of agent v2: `gemini-3.5-flash-lite` (the run 1 mo
 
 ## Synthetic Indian data (P13): 20-alert sanity run, 21 Dec 2026
 
-**Read this first.** We wrote the generator, the rules and the prompt (`v2-india`), so these numbers partly measure our own consistency. They are not comparable with the IBM runs above and are not evidence about real Indian bank data. Twenty alerts is a sanity check, not an estimate.
+**Read this first.** We adapted the generator (from MuleScope, MIT) and wrote the rules and the prompt (`v2-india`), so these numbers partly measure our own consistency. They are not comparable with the IBM runs above and are not evidence about real Indian bank data. Twenty alerts is a sanity check, not an estimate.
 
 - **Set:** `eval/eval_set_india.json`, 20 alerts: 6 MULE, 6 STRUCTURING, 8 false positives. The false positives are all IN-M1 hits on legitimate lookalikes, 6 of them from one new-business scenario. No injected memos.
 - **Setup:** run 6 on key 2 (`gemini2`, gemini-3.5-flash-lite), inline in a side container from the P13 image, with its own toolserver reading `/data/india`. The shared Compose stack was left alone because another eval was running in it.

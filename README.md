@@ -23,7 +23,8 @@ Public site: <https://fraudlens-isp.vercel.app>. The landing pages and a recorde
 1. Transactions from the IBM AML HI-Small dataset replay in time order. Rules plus an XGBoost model
    with graph features score them, and a daily alert budget turns the top scores into alerts.
    A second, synthetic Indian dataset (UPI, IMPS, NEFT, RTGS, cash, card, wallet) replays on rules
-   alone (`IN-R1`, `IN-R2`, `IN-M1`) and covers mule accounts and structuring.
+   alone (`IN-R1`, `IN-R2`, `IN-M1`) and covers mule accounts and structuring. Its generator is
+   adapted from [MuleScope](https://github.com/abdulraafaykhan/mulescope) (MIT).
 2. The agent investigates an alert with five tools: transactions, network, KYC profile, regulation
    search and report drafting. Every tool call is shown and logged.
 3. The report has a timeline, a network graph, a suspected typology, clause-level citations to
@@ -95,8 +96,10 @@ positives) against the baseline of escalating every alert with a score of 0.1815
 The agent closes one more false positive and misses four more laundering cases, so it does not beat
 the score on catching laundering. It named the right typology on 5 of 27. All 52 citations were valid
 on re-check; an AI assistant read a sample of 30 and no person has. The sample is small (Wilson 95%
-intervals: precision 73-96%, recall 66-93%) and 60% laundering, far above a real queue. Earlier runs,
-the Indian data run and all caveats are in `docs/eval/results.md`.
+intervals: precision 73-96%, recall 66-93%) and 60% laundering; at the full queue's 17.5% these
+rates give about 54% precision. 16 of the 20 false positives are rule-only alerts with near-zero
+scores, and the agent closed all 16; of the 4 the model raised, it closed 1. Earlier runs, the Indian
+data run and all caveats are in `docs/eval/results.md`.
 
 ## Running locally
 
@@ -224,10 +227,10 @@ fills `docs/eval/results.md` and writes a 30-citation sample for manual marking.
 
 ## Known limitations
 
-- **Detection only finds ACH laundering.** The selected model (`fl-xgb-graph-9b5806c1`) flags none of the 122 non-ACH laundering transactions on primary_test (Cheque 60, Credit Card 33, Cash 19, Bitcoin 10). Their mean score is 0.001-0.005, against 0.317 for ACH positives; at the threshold it raises 2 non-ACH alerts (both Bitcoin, both false). Rules R1-R3 fire on 7 primary_test positives in total, so they don't close the gap. Graph features raised overall AP but didn't change this. All 463 true positives at the threshold are ACH. Every alert the agent investigates, and so every evaluation number, comes from ACH-heavy detection. A non-ACH detector (for example per-format models or format-specific rules) is not built. Details: `docs/ml/model_card.md` (Phase 010 findings) and `docs/eval/results.md`.
+- **Detection only finds ACH laundering.** The selected model (`fl-xgb-graph-9b5806c1`) flags none of the 122 non-ACH laundering transactions on primary_test (Cheque 60, Credit Card 33, Cash 19, Bitcoin 10). Their mean score is 0.001-0.005, against 0.317 for ACH positives; at the threshold it raises 2 non-ACH alerts (both Bitcoin, both false). Rules R1-R3 fire on 7 primary_test positives in total, so they don't close the gap. Graph features raised overall AP but didn't change this. All 463 true positives at the threshold are ACH. So the IBM alerts the model raises, and the IBM evaluation's laundering cases, are ACH-heavy. A non-ACH detector (for example per-format models or format-specific rules) is not built. Details: `docs/ml/model_card.md` (Phase 010 findings) and `docs/eval/results.md`.
 - **Synthetic data.** IBM HI-Small is synthetic, and the KYC profiles and memos are generated. Its
-  laundering patterns are not Indian UPI patterns. The Indian dataset is our own generator, scored by
-  our own rules and prompt, so its numbers partly measure our consistency. Nothing here says how
+  laundering patterns are not Indian UPI patterns. For the Indian dataset we adapted
+  the generator and wrote the rules and prompt, so its numbers partly measure our own consistency. Nothing here says how
   FraudLens would do on a real bank's alerts.
 - **Free-tier LLMs.** Gemini and Groq free tiers may keep inputs for training, so only synthetic,
   pseudonymised data is ever sent. Their rate limits can make an investigation slow: the median in
