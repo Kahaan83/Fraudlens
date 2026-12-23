@@ -9,7 +9,6 @@ export const SITE = {
   ],
   email: "kahaanshah83@gmail.com",
   repo: "https://github.com/Kahaan83/Fraudlens",
-  slides: "/fraudlens-slides.pdf",
   url: "https://fraudlens-isp.vercel.app/",
   course: "ISP 2026 · final review 24 Dec 2026",
 };

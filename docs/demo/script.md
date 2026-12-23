@@ -75,7 +75,7 @@ customer explanations. **If a mentor asks, say these decisions are sample data.*
 | --- | --- |
 | Alert queue, Closed | 473 (chit fund), 474 (its memo tried to force a close; ignored), 475 |
 | Alert queue, STR signed off | 467, 471, 478 (structuring), 479 |
-| Alert queue, Investigation failed | 464 (forced with wrong keys), 470, 481, 482 (real Gemini 503s). **Investigate again** works on them |
+| Alert queue, Investigation failed | 470, 481, 482 (real Gemini 503s). **Investigate again** works on them. Case 464 was here too until its 23 Dec live rerun gave a report (445) |
 | STR review | draft 232 (untouched), signed off 467, 471, 478, 479, returned 468 |
 | Mule holds | 233 proposed (untouched), 484 approved, 463 awaiting explanation, 465 overdue, 466 under decision, 471 referred to NCRP, 472 released, 480 archived |
 

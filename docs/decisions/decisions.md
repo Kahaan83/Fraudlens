@@ -608,3 +608,9 @@ Agent eval v3, merge with master (Kahaan, 22 Dec 2026): `origin/master` (P13 Ind
 - Ruling: at 860 px and under, and on touch screens, the drum lies on its side. The other option, a vertical swipe on the front card turning the drum, was rejected: a readable card fills most of a phone's width, so page scrolling would get stuck on it.
 - Fixed on the way: a card opened on finger-up, and the click that follows could land on the new report and close it; cards now open on the click. The night sky keeps the full screen height, so a phone's address bar sliding away should not redraw the canvas (reasoned from the code, not measured).
 - Verified with Chromium touch emulation at 320, 360, 390, 844x390, 932x430, 820x1180 and 1024x768 (swipes up, down, left, right, a fast flick, tap), and the mouse at 1440. Not checked: a real iPhone or Android phone.
+
+## 23 Dec 2026: slides retired, live run checked (Kahaan, `build/remove-slides-link`)
+
+- Ruling (Kahaan): the slides were for an earlier presentation and will not be used again, so the site no longer links them (Team page and footer). The PDF file stays in `frontend/public/`, so its direct address still opens.
+- Live run on case 464 through the agent queue (`rerun_investigation`, logged as system): `report_ready` in 71 s, 7 tool calls, all on the first Gemini key. Report 445 is valid and recommends close; its one citation (PMLR2005 R8(2), prompt filing) does little to support a close. Audit chain ok (7,110 events).
+- Verified: frontend tests (113), typecheck, lint, build and `check:chunks` pass; the Team page looked at in the browser. Not checked: signing in, and the app's own Investigate again button on this run.

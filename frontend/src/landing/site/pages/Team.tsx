@@ -37,13 +37,6 @@ export function Team() {
                 </a>
               </li>
               <li>
-                <a href={SITE.slides} target="_blank" rel="noreferrer">
-                  <span className="links-k">Slides</span>
-                  <span className="links-v">FraudLens deck (PDF, 9 slides)</span>
-                  <span aria-hidden="true" className="links-go">↗</span>
-                </a>
-              </li>
-              <li>
                 <a href={`mailto:${SITE.email}`}>
                   <span className="links-k">Email</span>
                   <span className="links-v">{SITE.email}</span>
